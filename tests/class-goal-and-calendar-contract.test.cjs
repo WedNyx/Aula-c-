@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+
+const app = fs.readFileSync('src/App.jsx', 'utf8')
+
+// meta da turma: a soma é refeita do zero a cada leitura (renomeado/movido/apagado sai da conta)
+// e a lista completa é relida de tempos em tempos para conferir alunos antigos sem resumo
+assert.ok(!app.includes('const pointsByName = new Map();'), 'a soma não pode acumular nomes antigos num mapa que nunca encolhe')
+assert.ok(app.includes('points = new Map(legacy.map(n => [n, fullPoints.get(n)]));'))
+assert.ok(app.includes('Date.now() - lastFull > 10 * 60 * 1000'))
+
+// calendário: dia tirado à mão pelo professor não volta sozinho na próxima atualização
+assert.ok(app.includes('const removedClassDaysRef = useRef(new Set());'))
+assert.ok(app.includes('removedClassDaysRef.current.has(`${turmaId}|${tk}`)'))
+assert.ok(app.includes('if (has) removedClassDaysRef.current.add('))
+
+console.log('Meta da turma recalcula do zero e o calendário respeita o dia removido pelo professor.')

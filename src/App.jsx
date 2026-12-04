@@ -1499,15 +1499,33 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     // Antes baixava a ficha completa de todos os alunos de todas as turmas (código, cadernos,
     // históricos) a cada 15s só para somar pontos. O primeiro carregamento completo garante que
     // alunos antigos que ainda não têm resumo salvo continuem contando na meta.
-    const pointsByName = new Map();
-    let fullLoaded = false;
+    // A soma é refeita do zero a cada leitura (quem foi renomeado, trocado de turma ou apagado sai
+    // da conta). Alunos antigos sem resumo ("legados") ficam com os pontos da última lista completa,
+    // que é relida a cada 10 min pra conferir.
+    const sameShift = s => (s.shift || "sem-turno") === (shift || "sem-turno");
+    let fullPoints = null; // nome → pontos, da última lista completa
+    let legacy = null;     // nomes da lista completa que não têm resumo
+    let lastFull = 0;
     const loadClass = async () => {
       try {
-        const all = fullLoaded ? await listStudentSummaries() : await listStudents();
-        if (!fullLoaded && all.length) fullLoaded = true;
-        all.filter(s => (s.shift || "sem-turno") === (shift || "sem-turno"))
-          .forEach(s => pointsByName.set(s.name, s.nyxPoints || 0));
-        const total = [...pointsByName.values()].reduce((sum, p) => sum + p, 0);
+        let points;
+        if (!fullPoints || Date.now() - lastFull > 10 * 60 * 1000) {
+          const all = await listStudents();
+          if (all.length) {
+            fullPoints = new Map(all.filter(sameShift).map(s => [s.name, s.nyxPoints || 0]));
+            lastFull = Date.now();
+            legacy = null;
+          }
+          points = new Map(fullPoints || []);
+        } else {
+          const summaries = await listStudentSummaries();
+          if (!summaries.length) return; // falha de leitura: mantém o valor que já está na tela
+          const withSummary = new Set(summaries.map(s => `${s.shift || "sem-turno"}|${s.name}`));
+          if (!legacy) legacy = [...fullPoints.keys()].filter(n => !withSummary.has(`${shift || "sem-turno"}|${n}`));
+          points = new Map(legacy.map(n => [n, fullPoints.get(n)]));
+          summaries.filter(sameShift).forEach(s => points.set(s.name, s.nyxPoints || 0));
+        }
+        const total = [...points.values()].reduce((sum, p) => sum + p, 0);
         if (!alive) return;
         setClassPointsSum(total);
         // a turma subiu de nível na meta? festa com confete para todo mundo online 🎉
@@ -5105,6 +5123,9 @@ function TeacherView({ onLogout, teacherAuth }) {
   // marca o dia de hoje como aula. Roda tanto na carga completa (abrir o painel) quanto em cada
   // atualização leve dos resumos — antes só rodava na carga completa, então se o professor abrisse
   // o painel ANTES dos alunos entrarem (o normal), o dia de hoje nunca era marcado naquela sessão.
+  // dias que o professor tirou à mão do calendário nesta sessão ("turma|dia"): a marcação
+  // automática não volta a colocá-los
+  const removedClassDaysRef = useRef(new Set());
   const markClassDayFromStudents = useCallback((arr) => {
     // marca o dia de hoje como aula (NA TURMA de cada aluno) se ele foi visto ONLINE hoje (não só
     // se a turma tem algum aluno cadastrado — isso ficava true pra sempre depois do primeiro aluno
@@ -5121,7 +5142,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       let changed = false;
       for (const turmaId of turmasOnlineToday) {
         const cal = turmaCalendar(nm, turmaId);
-        if (cal.cityClosed || cal.classDays.includes(tk)) continue;
+        if (cal.cityClosed || cal.classDays.includes(tk) || removedClassDaysRef.current.has(`${turmaId}|${tk}`)) continue;
         nm = withTurmaCalendar(nm, turmaId, { classDays: [...cal.classDays, tk] });
         changed = true;
       }
@@ -5590,6 +5611,8 @@ function TeacherView({ onLogout, teacherAuth }) {
   const toggleClassDay = async (k) => {
     const cal = turmaCalendar(metaRef.current, codeShift);
     const has = cal.classDays.includes(k);
+    if (has) removedClassDaysRef.current.add(`${codeShift || "sem-turno"}|${k}`);
+    else removedClassDaysRef.current.delete(`${codeShift || "sem-turno"}|${k}`);
     const days = has ? cal.classDays.filter(d=>d!==k) : [...cal.classDays, k];
     const nm = withTurmaCalendar(metaRef.current, codeShift, { classDays: days });
     metaRef.current = nm; setMeta(nm); await saveTeacherMeta(nm, teacherAuth);

@@ -58,7 +58,30 @@ try {
   const pend = await post('http://localhost:8972/pipeline',[['SCARD','__aula_csharp_failover_dirty__']]);
   assert.equal(pend[0].result,0,'nenhuma pendência sobrando');
 
-  // 5) contadores do limite de requisições não são espelhados a cada requisição (o de leitura nasceu
+  // 5) duas instâncias: a A guarda "sem pendências" em memória; durante uma queda a B grava só no
+  // Redis; o Supabase volta antes de a A reconferir. A leitura da A não pode cobrir o valor da B com
+  // o valor velho do Supabase (e o sincronismo depois não pode levar o velho de volta).
+  const {default:handlerB}=await import('../../api/kv.js?instancia=B');
+  async function callB(body) {
+    const res={code:200,status(c){this.code=c;return this;},json(b){this.body=b;return this;},setHeader(){}};
+    await handlerB({method:'POST',body,headers:{},socket:{remoteAddress:'10.0.0.10'}},res);return res;
+  }
+  assert.equal((await call({action:'get',key:'teste:chave:5'})).body.value,'v-teste:chave:5'); // A: limpo em memória
+  await post('http://localhost:8971/__falhar',{on:true});
+  assert.equal((await callB({action:'set',key:'teste:chave:5',value:'gravado-por-B-na-queda'})).code,200);
+  await post('http://localhost:8971/__falhar',{on:false});
+  // A ainda pode ler o valor velho por até 30s (ela não tem como saber da queda que só a B viu),
+  // mas não pode apagar o novo: força a A a regravar a cópia mudando o valor no Supabase por fora
+  await fetch('http://localhost:8971/rest/v1/kv_store?key=eq.teste:chave:5',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:'velho-no-supabase'})});
+  await call({action:'get',key:'teste:chave:5'});
+  const naCopia = await post('http://localhost:8972/pipeline',[['GET','teste:chave:5'],['SISMEMBER','__aula_csharp_failover_dirty__','teste:chave:5']]);
+  assert.equal(naCopia[0].result,'gravado-por-B-na-queda','a cópia não foi sobrescrita pelo valor velho do Supabase');
+  // e, ao perceber a pendência, a própria A já sincroniza e devolve o valor da B
+  assert.equal((await call({action:'get',key:'teste:chave:5'})).body.value,'gravado-por-B-na-queda','a instância A passa a ver o valor gravado pela B');
+  const noSupa5 = await (await fetch('http://localhost:8971/rest/v1/kv_store?select=value&key=eq.teste:chave:5')).json();
+  assert.equal(noSupa5[0]?.value,'gravado-por-B-na-queda','o valor da queda chegou ao Supabase');
+
+  // 6) contadores do limite de requisições não são espelhados a cada requisição (o de leitura nasceu
   // depois da cópia inicial completa, então nunca deveria aparecer no Redis)
   const rl = await post('http://localhost:8972/pipeline',[['KEYS','ratelimit:kvget*']]);
   assert.deepEqual(rl[0].result,[],'ratelimit:kvget fica só no banco principal');
