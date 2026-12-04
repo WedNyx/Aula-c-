@@ -2,7 +2,7 @@
 // HashSet, Queue, Stack, StringBuilder, Random, DateTime e LINQ.
 import { CompileError, CsException } from "./errors.js";
 import {
-  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
+  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, callSync, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
@@ -1229,7 +1229,12 @@ export class Builtins {
         const rt = conv.t && conv.t.ret ? conv.t.ret : "dynamic";
         return LG({ gen: "List", args: [rt] }, [conv], function* (l, f) { const out = []; for (const v of l.items) out.push(yield* f.invoke([v])); return new CsList(rt, out); });
       }
-      case "CopyTo": return L("void", argNodes.map((_, i) => raw(i)), (l, arr, at = 0) => { for (let i = 0; i < l.items.length; i++) arr.data[at + i] = l.items[i]; });
+      case "CopyTo": return L("void", argNodes.map((_, i) => raw(i)), (l, arr, at = 0) => {
+        if (arr === null || arr === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'array')");
+        if (at < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required. (Parameter 'arrayIndex')");
+        if (at + l.items.length > arr.data.length) throw exc("ArgumentException", "Destination array was not long enough. Check the destination index, length, and the array's lower bounds. (Parameter 'destinationArray')");
+        for (let i = 0; i < l.items.length; i++) arr.data[at + i] = l.items[i];
+      });
       case "BinarySearch": return L("int", [arg(0, et)], (l, v) => { let lo = 0, hi = l.items.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; const r = compareValues(l.items[m], v); if (r === 0) return m; if (r < 0) lo = m + 1; else hi = m - 1; } return ~lo; });
       default: return null;
     }
@@ -1245,7 +1250,14 @@ export class Builtins {
         return A("int", [d], (a, i) => { if (i < 0 || i >= a.dims.length) throw indexOut(); return name === "GetLength" ? a.dims[i] : name === "GetUpperBound" ? a.dims[i] - 1 : 0; });
       }
       case "Clone": return A(obj.t, [], a => new CsArray(a.elemType, a.data.slice(), a.dims.slice()));
-      case "CopyTo": { const cs = this.args(argNodes, sc); return A("void", cs, (a, dst, at) => { for (let i = 0; i < a.data.length; i++) dst.data[at + i] = a.data[i]; }); }
+      case "CopyTo": {
+        const cs = this.args(argNodes, sc);
+        return A("void", cs, (a, dst, at = 0) => {
+          if (dst === null || dst === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'destinationArray')");
+          if (at < 0 || at + a.data.length > dst.data.length) throw exc("ArgumentException", "Destination array was not long enough. Check the destination index, length, and the array's lower bounds. (Parameter 'destinationArray')");
+          for (let i = 0; i < a.data.length; i++) dst.data[at + i] = a.data[i];
+        });
+      }
       default: void c; return null;
     }
   }
@@ -1441,21 +1453,24 @@ export class Builtins {
     // versões adiadas: devolvem uma sequência que só calcula quando for percorrida
     const GD = (rt, cs, gf) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return yield* gf(items(src), ...a); }); });
     const FD = (rt, cs, f) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return f(items(src), ...a); }); });
+    // fluxo: elemento por elemento a partir da origem
+    const stream = src => (src instanceof LazySeq ? src.elements() : items(src));
+    const SD = (rt, cs, mk) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return LazySeq.stream(elemTypeOf(rt), () => mk(src, ...a)); });
     const call = function* (f, args) { return yield* f.invoke(args); };
     const numT = x => (["int", "long", "double", "float", "decimal"].includes(x) ? x : ["short", "byte", "char", "sbyte", "ushort"].includes(x) ? "int" : x);
     const selRet = s => (s.t && s.t.ret ? s.t.ret : "dynamic");
     const keyCmp = (a, b) => compareValues(a, b);
     switch (name) {
-      case "Where": { const p = lam(0, [et], "bool"); return GD(seqT(et), [p], function* (xs, f) { const out = []; for (const v of xs) if (yield* call(f, [v])) out.push(v); return new CsSeq(et, out); }); }
+      case "Where": { const p = lam(0, [et], "bool"); return SD(seqT(et), [p], function* (src, f) { for (const v of stream(src)) if (callSync(f, [v])) yield v; }); }
       case "Select": {
         const s = lam(0, [et, "int"].slice(0, argNodes[0].e.params ? argNodes[0].e.params.length : 1));
         const rt = selRet(s);
-        return GD(seqT(rt), [s], function* (xs, f) { const out = []; let i = 0; for (const v of xs) out.push(yield* call(f, [v, i++])); return new CsSeq(rt, out); });
+        return SD(seqT(rt), [s], function* (src, f) { let i = 0; for (const v of stream(src)) yield callSync(f, [v, i++]); });
       }
       case "SelectMany": {
         const s = lam(0, [et]);
         const rt = elemTypeOf(selRet(s));
-        return GD(seqT(rt), [s], function* (xs, f) { const out = []; for (const v of xs) out.push(...c.iterate(yield* call(f, [v])).items); return new CsSeq(rt, out); });
+        return SD(seqT(rt), [s], function* (src, f) { for (const v of stream(src)) { const inner = callSync(f, [v]); yield* (inner instanceof LazySeq ? inner.elements() : c.iterate(inner).items); } });
       }
       case "OrderBy": case "OrderByDescending": case "ThenBy": case "ThenByDescending": {
         const s = lam(0, [et]);
@@ -1486,18 +1501,24 @@ export class Builtins {
         const orDef = name.endsWith("OrDefault");
         const def = c.defaultValue(et);
         const base = name.replace("OrDefault", "");
-        return G(et, p ? [p] : [], function* (xs, f) {
-          let found = [];
-          if (f) { for (const v of xs) if (yield* call(f, [v])) found.push(v); } else found = xs;
-          if (!found.length) { if (orDef) return def; throw f ? exc("InvalidOperationException", "Sequence contains no matching element") : noElements(); }
-          if (base === "Single" && found.length > 1) throw exc("InvalidOperationException", f ? "Sequence contains more than one matching element" : "Sequence contains more than one element");
-          return base === "Last" ? found[found.length - 1] : found[0];
+        return this.gen(et, p ? [obj, p] : [obj], function* (src, f) {
+          chkSrc(src);
+          let found = null, count = 0;
+          for (const v of stream(src)) {
+            if (f && !(yield* call(f, [v]))) continue;
+            count++;
+            if (base === "First") return v; // para no primeiro, como no .NET
+            if (base === "Single" && count > 1) throw exc("InvalidOperationException", f ? "Sequence contains more than one matching element" : "Sequence contains more than one element");
+            found = v;
+          }
+          if (!count) { if (orDef) return def; throw f ? exc("InvalidOperationException", "Sequence contains no matching element") : noElements(); }
+          return found;
         });
       }
       case "Any": case "All": {
-        if (!n && name === "Any") return F("bool", [], xs => xs.length > 0);
+        if (!n && name === "Any") return this.fn("bool", [obj], src => { chkSrc(src); for (const v of stream(src)) { void v; return true; } return false; });
         const p = lam(0, [et], "bool");
-        return G("bool", [p], function* (xs, f) { for (const v of xs) { const r = yield* call(f, [v]); if (name === "Any" && r) return true; if (name === "All" && !r) return false; } return name === "All"; });
+        return this.gen("bool", [obj, p], function* (src, f) { chkSrc(src); for (const v of stream(src)) { const r = yield* call(f, [v]); if (name === "Any" && r) return true; if (name === "All" && !r) return false; } return name === "All"; });
       }
       case "Count": case "LongCount": {
         if (!n) return F(name === "Count" ? "int" : "long", [], xs => xs.length);
@@ -1530,15 +1551,28 @@ export class Builtins {
           return best;
         });
       }
-      case "Contains": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return F("bool", [x], (xs, v) => xs.some(y => valuesEqual(y, v))); }
+      case "Contains": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return this.fn("bool", [obj, x], (src, v) => { chkSrc(src); for (const y of stream(src)) if (valuesEqual(y, v)) return true; return false; }); }
       case "Distinct": return FD(seqT(et), [], xs => { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(v); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); });
       case "DistinctBy": { const s = lam(0, [et]); return GD(seqT(et), [s], function* (xs, f) { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(yield* call(f, [v])); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); }); }
       case "Reverse": return FD(seqT(et), [], xs => new CsSeq(et, xs.slice().reverse()));
-      case "Take": case "Skip": { const k = c.coerce(raw(0), "int", argNodes[0].e); return FD(seqT(et), [k], (xs, m) => new CsSeq(et, name === "Take" ? xs.slice(0, Math.max(0, m)) : xs.slice(Math.max(0, m)))); }
+      case "Take": case "Skip": {
+        const k = c.coerce(raw(0), "int", argNodes[0].e);
+        return SD(seqT(et), [k], function* (src, m) {
+          let i = 0;
+          if (name === "Take") { if (m <= 0) return; for (const v of stream(src)) { yield v; if (++i >= m) return; } }
+          else for (const v of stream(src)) if (i++ >= m) yield v;
+        });
+      }
       case "TakeLast": case "SkipLast": { const k = c.coerce(raw(0), "int", argNodes[0].e); return FD(seqT(et), [k], (xs, m) => new CsSeq(et, name === "TakeLast" ? xs.slice(Math.max(0, xs.length - m)) : xs.slice(0, Math.max(0, xs.length - m)))); }
       case "TakeWhile": case "SkipWhile": {
         const p = lam(0, [et], "bool");
-        return GD(seqT(et), [p], function* (xs, f) { let i = 0; while (i < xs.length && (yield* call(f, [xs[i]]))) i++; return new CsSeq(et, name === "TakeWhile" ? xs.slice(0, i) : xs.slice(i)); });
+        return SD(seqT(et), [p], function* (src, f) {
+          let skipping = true;
+          for (const v of stream(src)) {
+            if (name === "TakeWhile") { if (!callSync(f, [v])) return; yield v; }
+            else { if (skipping && callSync(f, [v])) continue; skipping = false; yield v; }
+          }
+        });
       }
       case "ToList": return F({ gen: "List", args: [et] }, [], xs => new CsList(et, xs.slice()));
       case "ToArray": return F({ arr: et, dims: 1 }, [], xs => new CsArray(et, xs.slice()));
@@ -1558,7 +1592,8 @@ export class Builtins {
           return d;
         });
       }
-      case "Concat": case "Union": case "Intersect": case "Except": {
+      case "Concat": { const o = raw(0); return SD(seqT(et), [o], function* (src, other) { yield* stream(src); yield* stream(other); }); }
+      case "Union": case "Intersect": case "Except": {
         const o = raw(0);
         return FD(seqT(et), [o], (xs, other) => {
           const ys = items(other);
@@ -1569,12 +1604,17 @@ export class Builtins {
           return new CsSeq(et, uniq(xs.filter(v => (name === "Intersect" ? ks.has(keyOf(v)) : !ks.has(keyOf(v))))));
         });
       }
-      case "Append": case "Prepend": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return FD(seqT(et), [x], (xs, v) => new CsSeq(et, name === "Append" ? [...xs, v] : [v, ...xs])); }
+      case "Append": case "Prepend": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return SD(seqT(et), [x], function* (src, v) { if (name === "Prepend") yield v; yield* stream(src); if (name === "Append") yield v; }); }
       case "SequenceEqual": { const o = raw(0); return F("bool", [o], (xs, other) => { const ys = items(other); return xs.length === ys.length && xs.every((v, i) => valuesEqual(v, ys[i])); }); }
       case "ElementAt": case "ElementAtOrDefault": {
         const k = c.coerce(raw(0), "int", argNodes[0].e);
         const def = c.defaultValue(et);
-        return F(et, [k], (xs, i) => { if (i < 0 || i >= xs.length) { if (name === "ElementAtOrDefault") return def; throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')"); } return xs[i]; });
+        return this.fn(et, [obj, k], (src, idx) => {
+          chkSrc(src);
+          if (idx >= 0) { let i = 0; for (const v of stream(src)) if (i++ === idx) return v; }
+          if (name === "ElementAtOrDefault") return def;
+          throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')");
+        });
       }
       case "DefaultIfEmpty": return FD(seqT(et), [], xs => new CsSeq(et, xs.length ? xs : [c.defaultValue(et)]));
       case "Aggregate": {

@@ -14,6 +14,8 @@ const Q = s => `"${s}"`;
 const tq = t => Q(typeName(t));
 const NAMESPACES = new Set(["System", "Collections", "Generic", "Linq", "Text", "IO", "Threading", "Tasks", "Globalization", "Diagnostics"]);
 const frameAt = (fr, depth) => { while (depth-- > 0) fr = fr.p; return fr; };
+// long que passa de 64 bits dá a volta (dentro da precisão do double)
+const BigIntWrap = r => (Number.isSafeInteger(r) ? r : Number(BigInt.asIntN(64, BigInt(Math.trunc(r)))));
 const codeOf = v => (typeof v === "string" ? v.charCodeAt(0) : v instanceof CsEnumVal ? v.value : v);
 
 export function installExpressions(Compiler) {
@@ -54,6 +56,7 @@ export function installExpressions(Compiler) {
         const c = this.compileExpr(e.e, sc);
         const t = this.resolveType(e.type, sc);
         if (isValueType(t) && !t.nullable) this.err(e, "CS0077", `O operador as deve ser usado com um tipo de referência ou tipo que permite valor nulo (${tq(t)} é um tipo de valor)`);
+        this.checkBoxedTest(c.t, t, e);
         const test = this.typeTest(t);
         return this.mapE(c, t, v => (test(v) ? v : null));
       }
@@ -270,7 +273,7 @@ export function installExpressions(Compiler) {
     // como obter o "dono" do campo
     if (isStatic) {
       const cls = m.cls;
-      lv.prepS = () => cls.statics;
+      lv.prepS = () => { if (cls.staticState !== 2) self.ensureStatics(cls); return cls.statics; };
     } else if (recvC) {
       const rs = recvC.s, rg = recvC.g;
       if (rs) lv.prepS = fr => { const o = rs(fr); if (o === null || o === undefined) throw nullRef(); return o.f; };
@@ -314,7 +317,7 @@ export function installExpressions(Compiler) {
       if (target.auto) { o.f[m.name] = v; return; }
       yield* self.invoke(target.setter || setter(), isStatic ? null : o, [v]);
     };
-    if (isStatic) lv.prepS = () => null;
+    if (isStatic) lv.prepS = () => { if (m.cls.staticState !== 2) self.ensureStatics(m.cls); return null; };
     return lv;
   };
 
@@ -1032,6 +1035,12 @@ export function installExpressions(Compiler) {
     if (op === "<<" || op === ">>") {
       t = unaryPromote(L);
       if (!isIntegral(L) || !isIntegral(R)) err();
+      if (t === "long" || t === "ulong") {
+        // 64 bits: deslocamento por multiplicação (o << do JavaScript só tem 32 bits)
+        const shl = (a, b) => { const r = codeOf(a) * 2 ** (codeOf(b) & 63); return t === "long" ? BigIntWrap(r) : r; };
+        const shr = (a, b) => Math.floor(codeOf(a) / 2 ** (codeOf(b) & 63));
+        return lift(op === "<<" ? shl : shr, t);
+      }
       return lift(op === "<<" ? (a, b) => wrap(codeOf(a) << (codeOf(b) & 31), t) : (a, b) => codeOf(a) >> (codeOf(b) & 31), t);
     }
     if (["&", "|", "^"].includes(op)) {
@@ -1173,7 +1182,7 @@ export function installExpressions(Compiler) {
     const prefix = e.prefix;
     if (lv.fast && lv.fast.depth === 0 && lv.setS) {
       const slot = lv.fast.slot;
-      if (INT_TYPES.has(T) && T === "int") {
+      if (t === "int") {
         return this.E(t, prefix ? fr => (fr.v[slot] = (fr.v[slot] + d) | 0) : fr => { const o = fr.v[slot]; fr.v[slot] = (o + d) | 0; return o; });
       }
       return this.E(t, prefix ? fr => (fr.v[slot] = step(fr.v[slot])) : fr => { const o = fr.v[slot]; fr.v[slot] = step(o); return o; });
@@ -1299,6 +1308,7 @@ export function installExpressions(Compiler) {
     }
     if (isDyn(c.t)) {
       const self = this;
+      this.checkBoxedTest(c.t, to, e);
       return this.mapE(c, to, v => self.dynConv(v, to, "unbox"));
     }
     return this.convert(c, c.t, to, true);

@@ -123,6 +123,9 @@ export class Compiler {
     const register = (decl, file, outer) => {
       if (this.classes.has(decl.name) || (this.enums.has(decl.name) && !this.enums.get(decl.name).builtin)) {
         this.file = file;
+        const prev = this.classes.get(decl.name) || this.enums.get(decl.name);
+        const prevNs = prev.decl ? prev.decl.ns || "" : "";
+        if ((decl.ns || "") !== prevNs) this.unsupported(decl, "tipos com o mesmo nome em namespaces diferentes");
         this.err(decl, "CS0101", `O namespace global já contém uma definição para ${Q(decl.name)}`);
       }
       if (decl.k === "Enum") {
@@ -212,7 +215,7 @@ export class Compiler {
     return {
       rt: this.rt,
       *run() {
-        for (const cls of self.classes.values()) yield* self.initStatics(cls);
+        for (const cls of self.classes.values()) self.ensureStatics(cls);
         const args = entry.params && entry.params.length ? [new CsArray("string", [])] : [];
         return yield* self.invoke(entry, null, args);
       },
@@ -501,6 +504,17 @@ export class Compiler {
     yield* this.invoke(ctor, obj, args);
   }
 
+  // inicializa os campos static de uma classe na primeira vez que alguém usa a classe
+  // (A.X = B.Y funciona mesmo com B declarada depois de A)
+  ensureStatics(cls) {
+    if (cls.staticState) return; // 1 = inicializando (ciclo: usa os valores padrão), 2 = pronta
+    cls.staticState = 1;
+    const it = this.initStatics(cls);
+    const r = it.next();
+    if (!r.done) throw new UnsupportedError(cls.file, this.rt.line, 1, "Console.ReadLine em inicializador static");
+    cls.staticState = 2;
+  }
+
   *initStatics(cls) {
     const fr = { v: [], p: null, self: null };
     for (const f of cls.fields.values()) if (f.isStatic) cls.statics[f.name] = f.isConst ? f.constVal : this.defaultValue(f.type);
@@ -634,7 +648,13 @@ export class Compiler {
 
   // structs são copiadas ao serem atribuídas ou passadas (tipo de valor)
   copyStruct(c) {
-    const clone = v => { if (!(v instanceof CsObject)) return v; const o = new CsObject(v.cls); Object.assign(o.f, v.f); return o; };
+    // cópia profunda só dos campos que também são struct; objetos de classe continuam compartilhados
+    const clone = v => {
+      if (!(v instanceof CsObject)) return v;
+      const o = new CsObject(v.cls);
+      for (const [k, x] of Object.entries(v.f)) o.f[k] = x instanceof CsObject && x.cls.kind === "struct" ? clone(x) : x;
+      return o;
+    };
     const s = c.s, g = c.g;
     return this.E(c.t, s ? fr => clone(s(fr)) : null, s ? null : function* (fr) { return clone(yield* g(fr)); });
   }
@@ -924,6 +944,7 @@ export class Compiler {
       case "Throw": return this.compileThrow(st, sc);
       case "Try": return this.compileTry(st, sc);
       case "Switch": return this.compileSwitch(st, sc);
+      case "Using": return this.compileUsing(st, sc);
       case "LocalFunc": return { s: () => 0 };
       default: this.unsupported(st, `o comando ${st.k}`);
     }
@@ -1091,11 +1112,25 @@ export class Compiler {
     else if (!canExplicit(elemT, varT)) this.err(st.type, "CS0030", `Não é possível converter tipo ${tq(elemT)} em ${tq(varT)}`);
     const conv = this.convFn(elemT, varT, true);
     if (sc.conflict(st.name)) this.err({ line: st.nameLine, col: st.nameCol }, "CS0136", `Uma variável local chamada ${Q(st.name)} não pode ser declarada neste escopo porque esse nome é usado em um escopo delimitador`);
-    const slot = inner.fn.alloc();
-    inner.vars.set(st.name, { slot, type: varT, assigned: true, readonly: "foreach" });
-    inner.fn.loopDepth = (inner.fn.loopDepth || 0) + 1;
-    const body = this.compileStmt(st.body, new Scope(inner));
-    inner.fn.loopDepth--;
+    // com lambda no corpo, cada volta precisa da própria variável (() => i lembra o i daquela volta):
+    // o corpo roda num frame novo por iteração
+    const perIter = containsLambda(st.body);
+    let bodyScope = inner, iterFn = null;
+    if (perIter) {
+      const pf = inner.fn;
+      iterFn = new FnCtx(pf, { cls: pf.cls, isStatic: pf.isStatic, ret: pf.ret, method: pf.method, isLambda: pf.isLambda });
+      iterFn.topLevel = pf.topLevel;
+      if (pf.isLambda) iterFn.lambdaRets = pf.lambdaRets;
+      bodyScope = new Scope(inner, iterFn);
+    }
+    const slot = bodyScope.fn.alloc();
+    bodyScope.vars.set(st.name, { slot, type: varT, assigned: true, readonly: "foreach" });
+    bodyScope.fn.loopDepth = (bodyScope.fn.loopDepth || 0) + 1;
+    const body0 = this.compileStmt(st.body, new Scope(bodyScope));
+    bodyScope.fn.loopDepth--;
+    const body = perIter ? this.perIterationBody(body0, iterFn) : body0;
+    const frameOf = perIter ? null : undefined;
+    void frameOf;
     const rt = this.rt, line = st.line, file = this.file, self = this;
     const run = function* (fr) {
       rt.line = line; rt.file = file;
@@ -1106,7 +1141,8 @@ export class Compiler {
         if (check) check();
         if (++rt.steps > rt.stepLimit) throw new StepLimitError();
         const v = items[i];
-        fr.v[slot] = conv ? conv(v) : v;
+        const cv = conv ? conv(v) : v;
+        if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
         const r = body.s ? body.s(fr) : yield* body.g(fr);
         if (r === BRK) break;
         if (r === RET) return RET;
@@ -1127,7 +1163,8 @@ export class Compiler {
             if (check) check();
             if (++rt.steps > rt.stepLimit) throw new StepLimitError();
             const v = items[i];
-            fr.v[slot] = conv ? conv(v) : v;
+            const cv = conv ? conv(v) : v;
+            if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
             const r = bs(fr);
             if (r === BRK) break;
             if (r === RET) return RET;
@@ -1139,6 +1176,17 @@ export class Compiler {
       };
     }
     return this.mkG(run);
+  }
+
+  // corpo de foreach num frame próprio por iteração (variável do laço em fr.__iterVal, slot 0 do frame)
+  perIterationBody(body, fn) {
+    const mk = fr => { const f = { v: new Array(fn.nSlots), p: fr, self: fr.self, ret: undefined }; f.v[0] = fr.__iterVal; return f; };
+    if (body.s) {
+      const bs = body.s;
+      return { s: fr => { const f = mk(fr); const r = bs(f); if (r === RET) fr.ret = f.ret; return r; } };
+    }
+    const bg = body.g;
+    return this.mkG(function* (fr) { const f = mk(fr); const r = yield* bg(f); if (r === RET) fr.ret = f.ret; return r; });
   }
 
   // devolve os itens de uma coleção + verificação de "coleção modificada durante o foreach"
@@ -1245,6 +1293,7 @@ export class Compiler {
     });
     // catch (Exception) antes de um mais específico: erro CS0160
     for (let i = 0; i < st.catches.length; i++) for (let j = 0; j < i; j++) {
+      if (st.catches[j].when) continue; // catch com when não cobre tudo: os seguintes ainda podem pegar
       if (excIsA(catches[i].typeName, catches[j].typeName, this.classes)) {
         this.err(st.catches[i], "CS0160", `Uma cláusula catch anterior já captura todas as exceções deste tipo ou de um tipo superior (${Q(catches[j].typeName)})`);
       }
@@ -1275,6 +1324,48 @@ export class Compiler {
         }
       }
       return r;
+    });
+  }
+
+  // using (var r = ...) { }  ==  try { } finally { r?.Dispose(); }
+  compileUsing(st, sc) {
+    const inner = new Scope(sc);
+    const slot = inner.fn.alloc();
+    let init;
+    const resources = [];
+    if (st.decl) {
+      const d = this.compileVarDecl(st.decl, inner);
+      init = d;
+      for (const dd of st.decl.decls) resources.push(inner.vars.get(dd.name));
+    } else {
+      const c = this.compileExpr(st.e, inner);
+      init = c.s ? { s: fr => { fr.v[slot] = c.s(fr); return 0; } } : this.mkG(function* (fr) { fr.v[slot] = yield* c.g(fr); return 0; });
+      resources.push({ slot, type: c.t });
+    }
+    for (const r of resources) {
+      const t = r.type;
+      const ok = isDyn(t) || (t && t.cls && (this.findMethods(t.cls, "Dispose").some(m => !m.params.length)));
+      if (!ok) {
+        if (t && t.cls) this.err(st, "CS1674", `${tq(t)}: o tipo usado em uma instrução using deve implementar "System.IDisposable"`);
+        this.unsupported(st, `using com ${typeName(t)}`);
+      }
+    }
+    const body = this.compileStmt(st.body, new Scope(inner));
+    const self = this;
+    return this.mkG(function* (fr) {
+      const r0 = init.s ? init.s(fr) : yield* init.g(fr);
+      void r0;
+      try {
+        return body.s ? body.s(fr) : yield* body.g(fr);
+      } finally {
+        for (const r of [...resources].reverse()) {
+          const o = fr.v[r.slot];
+          if (o instanceof CsObject) {
+            const m = self.findMethods(o.cls, "Dispose").find(x => !x.params.length);
+            if (m) yield* self.invoke(self.dispatch(o, m), o, []);
+          }
+        }
+      }
     });
   }
 
@@ -1389,6 +1480,7 @@ export class Compiler {
       case "PNot": { const a = this.compilePattern(p.p, valT, sc); return { match: (v, fr) => !a.match(v, fr) }; }
       case "PType": {
         const t = p.type ? this.resolveType(p.type, sc) : valT;
+        if (p.type) this.checkBoxedTest(valT, t, p);
         let slot = -1;
         if (p.name) {
           if (sc.conflict(p.name)) this.err(p, "CS0128", `Uma variável local ou função chamada ${Q(p.name)} já está definida neste escopo`);
@@ -1399,6 +1491,15 @@ export class Compiler {
         return { match: (v, fr) => { if (!test(v)) return false; if (slot >= 0) fr.v[slot] = v; return true; } };
       }
       default: this.unsupported(p, "esse tipo de padrão");
+    }
+  }
+
+  // object guarda número/char sem o tipo original (1.0 e 1 ficam iguais, "x" e 'x' também);
+  // testar ou converter esses tipos a partir de object fica com o compilador do servidor
+  checkBoxedTest(fromT, toT, node) {
+    const inner = toT && toT.nullable ? toT.nullable : toT;
+    if (isDyn(fromT) && typeof inner === "string" && (isNumLike(inner) || inner === "string")) {
+      this.unsupported(node, `teste de tipo ${typeName(inner)} em valor do tipo object`);
     }
   }
 
@@ -1472,6 +1573,14 @@ export class Compiler {
     if (s.k === "If") return this.hasContinue(s.then) || this.hasContinue(s.els);
     return false;
   }
+}
+
+function containsLambda(node) {
+  if (!node || typeof node !== "object") return false;
+  if (Array.isArray(node)) return node.some(containsLambda);
+  if (node.k === "Lambda" || node.k === "LocalFunc") return true;
+  for (const k in node) { const v = node[k]; if (v && typeof v === "object" && containsLambda(v)) return true; }
+  return false;
 }
 
 // enums da biblioteca usados em aula

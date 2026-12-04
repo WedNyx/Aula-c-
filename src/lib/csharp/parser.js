@@ -91,17 +91,21 @@ class Parser {
         continue;
       }
       if (this.is("namespace")) {
-        this.next(); this.parseDottedName();
-        if (this.accept(";")) continue; // file-scoped namespace
+        this.next();
+        const ns = this.parseDottedName();
+        if (this.accept(";")) { this.fileNs = ns; continue; } // namespace de arquivo
         this.expect("{");
         while (!this.is("}") && this.cur.type !== "eof") {
           if (this.is("using")) { this.next(); this.parseDottedName(); this.expect(";"); continue; }
-          unit.types.push(this.parseTypeDecl());
+          if (this.is("namespace")) this.unsupported("namespaces dentro de namespaces");
+          const d = this.parseTypeDecl();
+          d.ns = ns;
+          unit.types.push(d);
         }
         this.expect("}");
         continue;
       }
-      if (this.looksLikeTypeDecl()) { unit.types.push(this.parseTypeDecl()); continue; }
+      if (this.looksLikeTypeDecl()) { const d = this.parseTypeDecl(); d.ns = this.fileNs || ""; unit.types.push(d); continue; }
       unit.stmts.push(this.parseStatement());
     }
     return unit;
@@ -464,13 +468,15 @@ class Parser {
           break;
         case "goto": this.unsupported("goto");
         case "using": {
-          if (this.is("(", 1)) { // using (var x = ...) { }
+          if (this.is("(", 1)) { // using (var x = ...) { } -> Dispose() no fim
             this.next(); this.next();
             const d = this.tryParseLocalDecl();
+            const e = d ? null : this.parseExpr();
             this.expect(")");
             const body = this.parseEmbedded();
-            return this.node("Block", tok, { body: d ? [d, body] : [body] });
+            return this.node("Using", tok, { decl: d, e, body });
           }
+          if (this.is("var", 1) || this.isIdent(1)) this.unsupported("declaração using (using var ...)");
           this.fail("using só pode ficar no começo do arquivo", "CS1529");
         }
         case "unsafe": case "fixed": case "lock": case "checked": case "unchecked":

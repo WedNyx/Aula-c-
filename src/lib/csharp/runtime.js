@@ -62,15 +62,26 @@ export class CsSeq { // resultado de LINQ (IEnumerable<T>)
 }
 // consulta LINQ adiada: só roda quando alguém percorre (e roda de novo a cada vez), como no .NET
 export class LazySeq extends CsSeq {
-  constructor(elemType, producer) { super(elemType, null); this.producer = producer; }
+  constructor(elemType, producer, iterFn) { super(elemType, null); this.producer = producer; this.iterFn = iterFn || null; }
+  // sequência que entrega um elemento por vez (First/Any/Take param antes de avaliar o resto)
+  static stream(elemType, iterFn) { return new LazySeq(elemType, null, iterFn); }
+  *elements() { if (this.iterFn) yield* this.iterFn(); else yield* this.materialize().items; }
   materialize() {
+    if (this.iterFn) return { items: [...this.iterFn()] };
     const it = this.producer();
     const r = it.next();
     if (!r.done) throw new CsException("NotSupportedException", "Console.ReadLine dentro de uma consulta LINQ não é suportado no terminal do navegador.");
     return r.value;
   }
-  get items() { return this.materialize().items; }
+  get items() { return this.iterFn ? [...this.iterFn()] : this.materialize().items; }
   set items(v) { /* calculado sob demanda */ }
+}
+// chama um lambda (gerador) de forma síncrona, dentro de uma sequência preguiçosa
+export function callSync(f, args) {
+  const it = f.invoke(args);
+  const r = it.next();
+  if (!r.done) throw new CsException("NotSupportedException", "Console.ReadLine dentro de uma consulta LINQ não é suportado no terminal do navegador.");
+  return r.value;
 }
 export class CsStringBuilder { constructor(s = "") { this.s = s; } }
 export class CsKeyValue { constructor(key, value, kt, vt) { this.Key = key; this.Value = value; this.kt = kt; this.vt = vt; } }

@@ -219,6 +219,16 @@ int n = 0; var s = new[] {1,2,3}.Select(x => { n++; return x; }); Console.WriteL
   await expectOut('argumentos nomeados', 'static int Sub(int a, int b) => a - b; static int F(int a = 1, int b = 2) => a * 10 + b; Console.WriteLine(Sub(b: 2, a: 5)); Console.WriteLine(F(b: 5)); Console.WriteLine(F(3, b: 4));', '3\n15\n34\n')
   await expectOut('delegate de método ligado ao objeto certo', `class A { int X; public A(int x) { X = x; } public int Get() => X; public Func<int> Bind(A other) => other.Get; }
 class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()); var a = new A(7); Func<int> f = a.Get; Console.WriteLine(f()); } }`, '2\n7\n')
+  // segunda rodada da revisão do Codex
+  await expectOut('struct dentro de struct é copiada', 'struct Inner { public int X; } struct Outer { public Inner I; } class Program { static void Main() { Outer a = default(Outer); Outer b = a; b.I.X = 5; Console.WriteLine(a.I.X); } }', '0\n')
+  await expectOut('lambda no foreach lembra a volta dela', 'var fs = new List<Func<int>>(); foreach (int i in new int[]{0,1,2}) fs.Add(() => i); Console.WriteLine(string.Join(",", fs.Select(f => f())));', '0,1,2\n')
+  await expectOut('LINQ para no First/Any/Take', 'Console.WriteLine(new int[]{1,0}.Select(x => 10/x).First()); Console.WriteLine(new int[]{1,0}.Select(x => 10/x).Any()); Console.WriteLine(string.Join(",", new int[]{2,1,0}.Select(x => 10/x).Take(2)));', '10\nTrue\n5,10\n')
+  await expectOut('static inicializado no primeiro uso', 'class A { public static int X = B.Y; } class B { public static int Y = 3; } class Program { static void Main() { Console.WriteLine(A.X); } }', '3\n')
+  await expectOut('deslocamento de long', 'long n = 1; Console.WriteLine(n << 40); long m = -1099511627776; Console.WriteLine(m >> 38);', '1099511627776\n-4\n')
+  await expectOut('int? continua null no ++', 'int? n = null; n++; Console.WriteLine(n.HasValue); ++n; Console.WriteLine(n.HasValue);', 'False\nFalse\n')
+  await expectOut('catch com when não cobre os seguintes', 'try { throw new Exception(); } catch (Exception) when (false) { } catch (Exception) { Console.WriteLine("handled"); }', 'handled\n')
+  await expectOut('using chama Dispose', 'class R : IDisposable { public void Dispose() { Console.WriteLine("disposed"); } } class Program { static void Main() { using (var r = new R()) { Console.WriteLine("body"); } } }', 'body\ndisposed\n')
+  await expectException('CopyTo para vetor pequeno', 'int[] dst = new int[1]; new List<int>{1,2}.CopyTo(dst);', 'ArgumentException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
@@ -273,7 +283,7 @@ class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()
   count++
 
   // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
-  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'string s = """\n oi\n """;']) {
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;']) {
     const c = compileCSharp([{ name: 'Program.cs', code }])
     assert.equal(c.ok, false)
     assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)
