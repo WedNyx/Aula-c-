@@ -716,7 +716,12 @@ export function installExpressions(Compiler) {
       const reordered = slots.slice(0, last + 1).map((a, i) => a || { skip: true, e: node, line: node.line, col: node.col, pname: m.params[i].name });
       const miss = reordered.find((a, i) => a.skip && !m.params[i].def);
       if (miss) this.err(node, "CS7036", `Não há nenhum argumento fornecido que corresponde ao parâmetro obrigatório ${Q(miss.pname)}`);
-      return this.resolveCall([m], reordered, sc, node, name);
+      const call = this.resolveCall([m], reordered, sc, node, name);
+      // os valores são calculados na ordem em que foram escritos (F(b: i++, a: i++) -> b primeiro)
+      const srcOrder = argNodes.map(a => (a.name ? m.params.findIndex(p => p.name === a.name) : argNodes.indexOf(a)));
+      const rest = call.args.map((_, i) => i).filter(i => !srcOrder.includes(i));
+      call.order = [...srcOrder, ...rest];
+      return call;
     }
     const n = argNodes.length;
     const fits = m => {
@@ -845,8 +850,9 @@ export function installExpressions(Compiler) {
   };
 
   P.evalArgs = function* (call, fr) {
-    const vals = [];
-    for (const a of call.args) vals.push(a.s ? a.s(fr) : yield* a.g(fr));
+    const vals = new Array(call.args.length);
+    if (call.order) { for (const i of call.order) { const a = call.args[i]; vals[i] = a.s ? a.s(fr) : yield* a.g(fr); } return vals; }
+    for (let i = 0; i < call.args.length; i++) { const a = call.args[i]; vals[i] = a.s ? a.s(fr) : yield* a.g(fr); }
     return vals;
   };
   P.argsSync = function (call) { return call.args.every(a => a.s); };
@@ -888,8 +894,7 @@ export function installExpressions(Compiler) {
         o = getSelf.s ? getSelf.s(fr) : yield* getSelf.g(fr);
         if (o === null || o === undefined) throw nullRef();
       }
-      const vals = [];
-      for (const a of call.args) vals.push(a.s ? a.s(fr) : yield* a.g(fr));
+      const vals = yield* self.evalArgs(call, fr);
       const target = virt ? self.dispatch(o, m) : m;
       if (target.isAbstract) throw exc("InvalidOperationException", `Método abstrato ${m.name} sem implementação.`);
       const r = yield* self.invoke(target, o, vals);
@@ -903,8 +908,7 @@ export function installExpressions(Compiler) {
     const self = this, slot = info.slot;
     return this.E(info.ret, null, function* (fr) {
       const clo = frameAt(fr, depth).v[slot].closure;
-      const vals = [];
-      for (const a of call.args) vals.push(a.s ? a.s(fr) : yield* a.g(fr));
+      const vals = yield* self.evalArgs(call, fr);
       return yield* self.invoke(info, clo.self, vals, clo);
     });
   };
@@ -1439,8 +1443,7 @@ export function installExpressions(Compiler) {
     const call = this.resolveCall(cls.ctors, e.args, sc, e, cls.name);
     const self = this, rt = this.rt, line = e.line;
     return this.E(t, null, function* (fr) {
-      const vals = [];
-      for (const a of call.args) vals.push(a.s ? a.s(fr) : yield* a.g(fr));
+      const vals = yield* self.evalArgs(call, fr);
       const o = yield* self.newObject(cls, call.m, vals);
       rt.line = line;
       return o;

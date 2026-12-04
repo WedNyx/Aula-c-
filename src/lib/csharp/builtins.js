@@ -523,7 +523,24 @@ export class Builtins {
       }
       return target === "float" ? Math.fround(v) : v;
     };
-    if (cs.length === 2 && isInt && from === "string") return this.fn(target, cs, (v, base) => { if (v === null) return 0; const r = parseInt(v, base); if (Number.isNaN(r)) throw formatExc(v); return r; });
+    if (cs.length === 2 && isInt && from === "string") {
+      const bits = { sbyte: 8, byte: 8, short: 16, ushort: 16, int: 32, uint: 32, long: 64, ulong: 64 }[target];
+      const signed = ["sbyte", "short", "int", "long"].includes(target);
+      return this.fn(target, cs, (v, base) => {
+        if (v === null) return 0;
+        if (![2, 8, 10, 16].includes(base)) throw exc("ArgumentException", "Invalid Base. (Parameter 'fromBase')");
+        let txt = v.trim();
+        if (base === 16) txt = txt.replace(/^0x/i, "");
+        const digits = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^-?\d+$/, 16: /^[0-9a-f]+$/i }[base];
+        if (!digits.test(txt)) throw formatExc(v);
+        if (base === 10) return parseIntLike(txt, target);
+        // bases 2/8/16: o texto é o padrão de bits do tipo (FFFFFFFF em int = -1)
+        let r = BigInt((base === 16 ? "0x" : base === 8 ? "0o" : "0b") + txt);
+        if (r >= 1n << BigInt(bits)) throw overflow(target);
+        if (signed) r = BigInt.asIntN(bits, r);
+        return Number(r);
+      });
+    }
     return this.fn(target, [cs[0]], conv);
   }
 
@@ -658,8 +675,7 @@ export class Builtins {
         return this.fn("void", [ref, size], (r, n) => {
           if (n < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required. (Parameter 'newSize')");
           const old = r.get();
-          const def = c.defaultValue(elemT);
-          const data = new Array(n).fill(def);
+          const data = Array.from({ length: n }, () => c.defaultValue(elemT)); // struct: cada posição com o seu valor
           if (old) for (let i = 0; i < Math.min(n, old.data.length); i++) data[i] = old.data[i];
           r.set(new CsArray(elemT, data));
         });
@@ -1348,7 +1364,10 @@ export class Builtins {
         case "UnionWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.add(v); });
         case "IntersectWith": return F("void", [raw(0)], (s, o) => { const keep = new Set(c.iterate(o).items.map(keyOf)); for (const v of s.values()) if (!keep.has(keyOf(v))) s.del(v); });
         case "ExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.del(v); });
-        case "SymmetricExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) { if (s.has(v)) s.del(v); else s.add(v); } });
+        case "SymmetricExceptWith": return F("void", [raw(0)], (s, o) => {
+          const seen = new Set();
+          for (const v of c.iterate(o).items) { const k = keyOf(v); if (seen.has(k)) continue; seen.add(k); if (s.has(v)) s.del(v); else s.add(v); }
+        });
         case "IsSubsetOf": return F("bool", [raw(0)], (s, o) => { const os = new Set(c.iterate(o).items.map(keyOf)); return s.values().every(v => os.has(keyOf(v))); });
         case "IsSupersetOf": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.every(v => s.has(v)));
         case "Overlaps": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.some(v => s.has(v)));
@@ -1430,7 +1449,7 @@ export class Builtins {
     const add = (unit) => F("DateTime", (v, n) => {
       const d = new Date(v.d.getTime());
       if (unit === "months") { d.setMonth(d.getMonth() + n); if (d.getDate() !== v.d.getDate()) d.setDate(0); }
-      else if (unit === "years") d.setFullYear(d.getFullYear() + n);
+      else if (unit === "years") { d.setFullYear(d.getFullYear() + n); if (d.getDate() !== v.d.getDate()) d.setDate(0); } // 29/02 -> 28/02
       else d.setTime(d.getTime() + n * unit);
       return new CsDateTime(d);
     });

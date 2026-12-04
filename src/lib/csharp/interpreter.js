@@ -4,7 +4,7 @@
 //    pode precisar esperar o aluno digitar — Console.ReadLine — ou Thread.Sleep).
 import { CompileError, UnsupportedError, CsException } from "./errors.js";
 import {
-  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
+  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
 } from "./runtime.js";
@@ -1152,11 +1152,10 @@ export class Compiler {
       rt.line = line; rt.file = file;
       const src = coll.s ? coll.s(fr) : yield* coll.g(fr);
       if (src === null || src === undefined) throw nullRef();
-      const { items, check } = self.iterate(src);
-      for (let i = 0; i < items.length; i++) {
+      const { items, check } = self.iterateForeach(src);
+      for (const v of items) {
         if (check) check();
         if (++rt.steps > rt.stepLimit) throw new StepLimitError();
-        const v = items[i];
         const cv = conv ? conv(v) : v;
         if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
         const r = body.s ? body.s(fr) : yield* body.g(fr);
@@ -1174,11 +1173,12 @@ export class Compiler {
           rt.line = line; rt.file = file;
           const src = cs(fr);
           if (src === null || src === undefined) throw nullRef();
-          const { items, check } = self.iterate(src);
-          for (let i = 0; i < items.length; i++) {
+          const { items, check } = self.iterateForeach(src);
+          let any = false;
+          for (const v of items) {
+            any = true;
             if (check) check();
             if (++rt.steps > rt.stepLimit) throw new StepLimitError();
-            const v = items[i];
             const cv = conv ? conv(v) : v;
             if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
             const r = bs(fr);
@@ -1186,7 +1186,7 @@ export class Compiler {
             if (r === RET) return RET;
             rt.line = line;
           }
-          if (check && items.length) check();
+          if (check && any) check();
           return 0;
         },
       };
@@ -1203,6 +1203,12 @@ export class Compiler {
     }
     const bg = body.g;
     return this.mkG(function* (fr) { const f = mk(fr); const r = yield* bg(f); if (r === RET) fr.ret = f.ret; return r; });
+  }
+
+  // foreach: consulta LINQ é percorrida um elemento por volta (break para antes de calcular o resto)
+  iterateForeach(src) {
+    if (src instanceof LazySeq) return { items: src.elements() };
+    return this.iterate(src);
   }
 
   // devolve os itens de uma coleção + verificação de "coleção modificada durante o foreach"

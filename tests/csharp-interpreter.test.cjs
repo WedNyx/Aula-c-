@@ -261,6 +261,13 @@ class Program { static void Main() {
   await expectOut('DateTime.MinValue é o ano 1', 'Console.WriteLine(DateTime.MinValue.Year);', '1\n')
   await expectOut('(B)a de base para filha confere o objeto', 'class A {} class B : A {} class Program { static void Main() { A a = new A(); try { B b = (B)a; Console.WriteLine("cast succeeded"); } catch (InvalidCastException) { Console.WriteLine("invalid cast"); } A ok = new B(); B b2 = (B)ok; Console.WriteLine("ok"); } }', 'invalid cast\nok\n')
   await expectOut('int? para long? mantém null', 'int? a = null; long? b = a; Console.WriteLine(b.HasValue); int? c = 5; long? d = c; Console.WriteLine(d);', 'False\n5\n')
+  // sexta rodada da revisão do Codex
+  await expectOut('foreach numa consulta LINQ avança um item por vez', 'int[] xs = {1, 0}; foreach (var x in xs.Select(n => 10 / n)) { Console.WriteLine(x); break; }', '10\n')
+  await expectOut('Array.Resize de struct cria valores separados', 'struct S { public int X; } class Program { static void Main() { S[] xs = {}; Array.Resize(ref xs, 2); xs[0].X = 7; Console.WriteLine(xs[1].X); } }', '0\n')
+  await expectOut('argumentos nomeados calculados na ordem escrita', 'int i = 0; void F(int a, int b) { Console.WriteLine($"{a},{b}"); } F(b: i++, a: i++);', '1,0\n')
+  await expectOut('AddYears em 29/02', 'Console.WriteLine(new DateTime(2024, 2, 29).AddYears(1).ToString("yyyy-MM-dd"));', '2025-02-28\n')
+  await expectOut('SymmetricExceptWith com repetidos', 'var s = new HashSet<int>{1}; s.SymmetricExceptWith(new int[]{2,2}); Console.WriteLine(s.Contains(2));', 'True\n')
+  await expectOut('Convert com base 16', 'Console.WriteLine(Convert.ToInt32("FFFFFFFF", 16)); Console.WriteLine(Convert.ToInt32("ff", 16)); try { Convert.ToByte("100", 16); } catch (OverflowException) { Console.WriteLine("overflow"); }', '-1\n255\noverflow\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
