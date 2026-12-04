@@ -127,7 +127,25 @@ const STUDENT_SUMMARY_FIELDS = [
 
 // cria um kvStore (Map) em memória compartilhável entre chamadas do mesmo teste, e liga as rotas
 // mockadas numa página do Playwright já criada
+// leitura de uma chave como o servidor entrega ao navegador (gabarito da prova e do duelo somem
+// sem a senha do professor — ver redactExamConfig/redactDuelQuestions em api/kv.js)
+function readMockFrom(kvStore, key, auth) {
+  let v = kvStore.has(key) ? kvStore.get(key) : null;
+  if (v != null && String(key).startsWith('exam:config:') && auth !== TEACHER_PASSWORD) {
+    try {
+      const obj = JSON.parse(v);
+      if (Array.isArray(obj.questions)) obj.questions = obj.questions.map(q => { const { correct, ...rest } = q || {}; return rest; });
+      v = JSON.stringify(obj);
+    } catch {}
+  }
+  if (v != null && (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD) {
+    v = redactDuelCorrectMock(v);
+  }
+  return v;
+}
+
 async function mockRoutes(page, kvStore) {
+  const readMock = (key, auth) => readMockFrom(kvStore, key, auth);
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
 
@@ -173,21 +191,12 @@ async function mockRoutes(page, kvStore) {
       }
     }
     else if (action === 'get') {
-      let v = kvStore.has(key) ? kvStore.get(key) : null;
-      // mesma redação do servidor de verdade: gabarito da prova some sem a senha do professor
-      // (ver redactExamConfig em api/kv.js) — o mock replica isso pra testar o fluxo completo
-      if (v != null && String(key).startsWith('exam:config:') && auth !== TEACHER_PASSWORD) {
-        try {
-          const obj = JSON.parse(v);
-          if (Array.isArray(obj.questions)) obj.questions = obj.questions.map(q => { const { correct, ...rest } = q || {}; return rest; });
-          v = JSON.stringify(obj);
-        } catch {}
-      }
-      // mesma redação do servidor de verdade pra duelo/duelo em dupla (ver redactDuelQuestions)
-      if (v != null && (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD) {
-        v = redactDuelCorrectMock(v);
-      }
-      out = { value: v };
+      out = { value: readMock(key, auth) };
+    }
+    else if (action === 'mget') {
+      // leitura em lote, igual ao servidor de verdade (mesmas redações do 'get' acima)
+      const keys = Array.isArray(body.keys) ? body.keys : [];
+      out = { values: Object.fromEntries(keys.map(k => [k, readMock(k, auth)])), denied: [] };
     }
     else if (action === 'grade_exam') {
       const raw = kvStore.get(`exam:config:${shift || 'all'}`);
