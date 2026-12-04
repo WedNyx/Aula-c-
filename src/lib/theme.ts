@@ -1,9 +1,10 @@
 import { shade } from "./colors.ts";
 
 // ── tema ──
-export const FONT = "'Nunito','Segoe UI',system-ui,sans-serif";
-// além dos brilhos, um "grid de pontos" bem sutil (26px) dá cara de bancada de programador
-export const PAGE_BG = "radial-gradient(1100px 700px at 85% -10%, rgba(124,131,255,.18), transparent 60%), radial-gradient(900px 600px at -10% 110%, rgba(34,211,238,.11), transparent 55%), radial-gradient(760px 520px at 50% 115%, rgba(236,72,153,.05), transparent 60%), radial-gradient(rgba(124,131,255,.05) 1px, transparent 1.6px) 0 0 / 26px 26px, linear-gradient(180deg,#120b1e 0%,#0c0f20 100%)";
+export const FONT = "'Inter','Segoe UI',system-ui,sans-serif";
+// tema escuro (o padrão): fundo transparente, para aparecer o céu noturno (CeuNoturno) que fica
+// atrás de tudo. Os outros temas (claro, espartano, cor escolhida) pintam um fundo próprio por cima.
+export const PAGE_BG = "transparent";
 export const LIGHT_BG = "radial-gradient(1000px 620px at 85% -10%, rgba(124,131,255,.20), transparent 60%), radial-gradient(900px 600px at -10% 110%, rgba(34,211,238,.14), transparent 55%), linear-gradient(180deg,#eef1fb 0%,#dde4f5 100%)";
 // tema exclusivo desbloqueado quando o aluno equipa espada + escudo juntos e o Nyx vira um Espartano
 export const SPARTAN_BG = "radial-gradient(1100px 700px at 85% -10%, rgba(217,119,6,.24), transparent 60%), radial-gradient(900px 600px at -10% 110%, rgba(153,27,27,.20), transparent 55%), radial-gradient(760px 520px at 50% 115%, rgba(120,53,15,.14), transparent 60%), linear-gradient(180deg,#2b1408 0%,#160a04 100%)";

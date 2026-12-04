@@ -111,9 +111,9 @@ export function Login({ onJoin, turmas }) {
     container:{ minHeight:"100vh", background:PAGE_BG, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:FONT, padding:16 },
     // passo 2 (personalizar o boneco) fica bem mais largo: boneco de um lado, personalização do outro, lado a lado
     card:{ position:"relative", zIndex:1, background:"linear-gradient(145deg,#171029f5,#0e0a1cf5)", backdropFilter:"blur(12px)", borderRadius:22, padding:28, width: role==="teacher" ? 820 : 1060, maxWidth:"100%", maxHeight:"94vh", overflowY:"auto", border:"1px solid #5a427d", boxShadow:"0 28px 90px rgba(0,0,0,.62), 0 0 42px #7c3aed1f" },
-    input:{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"12px 14px", color:"#f0e9fb", fontSize:15, outline:"none", boxSizing:"border-box" },
+    input:{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"12px 14px", color:"var(--texto)", fontSize:15, outline:"none", boxSizing:"border-box" },
     btn:(c)=>({ background:`linear-gradient(135deg, ${c}, ${shade(c,-0.18)})`, color:"#fff", border:"none", borderRadius:12, padding:"12px 0", cursor:"pointer", fontWeight:800, fontSize:15, width:"100%", boxShadow:`0 4px 16px ${c}44` }),
-    rBtn:()=>({ background:"#171026", color:"#a99ac9", border:`2px solid #3b2a58`, borderRadius:14, padding:"18px 8px", cursor:"pointer", fontWeight:800, fontSize:14, flex:1 }),
+    rBtn:()=>({ background:"var(--superficie)", color:"var(--texto-3)", border:`2px solid var(--borda)`, borderRadius:14, padding:"18px 8px", cursor:"pointer", fontWeight:800, fontSize:14, flex:1 }),
   };
 
   return (
@@ -140,17 +140,17 @@ export function Login({ onJoin, turmas }) {
 
         {!role&&(
           <>
-            <p style={{ color:"#a99ac9", textAlign:"center", marginBottom:14 }}>Quem é você?</p>
+            <p style={{ color:"var(--texto-3)", textAlign:"center", marginBottom:14 }}>Quem é você?</p>
             <div className="login-role-grid">
               <button className="login-role-card" style={styles.rBtn()} onClick={()=>setRole("student")}>
                 <span style={{ display:"block", fontSize:34, marginBottom:6 }}>🧑‍💻</span>
-                <span style={{ display:"block", color:"#f0e9fb", fontSize:15 }}>Aluno</span>
-                <span style={{ display:"block", color:"#776798", fontSize:11.5, fontWeight:600, marginTop:2 }}>programar e aprender</span>
+                <span style={{ display:"block", color:"var(--texto)", fontSize:15 }}>Aluno</span>
+                <span style={{ display:"block", color:"var(--texto-4)", fontSize:11.5, fontWeight:600, marginTop:2 }}>programar e aprender</span>
               </button>
               <button className="login-role-card" style={styles.rBtn()} onClick={()=>setRole("teacher")}>
                 <span style={{ display:"block", fontSize:34, marginBottom:6 }}>👨‍🏫</span>
-                <span style={{ display:"block", color:"#f0e9fb", fontSize:15 }}>Professor</span>
-                <span style={{ display:"block", color:"#776798", fontSize:11.5, fontWeight:600, marginTop:2 }}>acompanhar a turma</span>
+                <span style={{ display:"block", color:"var(--texto)", fontSize:15 }}>Professor</span>
+                <span style={{ display:"block", color:"var(--texto-4)", fontSize:11.5, fontWeight:600, marginTop:2 }}>acompanhar a turma</span>
               </button>
             </div>
             <DesktopAppLauncher />
@@ -161,22 +161,22 @@ export function Login({ onJoin, turmas }) {
           <>
             <p style={{ color:"#fbbf24", fontWeight:600, marginBottom:10 }}>👤 Entrar como Aluno</p>
 
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 8px" }}>🕑 Qual é a sua turma?</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 8px" }}>🕑 Qual é a sua turma?</p>
             <div style={{ display:"flex", gap:10, marginBottom:10 }}>
               {activeTurmas.map(sh => (
                 <button key={sh.id} onClick={()=>{ setShift(sh.id); setTestUnlocking(false); setLangUnlocking(false); }}
-                  style={{ ...styles.rBtn(), ...(shift===sh.id ? { borderColor:"#c084fc", color:"#fff", background:"#c084fc22" } : {}) }}>
+                  style={{ ...styles.rBtn(), ...(shift===sh.id ? { borderColor:"var(--roxo)", color:"#fff", background:"#c084fc22" } : {}) }}>
                   {sh.emoji} {sh.label}
                 </button>
               ))}
             </div>
             <button onClick={()=> shift===TEST_SHIFT.id ? null : openTestShift()}
-              style={{ background:"transparent", border:"none", color: shift===TEST_SHIFT.id ? "#c084fc" : "#776798", fontSize:12, cursor:"pointer", padding:"2px 0", marginBottom: shift===TEST_SHIFT.id||testUnlocking ? 10 : 18 }}>
+              style={{ background:"transparent", border:"none", color: shift===TEST_SHIFT.id ? "var(--roxo)" : "var(--texto-4)", fontSize:12, cursor:"pointer", padding:"2px 0", marginBottom: shift===TEST_SHIFT.id||testUnlocking ? 10 : 18 }}>
               {shift===TEST_SHIFT.id ? `✓ ${TEST_SHIFT.emoji} Turma de teste selecionada` : `${TEST_SHIFT.emoji} Sou da turma de teste`}
             </button>
             {testUnlocking && shift!==TEST_SHIFT.id && (
-              <div style={{ background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:12, marginBottom:18 }}>
-                <p style={{ color:"#a99ac9", fontSize:12, margin:"0 0 8px" }}>Digite a senha da turma de teste:</p>
+              <div style={{ background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:12, marginBottom:18 }}>
+                <p style={{ color:"var(--texto-3)", fontSize:12, margin:"0 0 8px" }}>Digite a senha da turma de teste:</p>
                 <div style={{ display:"flex", gap:8 }}>
                   <input type="password" autoFocus value={testPass} onChange={e=>setTestPass(e.target.value)}
                     onKeyDown={e=>e.key==="Enter"&&confirmTestShift()} placeholder="Senha"
@@ -187,12 +187,12 @@ export function Login({ onJoin, turmas }) {
               </div>
             )}
             <button onClick={()=> shift===LANG_SHIFT.id ? null : openLangShift()}
-              style={{ background:"transparent", border:"none", color: shift===LANG_SHIFT.id ? "#22d3ee" : "#776798", fontSize:12, cursor:"pointer", padding:"2px 0", marginBottom: shift===LANG_SHIFT.id||langUnlocking ? 10 : 18 }}>
+              style={{ background:"transparent", border:"none", color: shift===LANG_SHIFT.id ? "#22d3ee" : "var(--texto-4)", fontSize:12, cursor:"pointer", padding:"2px 0", marginBottom: shift===LANG_SHIFT.id||langUnlocking ? 10 : 18 }}>
               {shift===LANG_SHIFT.id ? `✓ ${LANG_SHIFT.emoji} Sala de linguagens selecionada` : `${LANG_SHIFT.emoji} Sou de fora, quero estudar outra linguagem`}
             </button>
             {langUnlocking && shift!==LANG_SHIFT.id && (
-              <div style={{ background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:12, marginBottom:18 }}>
-                <p style={{ color:"#a99ac9", fontSize:12, margin:"0 0 8px" }}>Digite a senha da sala de linguagens:</p>
+              <div style={{ background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:12, marginBottom:18 }}>
+                <p style={{ color:"var(--texto-3)", fontSize:12, margin:"0 0 8px" }}>Digite a senha da sala de linguagens:</p>
                 <div style={{ display:"flex", gap:8 }}>
                   <input type="password" autoFocus value={langPass} onChange={e=>setLangPass(e.target.value)}
                     onKeyDown={e=>e.key==="Enter"&&confirmLangShift()} placeholder="Senha"
@@ -205,18 +205,18 @@ export function Login({ onJoin, turmas }) {
 
             <div style={{ marginBottom:16 }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-                <span style={{ color:"#a99ac9", fontSize:13 }}>Já tem um perfil da turma {shiftMeta(shift, turmas).label}? Toque no seu nome:</span>
-                <button onClick={loadProfiles} style={{ background:"transparent", border:"none", color:"#c084fc", cursor:"pointer", fontSize:12 }}>↻ atualizar</button>
+                <span style={{ color:"var(--texto-3)", fontSize:13 }}>Já tem um perfil da turma {shiftMeta(shift, turmas).label}? Toque no seu nome:</span>
+                <button onClick={loadProfiles} style={{ background:"transparent", border:"none", color:"var(--roxo)", cursor:"pointer", fontSize:12 }}>↻ atualizar</button>
               </div>
-              {loadingProfiles ? <p style={{ color:"#776798", fontSize:13 }}>Procurando perfis salvos...</p>
-                : profiles.filter(p => (p.shift||activeTurmas[0]?.id||"matutino")===shift).length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum perfil salvo ainda nesta turma. Crie o seu abaixo 👇</p>
+              {loadingProfiles ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Procurando perfis salvos...</p>
+                : profiles.filter(p => (p.shift||activeTurmas[0]?.id||"matutino")===shift).length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum perfil salvo ainda nesta turma. Crie o seu abaixo 👇</p>
                 : (
                   <div className="login-profile-grid">
                     {profiles.filter(p => (p.shift||activeTurmas[0]?.id||"matutino")===shift).map(p=>(
                       <button className="login-profile-card" key={`${p.shift||"x"}:${p.name}`} onClick={()=>openProfile(p)}>
                         <Avatar cfg={p.avatar} size={58} />
                         <span style={{ fontWeight:700, flex:1 }}>{p.name}</span>
-                        <span style={{ color:"#c084fc", fontSize:13, fontWeight:700 }}>Entrar →</span>
+                        <span style={{ color:"var(--roxo)", fontSize:13, fontWeight:700 }}>Entrar →</span>
                       </button>
                     ))}
                   </div>
@@ -224,9 +224,9 @@ export function Login({ onJoin, turmas }) {
             </div>
 
             <div style={{ display:"flex", alignItems:"center", gap:10, margin:"6px 0 14px" }}>
-              <div style={{ flex:1, height:1, background:"#3b2a58" }}/>
-              <span style={{ color:"#776798", fontSize:12 }}>ou crie um novo perfil na turma {shiftMeta(shift, turmas).label}</span>
-              <div style={{ flex:1, height:1, background:"#3b2a58" }}/>
+              <div style={{ flex:1, height:1, background:"var(--borda)" }}/>
+              <span style={{ color:"var(--texto-4)", fontSize:12 }}>ou crie um novo perfil na turma {shiftMeta(shift, turmas).label}</span>
+              <div style={{ flex:1, height:1, background:"var(--borda)" }}/>
             </div>
 
             <input style={styles.input} placeholder="Seu nome completo" value={name} onChange={e=>setName(e.target.value)} />
@@ -234,13 +234,13 @@ export function Login({ onJoin, turmas }) {
               <>
                 <div style={{ marginTop:8 }}>
                   <div>
-                    <label style={{ fontSize:11, color:"#a99ac9" }}>Data de nascimento
+                    <label style={{ fontSize:11, color:"var(--texto-3)" }}>Data de nascimento
                       <input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)}
-                        style={{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:8, padding:"8px 10px", color:"#f0e9fb", fontSize:13, marginTop:3, boxSizing:"border-box" }} />
+                        style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:8, padding:"8px 10px", color:"var(--texto)", fontSize:13, marginTop:3, boxSizing:"border-box" }} />
                     </label>
                   </div>
                 </div>
-                <p style={{ color:"#776798", fontSize:10.5, margin:"4px 0 0", lineHeight:1.5 }}>Usada somente nos documentos da turma e protegida no servidor.</p>
+                <p style={{ color:"var(--texto-4)", fontSize:10.5, margin:"4px 0 0", lineHeight:1.5 }}>Usada somente nos documentos da turma e protegida no servidor.</p>
               </>
             )}
             {error&&<p style={{ color:"#f87171", fontSize:13, marginTop:8 }}>{error}</p>}

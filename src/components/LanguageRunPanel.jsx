@@ -7,8 +7,8 @@ const DETAILS = {
 
 export function LanguageRunPanel({ language, onPreview }) {
   const info=DETAILS[language?.id]||DETAILS.html;
-  return <div data-tour="terminal" style={{marginTop:14,background:"linear-gradient(180deg,#1e1430,#171026)",border:"1px solid #3b2a58",borderRadius:12,padding:14}}>
-    <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{fontSize:24}}>{info.icon}</span><div><h4 style={{color:"#f0e9fb",margin:0,fontSize:14}}>{info.title}</h4><p style={{color:"#a99ac9",fontSize:12.5,lineHeight:1.55,margin:"4px 0 0"}}>{info.text}</p></div></div>
+  return <div data-tour="terminal" style={{marginTop:14,background:"linear-gradient(180deg,var(--superficie-2),var(--superficie))",border:"1px solid var(--borda)",borderRadius:12,padding:14}}>
+    <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{fontSize:24}}>{info.icon}</span><div><h4 style={{color:"var(--texto)",margin:0,fontSize:14}}>{info.title}</h4><p style={{color:"var(--texto-3)",fontSize:12.5,lineHeight:1.55,margin:"4px 0 0"}}>{info.text}</p></div></div>
     {language?.preview&&<button type="button" onClick={onPreview} style={{marginTop:10,width:"100%",border:0,borderRadius:9,padding:"9px 12px",background:"linear-gradient(135deg,#22d3ee,#8b5cf6)",color:"white",fontWeight:800,cursor:"pointer"}}>👁️ Abrir prévia ao vivo</button>}
   </div>;
 }

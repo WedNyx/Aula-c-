@@ -40,7 +40,7 @@ function SequenceChallenge({ onWin, onBack }) {
     }
   };
   return <ChallengeFrame title="🌙 Sequência Lunar" message={message} onBack={onBack}>
-    <div style={{display:"flex",justifyContent:"center",gap:16,color:"#d6c9ec",fontWeight:800,marginBottom:10}}><span>Rodada {round}/3</span><span>Vidas {"❤".repeat(lives)}{"♡".repeat(2-lives)}</span></div>
+    <div style={{display:"flex",justifyContent:"center",gap:16,color:"var(--texto-2)",fontWeight:800,marginBottom:10}}><span>Rodada {round}/3</span><span>Vidas {"❤".repeat(lives)}{"♡".repeat(2-lives)}</span></div>
     <div className="lunar-sequence">{(hidden?answer:sequence).map((symbol,index)=><span key={index}>{symbol}</span>)}{hidden&&answer.length<sequence.length&&Array.from({length:sequence.length-answer.length},(_,i)=><span className="empty" key={`e${i}`}>?</span>)}</div>
     {!started?<button className="lunar-primary" onClick={begin}>Começar rodada {round}</button>:<div className="lunar-symbols">{SYMBOLS.map(symbol=><button key={symbol} onClick={()=>choose(symbol)} disabled={!hidden}>{symbol}</button>)}</div>}
     <button className="lunar-back" onClick={reset} style={{marginTop:10}}>↻ Reiniciar partida</button>
@@ -57,7 +57,7 @@ function OddChallenge({ onWin, onBack }) {
     const next=level+1;setLevel(next);setRound(makeRound(next));setMessage(`Boa! Rodada ${next}: o campo ficou maior.`);
   };
   return <ChallengeFrame title="🔭 Estrela Intrusa" message={message} onBack={onBack}>
-    <div style={{display:"flex",justifyContent:"center",gap:16,color:"#d6c9ec",fontWeight:800,marginBottom:10}}><span>Rodada {level}/3</span><span>Erros {mistakes}</span></div>
+    <div style={{display:"flex",justifyContent:"center",gap:16,color:"var(--texto-2)",fontWeight:800,marginBottom:10}}><span>Rodada {level}/3</span><span>Erros {mistakes}</span></div>
     <div className="lunar-odd-grid">{Array.from({length:round.size},(_,i)=><button key={i} onClick={()=>pick(i)}>{i===round.index?round.odd:round.base}</button>)}</div>
     <button className="lunar-back" onClick={reset} style={{marginTop:10}}>↻ Reiniciar partida</button>
   </ChallengeFrame>;
@@ -79,7 +79,7 @@ function MemoryChallenge({ onWin, onBack }) {
   };
   const seconds=startedAt?((done?now:Date.now())-startedAt)/1000:0;
   return <ChallengeFrame title="🪐 Pares do Eclipse" message={message} onBack={onBack}>
-    <div style={{display:"flex",justifyContent:"center",gap:16,color:"#d6c9ec",fontWeight:800,marginBottom:10}}><span>Jogadas {moves}</span><span>Pares {matched.length/2}/4</span><span>Tempo {seconds.toFixed(1)}s</span></div>
+    <div style={{display:"flex",justifyContent:"center",gap:16,color:"var(--texto-2)",fontWeight:800,marginBottom:10}}><span>Jogadas {moves}</span><span>Pares {matched.length/2}/4</span><span>Tempo {seconds.toFixed(1)}s</span></div>
     <div className="lunar-memory-grid">{deck.map((symbol,index)=><button key={index} onClick={()=>flip(index)} disabled={done}>{open.includes(index)||matched.includes(index)?symbol:"✦"}</button>)}</div>
     <button className="lunar-back" onClick={reset} style={{marginTop:10}}>↻ Embaralhar novamente</button>
   </ChallengeFrame>;

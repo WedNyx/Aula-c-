@@ -69,28 +69,28 @@ export function TypingRaceModal({ onClose, onFinish }) {
   const medals = ["🥇", "🥈", "🥉"];
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏁 Corrida de Digitação</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 12px" }}>Digite o código abaixo EXATAMENTE igual, o mais rápido que conseguir. O relógio começa na primeira tecla — e colar não vale! 😉</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>Digite o código abaixo EXATAMENTE igual, o mais rápido que conseguir. O relógio começa na primeira tecla — e colar não vale! 😉</p>
         <div aria-label="Dificuldade da corrida" style={{display:"flex",gap:7,marginBottom:12,flexWrap:"wrap"}}>
-          {["iniciante","intermediario","avancado"].map(level=><button key={level} disabled={!!startAt&&!result} onClick={()=>restartRace(level)} style={{background:difficulty===level?"#c084fc33":"#171026",border:`1px solid ${difficulty===level?"#c084fc":"#3b2a58"}`,borderRadius:9,color:difficulty===level?"#f0e9fb":"#a99ac9",padding:"7px 10px",fontWeight:800,cursor:startAt&&!result?"not-allowed":"pointer"}}>{({iniciante:"🌱 Iniciante",intermediario:"⚡ Intermediário",avancado:"🚀 Avançado"})[level]}</button>)}
+          {["iniciante","intermediario","avancado"].map(level=><button key={level} disabled={!!startAt&&!result} onClick={()=>restartRace(level)} style={{background:difficulty===level?"#c084fc33":"var(--superficie)",border:`1px solid ${difficulty===level?"var(--roxo)":"var(--borda)"}`,borderRadius:9,color:difficulty===level?"var(--texto)":"var(--texto-3)",padding:"7px 10px",fontWeight:800,cursor:startAt&&!result?"not-allowed":"pointer"}}>{({iniciante:"🌱 Iniciante",intermediario:"⚡ Intermediário",avancado:"🚀 Avançado"})[level]}</button>)}
         </div>
 
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
           <span style={{ color:"#fbbf24", fontWeight:900, fontSize:22, fontVariantNumeric:"tabular-nums" }}>⏱ {elapsed.toFixed(1)}s</span>
           <span style={{ color: hasError ? "#f87171" : "#34d399", fontSize:12.5, fontWeight:800 }}>{result ? "🏁 Chegada!" : hasError ? "✗ tem uma letra errada aí!" : `${okLen}/${target.length} caracteres · ${accuracy}% precisão · ${cpm} car/min`}</span>
         </div>
-        <div className="bar-glow" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:20, height:10, overflow:"hidden", marginBottom:12 }}>
+        <div className="bar-glow" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:20, height:10, overflow:"hidden", marginBottom:12 }}>
           <div style={{ width:`${(okLen / target.length) * 100}%`, height:"100%", background: hasError ? "#f87171" : "linear-gradient(90deg,#f87171,#fbbf24,#34d399)", transition:"width .15s ease" }} />
         </div>
 
         <pre style={{ background:"#1e1e1e", border:"1px solid #3e3e42", borderRadius:10, padding:"12px 14px", fontFamily:"'Courier New',monospace", fontSize:15, lineHeight:1.7, margin:"0 0 10px", whiteSpace:"pre-wrap", wordBreak:"break-all" }}>
           {target.split("").map((ch, i) => (
             <span key={i} style={{
-              color: i < okLen ? "#34d399" : (i < typed.length ? "#171026" : "#d4d4d4"),
+              color: i < okLen ? "#34d399" : (i < typed.length ? "var(--superficie)" : "#d4d4d4"),
               background: i < okLen ? "transparent" : (i < typed.length ? "#f87171" : "transparent"),
               borderRadius: 2,
             }}>{ch}</span>
@@ -100,27 +100,27 @@ export function TypingRaceModal({ onClose, onFinish }) {
         {!result ? (
           <textarea autoFocus value={typed} onChange={e => onType(e.target.value)} onPaste={e => e.preventDefault()} spellCheck={false} autoCorrect="off" autoCapitalize="off"
             placeholder="Digite aqui... o tempo começa na primeira tecla!"
-            style={{ width:"100%", minHeight:90, background:"#171026", border:`2px solid ${hasError ? "#f87171" : "#3b2a58"}`, borderRadius:12, padding:"10px 12px", color:"#f0e9fb", fontFamily:"'Courier New',monospace", fontSize:15, lineHeight:1.7, outline:"none", resize:"vertical" }} />
+            style={{ width:"100%", minHeight:90, background:"var(--superficie)", border:`2px solid ${hasError ? "#f87171" : "var(--borda)"}`, borderRadius:12, padding:"10px 12px", color:"var(--texto)", fontFamily:"'Courier New',monospace", fontSize:15, lineHeight:1.7, outline:"none", resize:"vertical" }} />
         ) : (
           <div className="pop" style={{ background:"linear-gradient(135deg,#34d39922,#22d3ee22)", border:"1px solid #34d399", borderRadius:14, padding:"16px 18px", textAlign:"center" }}>
             <div style={{ fontSize:38 }}>🏁</div>
-            <p style={{ color:"#f0e9fb", fontWeight:900, fontSize:20, margin:"6px 0 2px" }}>{(result.ms / 1000).toFixed(1)} segundos!</p>
+            <p style={{ color:"var(--texto)", fontWeight:900, fontSize:20, margin:"6px 0 2px" }}>{(result.ms / 1000).toFixed(1)} segundos!</p>
             {result.newRecord && <p style={{ color:"#fbbf24", fontWeight:800, fontSize:14, margin:"2px 0" }}>🌟 NOVO RECORDE PESSOAL!</p>}
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"4px 0 0" }}>{accuracy}% de precisão · {cpm} caracteres por minuto</p>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"4px 0 0" }}>{result.reward > 0 ? `+${result.reward} ponto${result.reward>1?"s":""} do Nyx pra você!` : "Pontos da corrida já garantidos hoje — mas o recorde continua valendo!"}</p>
-            <button onClick={()=>restartRace()} style={{ marginTop:12, marginRight:8, background:"linear-gradient(135deg,#c084fc,#7c3aed)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"9px 22px", cursor:"pointer", fontSize:14 }}>↻ Outra corrida</button>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"4px 0 0" }}>{accuracy}% de precisão · {cpm} caracteres por minuto</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"4px 0 0" }}>{result.reward > 0 ? `+${result.reward} ponto${result.reward>1?"s":""} do Nyx pra você!` : "Pontos da corrida já garantidos hoje — mas o recorde continua valendo!"}</p>
+            <button onClick={()=>restartRace()} style={{ marginTop:12, marginRight:8, background:"linear-gradient(135deg,var(--roxo),#7c3aed)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"9px 22px", cursor:"pointer", fontSize:14 }}>↻ Outra corrida</button>
             <button onClick={onClose} style={{ marginTop:12, background:"linear-gradient(135deg,#34d399,#059669)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"9px 22px", cursor:"pointer", fontSize:14 }}>Fechar</button>
           </div>
         )}
 
-        <div style={{ marginTop:14, borderTop:"1px solid #3b2a58", paddingTop:10 }}>
+        <div style={{ marginTop:14, borderTop:"1px solid var(--borda)", paddingTop:10 }}>
           <p style={{ color:"#fbbf24", fontSize:12.5, fontWeight:800, margin:"0 0 8px" }}>🏆 Pilotos mais rápidos da turma</p>
-          {top === null ? <p style={{ color:"#776798", fontSize:12 }}>Carregando pódio...</p>
-            : top.length === 0 ? <p style={{ color:"#776798", fontSize:12 }}>Ninguém correu ainda — seja o primeiro do pódio!</p>
+          {top === null ? <p style={{ color:"var(--texto-4)", fontSize:12 }}>Carregando pódio...</p>
+            : top.length === 0 ? <p style={{ color:"var(--texto-4)", fontSize:12 }}>Ninguém correu ainda — seja o primeiro do pódio!</p>
             : top.map((s, i) => (
               <div key={s.name} style={{ display:"flex", alignItems:"center", gap:8, fontSize:13, marginBottom:4 }}>
                 <span>{medals[i]}</span>
-                <span style={{ flex:1, color:"#f0e9fb", fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{s.name}</span>
+                <span style={{ flex:1, color:"var(--texto)", fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{s.name}</span>
                 <span style={{ color:"#34d399", fontWeight:800, fontVariantNumeric:"tabular-nums" }}>{(s.typingBest.ms / 1000).toFixed(1)}s</span>
               </div>
             ))}
@@ -152,17 +152,17 @@ export function FreeBuildModal({ weeklyChallenge, onSave, onToggleStep, onFinish
 
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏗️ Desafio Livre da Semana</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
 
         {!current && (
           <>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>O que você quer construir essa semana? Pode ser qualquer ideia — um joguinho, uma calculadora, o que quiser. O Nyx te ajuda a planejar como chegar lá, passo a passo.</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>O que você quer construir essa semana? Pode ser qualquer ideia — um joguinho, uma calculadora, o que quiser. O Nyx te ajuda a planejar como chegar lá, passo a passo.</p>
             <textarea value={idea} onChange={e=>setIdea(e.target.value)} placeholder="Ex: um jogo de forca simples no terminal"
-              style={{ width:"100%", minHeight:70, background:"#171026", border:"2px solid #3b2a58", borderRadius:10, color:"#f0e9fb", padding:10, fontSize:14, boxSizing:"border-box", resize:"vertical" }} />
+              style={{ width:"100%", minHeight:70, background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, color:"var(--texto)", padding:10, fontSize:14, boxSizing:"border-box", resize:"vertical" }} />
             {err && <p style={{ color:"#f87171", fontSize:12.5, marginTop:8 }}>{err}</p>}
             <button onClick={askNyx} disabled={loading} style={{ background:"linear-gradient(135deg,#34d399,#22d3ee)", color:"#052014", border:"none", borderRadius:10, padding:"10px 18px", cursor:loading?"default":"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:12, opacity:loading?0.6:1 }}>
               {loading ? "🤔 Nyx está planejando..." : "🤖 Pedir ajuda ao Nyx pra planejar"}
@@ -172,22 +172,22 @@ export function FreeBuildModal({ weeklyChallenge, onSave, onToggleStep, onFinish
 
         {current && (
           <>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 4px" }}>Seu desafio desta semana:</p>
-            <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:15, margin:"0 0 14px" }}>{current.idea}</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 4px" }}>Seu desafio desta semana:</p>
+            <p style={{ color:"var(--texto)", fontWeight:800, fontSize:15, margin:"0 0 14px" }}>{current.idea}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               {current.steps.map((step, i) => {
                 const done = current.doneSteps.includes(i);
                 return (
-                  <button key={i} onClick={()=>onToggleStep(i)} style={{ display:"flex", alignItems:"flex-start", gap:10, background: done ? "#34d39918" : "#171026", border:`2px solid ${done?"#34d399":"#3b2a58"}`, borderRadius:12, padding:"10px 12px", cursor:"pointer", textAlign:"left" }}>
+                  <button key={i} onClick={()=>onToggleStep(i)} style={{ display:"flex", alignItems:"flex-start", gap:10, background: done ? "#34d39918" : "var(--superficie)", border:`2px solid ${done?"#34d399":"var(--borda)"}`, borderRadius:12, padding:"10px 12px", cursor:"pointer", textAlign:"left" }}>
                     <span style={{ fontSize:17, lineHeight:1, marginTop:1 }}>{done ? "✅" : "⬜"}</span>
-                    <span style={{ color: done ? "#a7f3d0" : "#f0e9fb", fontSize:13.5, textDecoration: done ? "line-through" : "none" }}>{step}</span>
+                    <span style={{ color: done ? "#a7f3d0" : "var(--texto)", fontSize:13.5, textDecoration: done ? "line-through" : "none" }}>{step}</span>
                   </button>
                 );
               })}
             </div>
-            <p style={{ color:"#776798", fontSize:11.5, marginTop:12 }}>Ficou com dúvida em algum passo? Pergunta pro Nyx no chat 💬 — ele te ajuda sem fazer por você.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, marginTop:12 }}>Ficou com dúvida em algum passo? Pergunta pro Nyx no chat 💬 — ele te ajuda sem fazer por você.</p>
             {allDone && (
-              <button onClick={onFinish} style={{ background:"linear-gradient(135deg,#c084fc,#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"11px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
+              <button onClick={onFinish} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"11px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
                 🎉 Concluí o desafio!
               </button>
             )}
@@ -316,24 +316,24 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
 
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>⚔️ Duelo</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
 
-        {loading && <p style={{ color:"#776798", fontSize:13 }}>Carregando...</p>}
+        {loading && <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando...</p>}
         {err && <div style={{ background:"#f8717111", border:"1px solid #f87171", borderRadius:10, padding:10, color:"#f87171", fontSize:13, marginBottom:10 }}>{err}</div>}
 
         {!loading && view === "list" && (
           <>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Desafie um colega online da sua turma para um mini-quiz de 5 perguntas. Quem acertar mais, ganha!</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Desafie um colega online da sua turma para um mini-quiz de 5 perguntas. Quem acertar mais, ganha!</p>
             {opponents.length === 0 ? (
-              <p style={{ color:"#776798", fontSize:13 }}>Nenhum colega online agora. Tente de novo daqui a pouco.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum colega online agora. Tente de novo daqui a pouco.</p>
             ) : (
               <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
                 {opponents.map(o => (
-                  <button key={o.name} disabled={creating} onClick={()=>challenge(o)} style={{ display:"flex", alignItems:"center", gap:10, background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"8px 12px", cursor:"pointer", color:"#f0e9fb", textAlign:"left" }}>
+                  <button key={o.name} disabled={creating} onClick={()=>challenge(o)} style={{ display:"flex", alignItems:"center", gap:10, background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"8px 12px", cursor:"pointer", color:"var(--texto)", textAlign:"left" }}>
                     <Avatar cfg={o.avatar} size={32} />
                     <span style={{ flex:1, fontWeight:700, fontSize:13.5 }}>{o.name}</span>
                     <span style={{ color:"#f87171", fontWeight:700, fontSize:12.5 }}>{creating?"Criando...":"⚔️ Desafiar"}</span>
@@ -347,31 +347,31 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
         {view === "invited" && (
           <div style={{ textAlign:"center", padding:"20px 0" }}>
             <Avatar cfg={opponentAvatar} size={64} />
-            <p style={{ color:"#f0e9fb", fontSize:15, fontWeight:700, marginTop:10 }}>Esperando {opponentName} aceitar...</p>
-            <button onClick={cancelOrDecline} style={{ background:"#3b2a58", color:"#f0e9fb", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700, fontSize:13, marginTop:10 }}>Cancelar desafio</button>
+            <p style={{ color:"var(--texto)", fontSize:15, fontWeight:700, marginTop:10 }}>Esperando {opponentName} aceitar...</p>
+            <button onClick={cancelOrDecline} style={{ background:"var(--borda)", color:"var(--texto)", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700, fontSize:13, marginTop:10 }}>Cancelar desafio</button>
           </div>
         )}
 
         {view === "incoming" && (
           <div style={{ textAlign:"center", padding:"20px 0" }}>
             <Avatar cfg={opponentAvatar} size={64} />
-            <p style={{ color:"#f0e9fb", fontSize:15, marginTop:10 }}><b>{opponentName}</b> te desafiou para um duelo de 5 perguntas!</p>
+            <p style={{ color:"var(--texto)", fontSize:15, marginTop:10 }}><b>{opponentName}</b> te desafiou para um duelo de 5 perguntas!</p>
             <div style={{ display:"flex", gap:10, justifyContent:"center", marginTop:14 }}>
               <button onClick={accept} style={{ background:"linear-gradient(135deg,#34d399,#16a34a)", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:800, fontSize:14 }}>✅ Aceitar</button>
-              <button onClick={cancelOrDecline} style={{ background:"#3b2a58", color:"#f0e9fb", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:700, fontSize:14 }}>Recusar</button>
+              <button onClick={cancelOrDecline} style={{ background:"var(--borda)", color:"var(--texto)", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:700, fontSize:14 }}>Recusar</button>
             </div>
           </div>
         )}
 
         {view === "playing" && (
           <div>
-            <p style={{ color:"#a99ac9", fontSize:13, marginBottom:10 }}>Duelo contra <b style={{ color:"#f0e9fb" }}>{opponentName}</b> — responda as 5 perguntas:</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, marginBottom:10 }}>Duelo contra <b style={{ color:"var(--texto)" }}>{opponentName}</b> — responda as 5 perguntas:</p>
             {(duel.questions||[]).map((q,i)=>(
-              <div key={i} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:12, marginBottom:8 }}>
-                <p style={{ color:"#f0e9fb", fontWeight:700, fontSize:13.5, marginBottom:8 }}>{i+1}. {q.q}</p>
+              <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:12, marginBottom:8 }}>
+                <p style={{ color:"var(--texto)", fontWeight:700, fontSize:13.5, marginBottom:8 }}>{i+1}. {q.q}</p>
                 {q.opts.map((opt,j)=>(
                   <button key={j} onClick={()=>setMyAnswers(a=>({...a,[i]:j}))}
-                    style={{ display:"block", width:"100%", textAlign:"left", background:myAnswers[i]===j?"#c084fc33":"#1a1029", border:`2px solid ${myAnswers[i]===j?"#c084fc":"#3a2a55"}`, borderRadius:8, padding:"8px 12px", marginBottom:6, color:"#f0e9fb", cursor:"pointer", fontSize:13 }}>
+                    style={{ display:"block", width:"100%", textAlign:"left", background:myAnswers[i]===j?"#c084fc33":"var(--superficie-2)", border:`2px solid ${myAnswers[i]===j?"var(--roxo)":"var(--borda)"}`, borderRadius:8, padding:"8px 12px", marginBottom:6, color:"var(--texto)", cursor:"pointer", fontSize:13 }}>
                     {opt}
                   </button>
                 ))}
@@ -387,7 +387,7 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
         {view === "waiting-result" && (
           <div style={{ textAlign:"center", padding:"20px 0" }}>
             <div style={{ fontSize:40 }}>⏳</div>
-            <p style={{ color:"#f0e9fb", fontSize:15, marginTop:10 }}>Você já respondeu! Esperando <b>{opponentName}</b> terminar...</p>
+            <p style={{ color:"var(--texto)", fontSize:15, marginTop:10 }}>Você já respondeu! Esperando <b>{opponentName}</b> terminar...</p>
           </div>
         )}
 
@@ -397,9 +397,9 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
             <h3 style={{ color: myScore > oppScore ? "#34d399" : myScore === oppScore ? "#fbbf24" : "#f87171", fontSize:20, margin:"6px 0" }}>
               {myScore > oppScore ? "Você venceu!" : myScore === oppScore ? "Empate!" : "Você perdeu dessa vez"}
             </h3>
-            <p style={{ color:"#a99ac9", fontSize:14 }}>Você: {myScore}/5 · {opponentName}: {oppScore}/5</p>
+            <p style={{ color:"var(--texto-3)", fontSize:14 }}>Você: {myScore}/5 · {opponentName}: {oppScore}/5</p>
             <p style={{ color:"#fbbf24", fontSize:13, marginTop:6 }}>+{myScore===oppScore?2:(myScore>oppScore?3:1)} pontos do Nyx</p>
-            <button onClick={closeResult} style={{ background:"linear-gradient(135deg,#c084fc,#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"10px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
+            <button onClick={closeResult} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"10px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
               Fechar
             </button>
           </div>
@@ -551,27 +551,27 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
 
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:540, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:540, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🤝⚔️ Duelo em Dupla</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
 
-        {loading && <p style={{ color:"#776798", fontSize:13 }}>Carregando...</p>}
+        {loading && <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando...</p>}
         {err && <div style={{ background:"#f8717111", border:"1px solid #f87171", borderRadius:10, padding:10, color:"#f87171", fontSize:13, marginBottom:10 }}>{err}</div>}
 
         {!loading && view === "list" && (
           <>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Escolha <b style={{ color:"#f0e9fb" }}>1 parceiro</b> e <b style={{ color:"#f0e9fb" }}>2 rivais</b> online — 5 perguntas, os pontos das duplas somam e quem tiver mais, vence!</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Escolha <b style={{ color:"var(--texto)" }}>1 parceiro</b> e <b style={{ color:"var(--texto)" }}>2 rivais</b> online — 5 perguntas, os pontos das duplas somam e quem tiver mais, vence!</p>
             {opponents.length < 3 ? (
-              <p style={{ color:"#776798", fontSize:13 }}>Precisa de pelo menos 3 colegas online pra montar um 2x2. Tente de novo daqui a pouco.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:13 }}>Precisa de pelo menos 3 colegas online pra montar um 2x2. Tente de novo daqui a pouco.</p>
             ) : (
               <>
                 <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
                   {opponents.map(o => {
                     const role = selPartner===o.name ? "🤝 Parceiro" : selRivals.includes(o.name) ? `⚔️ Rival ${selRivals.indexOf(o.name)+1}` : null;
                     return (
-                      <button key={o.name} onClick={()=>toggleName(o)} style={{ display:"flex", alignItems:"center", gap:10, background: role ? (role.includes("Parceiro")?"#34d39922":"#f8717122") : "#171026", border:`2px solid ${role ? (role.includes("Parceiro")?"#34d399":"#f87171") : "#3b2a58"}`, borderRadius:12, padding:"8px 12px", cursor:"pointer", color:"#f0e9fb", textAlign:"left" }}>
+                      <button key={o.name} onClick={()=>toggleName(o)} style={{ display:"flex", alignItems:"center", gap:10, background: role ? (role.includes("Parceiro")?"#34d39922":"#f8717122") : "var(--superficie)", border:`2px solid ${role ? (role.includes("Parceiro")?"#34d399":"#f87171") : "var(--borda)"}`, borderRadius:12, padding:"8px 12px", cursor:"pointer", color:"var(--texto)", textAlign:"left" }}>
                         <Avatar cfg={o.avatar} size={32} />
                         <span style={{ flex:1, fontWeight:700, fontSize:13.5 }}>{o.name}</span>
                         {role && <span style={{ fontWeight:800, fontSize:12, color: role.includes("Parceiro")?"#34d399":"#f87171" }}>{role}</span>}
@@ -590,58 +590,58 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
 
         {view === "invited-wait" && (
           <div style={{ textAlign:"center", padding:"14px 0" }}>
-            <p style={{ color:"#f0e9fb", fontSize:14, fontWeight:700, marginBottom:12 }}>Esperando todo mundo aceitar...</p>
+            <p style={{ color:"var(--texto)", fontSize:14, fontWeight:700, marginBottom:12 }}>Esperando todo mundo aceitar...</p>
             <div style={{ display:"flex", justifyContent:"center", gap:18, flexWrap:"wrap" }}>
               {teamDuel.players.filter(p=>p.name!==myName).map(p => (
                 <div key={p.name} style={{ textAlign:"center" }}>
                   <Avatar cfg={p.avatar} size={48} />
-                  <p style={{ color:"#f0e9fb", fontSize:12, fontWeight:700, margin:"6px 0 2px" }}>{p.name}</p>
-                  <span style={{ fontSize:11, color: teamDuel.accepted[p.name] ? "#34d399" : "#776798", fontWeight:700 }}>{teamDuel.accepted[p.name] ? "✅ Aceitou" : "⏳ Esperando"}</span>
+                  <p style={{ color:"var(--texto)", fontSize:12, fontWeight:700, margin:"6px 0 2px" }}>{p.name}</p>
+                  <span style={{ fontSize:11, color: teamDuel.accepted[p.name] ? "#34d399" : "var(--texto-4)", fontWeight:700 }}>{teamDuel.accepted[p.name] ? "✅ Aceitou" : "⏳ Esperando"}</span>
                 </div>
               ))}
             </div>
-            <button onClick={cancelOrDecline} style={{ background:"#3b2a58", color:"#f0e9fb", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700, fontSize:13, marginTop:16 }}>Cancelar</button>
+            <button onClick={cancelOrDecline} style={{ background:"var(--borda)", color:"var(--texto)", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700, fontSize:13, marginTop:16 }}>Cancelar</button>
           </div>
         )}
 
         {view === "incoming" && (
           <div style={{ textAlign:"center", padding:"14px 0" }}>
-            <p style={{ color:"#f0e9fb", fontSize:15, marginBottom:14 }}><b>{teamDuel.from}</b> te chamou pra um duelo em dupla!</p>
+            <p style={{ color:"var(--texto)", fontSize:15, marginBottom:14 }}><b>{teamDuel.from}</b> te chamou pra um duelo em dupla!</p>
             <div style={{ display:"flex", justifyContent:"center", alignItems:"center", gap:14, flexWrap:"wrap" }}>
               <div>
                 <p style={{ color:"#34d399", fontSize:11.5, fontWeight:800, marginBottom:6 }}>SUA DUPLA</p>
                 <div style={{ display:"flex", gap:10 }}>
                   {teamDuel.players.filter(p=>p.team===myTeam).map(p => (
-                    <div key={p.name} style={{ textAlign:"center" }}><Avatar cfg={p.avatar} size={44} /><p style={{ color:"#f0e9fb", fontSize:11.5, margin:"4px 0 0" }}>{p.name}</p></div>
+                    <div key={p.name} style={{ textAlign:"center" }}><Avatar cfg={p.avatar} size={44} /><p style={{ color:"var(--texto)", fontSize:11.5, margin:"4px 0 0" }}>{p.name}</p></div>
                   ))}
                 </div>
               </div>
-              <span style={{ color:"#776798", fontWeight:900, fontSize:16 }}>VS</span>
+              <span style={{ color:"var(--texto-4)", fontWeight:900, fontSize:16 }}>VS</span>
               <div>
                 <p style={{ color:"#f87171", fontSize:11.5, fontWeight:800, marginBottom:6 }}>DUPLA RIVAL</p>
                 <div style={{ display:"flex", gap:10 }}>
                   {rivals.map(p => (
-                    <div key={p.name} style={{ textAlign:"center" }}><Avatar cfg={p.avatar} size={44} /><p style={{ color:"#f0e9fb", fontSize:11.5, margin:"4px 0 0" }}>{p.name}</p></div>
+                    <div key={p.name} style={{ textAlign:"center" }}><Avatar cfg={p.avatar} size={44} /><p style={{ color:"var(--texto)", fontSize:11.5, margin:"4px 0 0" }}>{p.name}</p></div>
                   ))}
                 </div>
               </div>
             </div>
             <div style={{ display:"flex", gap:10, justifyContent:"center", marginTop:16 }}>
               <button onClick={accept} style={{ background:"linear-gradient(135deg,#34d399,#16a34a)", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:800, fontSize:14 }}>✅ Aceitar</button>
-              <button onClick={cancelOrDecline} style={{ background:"#3b2a58", color:"#f0e9fb", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:700, fontSize:14 }}>Recusar</button>
+              <button onClick={cancelOrDecline} style={{ background:"var(--borda)", color:"var(--texto)", border:"none", borderRadius:10, padding:"10px 20px", cursor:"pointer", fontWeight:700, fontSize:14 }}>Recusar</button>
             </div>
           </div>
         )}
 
         {view === "playing" && (
           <div>
-            <p style={{ color:"#a99ac9", fontSize:13, marginBottom:10 }}>Você + <b style={{ color:"#34d399" }}>{teammate?.name}</b> contra <b style={{ color:"#f87171" }}>{rivals.map(r=>r.name).join(" + ")}</b> — responda as 5 perguntas:</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, marginBottom:10 }}>Você + <b style={{ color:"#34d399" }}>{teammate?.name}</b> contra <b style={{ color:"#f87171" }}>{rivals.map(r=>r.name).join(" + ")}</b> — responda as 5 perguntas:</p>
             {(teamDuel.questions||[]).map((q,i)=>(
-              <div key={i} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:12, marginBottom:8 }}>
-                <p style={{ color:"#f0e9fb", fontWeight:700, fontSize:13.5, marginBottom:8 }}>{i+1}. {q.q}</p>
+              <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:12, marginBottom:8 }}>
+                <p style={{ color:"var(--texto)", fontWeight:700, fontSize:13.5, marginBottom:8 }}>{i+1}. {q.q}</p>
                 {q.opts.map((opt,j)=>(
                   <button key={j} onClick={()=>setMyAnswers(a=>({...a,[i]:j}))}
-                    style={{ display:"block", width:"100%", textAlign:"left", background:myAnswers[i]===j?"#c084fc33":"#1a1029", border:`2px solid ${myAnswers[i]===j?"#c084fc":"#3a2a55"}`, borderRadius:8, padding:"8px 12px", marginBottom:6, color:"#f0e9fb", cursor:"pointer", fontSize:13 }}>
+                    style={{ display:"block", width:"100%", textAlign:"left", background:myAnswers[i]===j?"#c084fc33":"var(--superficie-2)", border:`2px solid ${myAnswers[i]===j?"var(--roxo)":"var(--borda)"}`, borderRadius:8, padding:"8px 12px", marginBottom:6, color:"var(--texto)", cursor:"pointer", fontSize:13 }}>
                     {opt}
                   </button>
                 ))}
@@ -657,7 +657,7 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
         {view === "waiting-result" && (
           <div style={{ textAlign:"center", padding:"20px 0" }}>
             <div style={{ fontSize:40 }}>⏳</div>
-            <p style={{ color:"#f0e9fb", fontSize:15, marginTop:10 }}>Você já respondeu! Esperando o resto da galera terminar...</p>
+            <p style={{ color:"var(--texto)", fontSize:15, marginTop:10 }}>Você já respondeu! Esperando o resto da galera terminar...</p>
           </div>
         )}
 
@@ -667,9 +667,9 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
             <h3 style={{ color: myTeamTotal > rivalTeamTotal ? "#34d399" : myTeamTotal === rivalTeamTotal ? "#fbbf24" : "#f87171", fontSize:20, margin:"6px 0" }}>
               {myTeamTotal > rivalTeamTotal ? "Sua dupla venceu!" : myTeamTotal === rivalTeamTotal ? "Empate!" : "Perderam dessa vez"}
             </h3>
-            <p style={{ color:"#a99ac9", fontSize:14 }}>Você + {teammate?.name}: {myTeamTotal}/10 · {rivals.map(r=>r.name).join(" + ")}: {rivalTeamTotal}/10</p>
+            <p style={{ color:"var(--texto-3)", fontSize:14 }}>Você + {teammate?.name}: {myTeamTotal}/10 · {rivals.map(r=>r.name).join(" + ")}: {rivalTeamTotal}/10</p>
             <p style={{ color:"#fbbf24", fontSize:13, marginTop:6 }}>+{myTeamTotal===rivalTeamTotal?2:(myTeamTotal>rivalTeamTotal?3:1)} pontos do Nyx</p>
-            <button onClick={closeResult} style={{ background:"linear-gradient(135deg,#c084fc,#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"10px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
+            <button onClick={closeResult} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"10px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
               Fechar
             </button>
           </div>
@@ -721,21 +721,21 @@ export function KnowledgeTestModal({ questionContext, onAward, onFirstToday, onC
 
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#818cf8,#6366f1)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🧠 Testar Conhecimento</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        {!done && <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 14px" }}>Sem dicas, pra valer mesmo — é só pra você se autoavaliar. Pode fazer quando quiser, sem precisar finalizar a aula.</p>}
+        {!done && <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 14px" }}>Sem dicas, pra valer mesmo — é só pra você se autoavaliar. Pode fazer quando quiser, sem precisar finalizar a aula.</p>}
 
-        {loading && <p style={{ color:"#a99ac9", fontSize:14 }}>🤔 Gerando as perguntas...</p>}
+        {loading && <p style={{ color:"var(--texto-3)", fontSize:14 }}>🤔 Gerando as perguntas...</p>}
         {err && <p style={{ color:"#f87171", fontSize:13 }}>{err}</p>}
 
         {!loading && !err && !done && questions.map((q, i) => (
-          <div key={i} data-q={i} className="cardfx" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:14, marginBottom:10, padding:14 }}>
+          <div key={i} data-q={i} className="cardfx" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:14, marginBottom:10, padding:14 }}>
             <p style={{ fontWeight:700, margin:"0 0 10px", fontSize:14 }}>{i+1}. {q.q}</p>
             {q.opts.map((opt, j) => (
-              <button key={j} data-opt={j} onClick={()=>pick(i,j)} style={{ display:"block", width:"100%", background:answers[i]===j?"#6366f133":"#171026", border:`2px solid ${answers[i]===j?"#6366f1":"#3b2a58"}`, borderRadius:10, padding:"10px 14px", color:"#f0e9fb", textAlign:"left", cursor:"pointer", marginBottom:6, fontSize:13 }}>
+              <button key={j} data-opt={j} onClick={()=>pick(i,j)} style={{ display:"block", width:"100%", background:answers[i]===j?"#6366f133":"var(--superficie)", border:`2px solid ${answers[i]===j?"#6366f1":"var(--borda)"}`, borderRadius:10, padding:"10px 14px", color:"var(--texto)", textAlign:"left", cursor:"pointer", marginBottom:6, fontSize:13 }}>
                 <span style={{ color:"#818cf8", fontWeight:700, marginRight:8 }}>{["A","B","C","D"][j]}.</span>{opt}
               </button>
             ))}
@@ -751,14 +751,14 @@ export function KnowledgeTestModal({ questionContext, onAward, onFirstToday, onC
         {done && (
           <div style={{ textAlign:"center", padding:"10px 0" }}>
             <div style={{ fontSize:44 }}>{score===questions.length ? "🏆" : score >= questions.length/2 ? "👍" : "📚"}</div>
-            <h3 style={{ color:"#f0e9fb", margin:"8px 0 4px" }}>Você acertou {score} de {questions.length}</h3>
+            <h3 style={{ color:"var(--texto)", margin:"8px 0 4px" }}>Você acertou {score} de {questions.length}</h3>
             <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:16, textAlign:"left" }}>
               {questions.map((q, i) => {
                 const ok = answers[i] === q.correct;
                 return (
                   <div key={i} style={{ background: ok ? "#34d39918" : "#f8717118", border:`1px solid ${ok?"#34d399":"#f87171"}`, borderRadius:10, padding:"10px 12px" }}>
-                    <p style={{ margin:"0 0 4px", fontSize:12.5, color:"#f0e9fb", fontWeight:700 }}>{ok?"✅":"❌"} {q.q}</p>
-                    <p style={{ margin:0, fontSize:12, color:"#a99ac9" }}>Certa: {q.opts[q.correct]}</p>
+                    <p style={{ margin:"0 0 4px", fontSize:12.5, color:"var(--texto)", fontWeight:700 }}>{ok?"✅":"❌"} {q.q}</p>
+                    <p style={{ margin:0, fontSize:12, color:"var(--texto-3)" }}>Certa: {q.opts[q.correct]}</p>
                   </div>
                 );
               })}

@@ -53,21 +53,21 @@ export function CodeLab({ accent = "#fbbf24", files = [{ name:"Program.cs", code
     setAnalyzing(false);
   };
 
-  const card = { background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:16, padding:16, margin:"10px 0", border:"1px solid #3a2a55", boxShadow:"0 8px 24px rgba(3,5,16,.35)" };
+  const card = { background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:16, padding:16, margin:"10px 0", border:"1px solid var(--borda)", boxShadow:"0 8px 24px rgba(3,5,16,.35)" };
 
   return (
     <div style={{ display:"flex", gap:14, flexWrap:"wrap" }}>
       {renaming != null && (
         <div style={{ position:"fixed", inset:0, background:"#000000aa", display:"flex", alignItems:"center", justifyContent:"center", zIndex:999, padding:16 }}>
-          <div style={{ background:"#1e1430", border:`2px solid ${accent}`, borderRadius:16, padding:24, maxWidth:380, width:"100%" }}>
+          <div style={{ background:"var(--superficie-2)", border:`2px solid ${accent}`, borderRadius:16, padding:24, maxWidth:380, width:"100%" }}>
             <h3 style={{ color:accent, margin:"0 0 4px" }}>✎ Renomear arquivo</h3>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 12px" }}>Escolha um nome (o ".cs" é colocado sozinho).</p>
-            <div style={{ display:"flex", alignItems:"center", background:"#171026", border:"2px solid #3b2a58", borderRadius:10, padding:"0 12px" }}>
-              <input autoFocus value={renameValue} onChange={e=>setRenameValue(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") confirmRename(); if(e.key==="Escape") cancelRename(); }} placeholder="ex: MeuPrograma" style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"#f0e9fb", fontSize:15, padding:"11px 0" }} />
-              <span style={{ color:"#776798", fontSize:14 }}>.cs</span>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>Escolha um nome (o ".cs" é colocado sozinho).</p>
+            <div style={{ display:"flex", alignItems:"center", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, padding:"0 12px" }}>
+              <input autoFocus value={renameValue} onChange={e=>setRenameValue(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") confirmRename(); if(e.key==="Escape") cancelRename(); }} placeholder="ex: MeuPrograma" style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"var(--texto)", fontSize:15, padding:"11px 0" }} />
+              <span style={{ color:"var(--texto-4)", fontSize:14 }}>.cs</span>
             </div>
             <div style={{ display:"flex", gap:10, marginTop:18 }}>
-              <button onClick={cancelRename} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:8, padding:"10px 0", cursor:"pointer", fontWeight:700, flex:1 }}>Cancelar</button>
+              <button onClick={cancelRename} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:8, padding:"10px 0", cursor:"pointer", fontWeight:700, flex:1 }}>Cancelar</button>
               <button onClick={confirmRename} style={{ background:accent, color:"#fff", border:"none", borderRadius:8, padding:"10px 0", cursor:"pointer", fontWeight:700, flex:1 }}>Salvar nome</button>
             </div>
           </div>
@@ -77,19 +77,19 @@ export function CodeLab({ accent = "#fbbf24", files = [{ name:"Program.cs", code
       <div className="code-main-col" style={{ flex:"1 1 560px", minWidth:320 }}>
         <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:8, flexWrap:"wrap" }}>
           {files.map((f,i)=>(
-            <div key={i} onClick={()=>setActive(i)} style={{ display:"flex", alignItems:"center", gap:6, background:i===active?"#1e1e1e":"#101425", border:`1px solid ${i===active?accent:"#3b2a58"}`, color:i===active?"#fff":"#a99ac9", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>
+            <div key={i} onClick={()=>setActive(i)} style={{ display:"flex", alignItems:"center", gap:6, background:i===active?"#1e1e1e":"#101425", border:`1px solid ${i===active?accent:"var(--borda)"}`, color:i===active?"#fff":"var(--texto-3)", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>
               <span>📄 {f.name}</span>
               <span onClick={(e)=>{e.stopPropagation();openRename(i);}} title="Renomear" style={{ color:accent, fontWeight:700 }}>✎</span>
               {files.length>1 && <span onClick={(e)=>{e.stopPropagation();deleteFile(i);}} title="Apagar" style={{ color:"#f87171", fontWeight:700 }}>✕</span>}
             </div>
           ))}
-          <button onClick={addFile} style={{ background:"#171026", border:`1px dashed ${accent}`, color:accent, borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>＋ Novo arquivo</button>
+          <button onClick={addFile} style={{ background:"var(--superficie)", border:`1px dashed ${accent}`, color:accent, borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>＋ Novo arquivo</button>
         </div>
 
         <VSEditor value={activeCode} onChange={updateActiveCode} filename={files[active]?.name} />
 
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, marginTop:8, flexWrap:"wrap" }}>
-          <span style={{ color:"#776798", fontSize:12 }}>{analyzing ? "🔍 Verificando..." : activeCode.trim().length < 12 ? "✍️ Escreva um pouco mais para pedir a análise" : "✨ Peça ao Nyx quando quiser que ele confira seu código"}</span>
+          <span style={{ color:"var(--texto-4)", fontSize:12 }}>{analyzing ? "🔍 Verificando..." : activeCode.trim().length < 12 ? "✍️ Escreva um pouco mais para pedir a análise" : "✨ Peça ao Nyx quando quiser que ele confira seu código"}</span>
           <button title={activeCode.trim().length < 12 ? "Escreva um pouco mais de código antes de pedir a análise" : ""} onClick={analyzeCode} disabled={analyzing || activeCode.trim().length < 12}
             style={{ background:`linear-gradient(135deg,${accent},#9333ea)`, color:"#fff", border:"none", borderRadius:9, padding:"8px 14px", cursor:analyzing || activeCode.trim().length < 12 ? "default" : "pointer", opacity:analyzing || activeCode.trim().length < 12 ? .55 : 1, fontWeight:800, fontSize:12.5 }}>
             {analyzing ? "🔍 Analisando..." : "✨ Analisar código"}
@@ -102,16 +102,16 @@ export function CodeLab({ accent = "#fbbf24", files = [{ name:"Program.cs", code
       <div className="side-col" style={{ width:250, flex:"0 0 250px" }}>
         <div style={card}>
           <NyxRobot state={robotState} size={88} context="teacher" gear={gear} />
-          <button style={{ background:"transparent", border:"1px solid #c084fc", color:"#c084fc", borderRadius:8, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5, cursor:"pointer", fontWeight:700 }} onClick={()=>setShowShop(true)}>🎁 Personalizar o Nyx</button>
+          <button style={{ background:"transparent", border:"1px solid var(--roxo)", color:"var(--roxo)", borderRadius:8, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5, cursor:"pointer", fontWeight:700 }} onClick={()=>setShowShop(true)}>🎁 Personalizar o Nyx</button>
           {robotMsg && (<div style={{ background:robotState==="error"?"#f8717111":"#34d39911", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, borderRadius:8, padding:12, marginTop:10, fontSize:13, lineHeight:1.6, whiteSpace:"pre-wrap" }}>{robotMsg}</div>)}
           {keysToShow.length>0 && (<div style={{ marginTop:10 }}><p style={{ color:accent, fontSize:12, fontWeight:600, marginBottom:4 }}>Teclas para usar:</p>{keysToShow.map((k,i)=><KeyVisual key={i} char={k}/>)}</div>)}
         </div>
         {showShop && (
           <Suspense fallback={<div role="status" style={{position:"fixed",inset:0,zIndex:1400,display:"grid",placeItems:"center",background:"rgba(11,6,20,.72)",color:"#e9d5ff",fontWeight:800}}>Carregando loja…</div>}><NyxShop wallet={9999} owned={NYX_ITEMS.map(i=>i.id)} gear={gear} onEquip={onEquip} onBuy={()=>{}} isTestShift={true} onClose={()=>setShowShop(false)} /></Suspense>
         )}
-        <div style={{ ...card, fontSize:12, color:"#776798", lineHeight:1.8 }}>
+        <div style={{ ...card, fontSize:12, color:"var(--texto-4)", lineHeight:1.8 }}>
           <p style={{ color:accent, fontWeight:600, marginBottom:6 }}>👩‍🏫 O exemplo da aula</p>
-          <p style={{ color:"#a99ac9" }}>Programe aqui o exemplo de hoje e teste com o ▶ dotnet run. Este código <b>fica salvo</b> e é usado para gerar o nome do conteúdo do dia. Os alunos não veem esta área.</p>
+          <p style={{ color:"var(--texto-3)" }}>Programe aqui o exemplo de hoje e teste com o ▶ dotnet run. Este código <b>fica salvo</b> e é usado para gerar o nome do conteúdo do dia. Os alunos não veem esta área.</p>
         </div>
       </div>
     </div>

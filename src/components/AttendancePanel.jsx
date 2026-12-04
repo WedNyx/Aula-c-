@@ -50,7 +50,7 @@ export function AttendancePanel({ students, shiftFilter, shiftLabel, classDaysBy
     } catch { setMessage('Falha ao salvar. A chamada não foi confirmada.'); }
     finally { setBusy(null); }
   };
-  return <section className="attendance-panel" data-tour-prof="attendance-body" style={{maxWidth:1180, margin:'18px auto', padding:20, color:'#eee', background:'#171026', borderRadius:16}}>
+  return <section className="attendance-panel" data-tour-prof="attendance-body" style={{maxWidth:1180, margin:'18px auto', padding:20, color:'#eee', background:'var(--superficie)', borderRadius:16}}>
     <div className="attendance-heading"><div><h2>📋 Lista de chamada</h2><p>Consulte e ajuste a frequência sem sair da plataforma.</p></div><label className="teacher-control-label attendance-period">Período <select className="teacher-select" value={period} onChange={e => setPeriod(Number(e.target.value))}><option value={7}>7 aulas</option><option value={14}>14 aulas</option><option value={30}>30 aulas</option><option value={0}>Todo o histórico</option></select></label></div>
     <p>O acesso ao perfil é um sinal automático, não uma confirmação de identidade. Sua correção manual prevalece mesmo se o perfil entrar novamente.</p>
     <div className="attendance-summary" aria-label="Resumo de frequência"><div><strong>{shown.length}</strong><span>Alunos</span></div><div><strong>{days.length}</strong><span>Dias exibidos</span></div><div><strong>{average}%</strong><span>Presença média</span></div></div>

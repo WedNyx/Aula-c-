@@ -126,22 +126,22 @@ export function TourOverlay({ step, onNext, steps = TOUR_STEPS, canSpeak = false
   return (
     <div style={{ position:"fixed", inset:0, zIndex:990 }}>
       {rect
-        ? <div style={{ position:"fixed", top:rect.top-6, left:rect.left-6, width:rect.width+12, height:rect.height+12, borderRadius:14, border:"3px solid #c084fc", boxShadow:"0 0 0 9999px rgba(11,6,20,.78), 0 0 24px #c084fc88", transition: smooth ? "all .3s ease" : "none", pointerEvents:"none" }} />
+        ? <div style={{ position:"fixed", top:rect.top-6, left:rect.left-6, width:rect.width+12, height:rect.height+12, borderRadius:14, border:"3px solid var(--roxo)", boxShadow:"0 0 0 9999px rgba(11,6,20,.78), 0 0 24px #c084fc88", transition: smooth ? "all .3s ease" : "none", pointerEvents:"none" }} />
         : <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.78)" }} />}
-      <div className="pop" key={step} style={{ position:"fixed", top:tipTop, left:tipLeft, width:340, maxWidth:"calc(100vw - 24px)", background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #c084fc66", borderRadius:16, padding:"14px 16px", boxShadow:"0 18px 50px rgba(0,0,0,.6)" }}>
+      <div className="pop" key={step} style={{ position:"fixed", top:tipTop, left:tipLeft, width:340, maxWidth:"calc(100vw - 24px)", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #c084fc66", borderRadius:16, padding:"14px 16px", boxShadow:"0 18px 50px rgba(0,0,0,.6)" }}>
         <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
           <div style={{ flexShrink:0, marginTop:-6 }}><NyxRobot state="idle" size={46} showName={false} /></div>
           <div>
-            <div style={{ fontWeight:800, color:"#f0e9fb", fontSize:14.5 }}>{s.emoji} {s.title}</div>
-            <p style={{ color:"#d6c9ec", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>{s.text}</p>
+            <div style={{ fontWeight:800, color:"var(--texto)", fontSize:14.5 }}>{s.emoji} {s.title}</div>
+            <p style={{ color:"var(--texto-2)", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>{s.text}</p>
           </div>
         </div>
         {/* sem botão de pular: quem inicia o tour vê a sala inteira, passo a passo */}
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginTop:12 }}>
-          <span style={{ color:"#776798", fontSize:12 }}>{step+1}/{steps.length}</span>
+          <span style={{ color:"var(--texto-4)", fontSize:12 }}>{step+1}/{steps.length}</span>
           <div style={{ display:"flex", alignItems:"center", gap:7 }}>
-            {canSpeak && <button type="button" aria-label={speaking ? "Parar leitura desta orientação" : "Ouvir esta orientação"} onClick={()=>speaking ? onStop?.() : onSpeak?.(`${s.title}. ${s.text}`)} style={{ background:"#171026", border:"1px solid #22d3ee", borderRadius:10, color:"#a5f3fc", fontWeight:800, padding:"7px 11px", cursor:"pointer", fontSize:13 }}>{speaking ? "⏹ Parar" : "🔊 Ouvir"}</button>}
-            <button onClick={()=>{ onStop?.(); onNext(); }} style={{ background:"linear-gradient(135deg,#c084fc,#9333ea)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"7px 16px", cursor:"pointer", fontSize:13 }}>{step === steps.length-1 ? "Entendi! 🚀" : "Próximo →"}</button>
+            {canSpeak && <button type="button" aria-label={speaking ? "Parar leitura desta orientação" : "Ouvir esta orientação"} onClick={()=>speaking ? onStop?.() : onSpeak?.(`${s.title}. ${s.text}`)} style={{ background:"var(--superficie)", border:"1px solid #22d3ee", borderRadius:10, color:"#a5f3fc", fontWeight:800, padding:"7px 11px", cursor:"pointer", fontSize:13 }}>{speaking ? "⏹ Parar" : "🔊 Ouvir"}</button>}
+            <button onClick={()=>{ onStop?.(); onNext(); }} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"7px 16px", cursor:"pointer", fontSize:13 }}>{step === steps.length-1 ? "Entendi! 🚀" : "Próximo →"}</button>
           </div>
         </div>
       </div>

@@ -356,7 +356,7 @@ export function NyxPrismaOrbital({ state = "idle", size = 100, showName = true, 
       {showName && (
         <>
           <div style={{ fontWeight: 900, fontSize: 15, letterSpacing: 3, color: P.main, marginTop: 2 }}>NYX</div>
-          <div style={{ fontSize: 11.5, color: "#a99ac9", marginTop: 1 }}>{P.label}</div>
+          <div style={{ fontSize: 11.5, color: "var(--texto-3)", marginTop: 1 }}>{P.label}</div>
         </>
       )}
     </div>

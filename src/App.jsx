@@ -2966,31 +2966,31 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const scaleSize = (size) => Math.round(size * uiScale);
   const scalePx = (val) => Math.round(val * uiScale);
   const styles = {
-    container:{ minHeight:"100vh", background:pageBgFor(theme), color:"#f0e9fb", fontFamily:FONT, fontSize:`${scaleSize(16)}px` },
-    header:{ background:"rgba(17,21,42,.85)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)", padding:`${scalePx(10)}px ${scalePx(18)}px`, display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid #3b2a58", boxShadow:"0 1px 0 #c084fc33, 0 8px 24px rgba(3,5,16,.35)", position:"sticky", top:0, zIndex:40, flexWrap:"wrap", gap:8 },
-    card:{ background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:16, padding:scalePx(16), margin:"10px 0", border:"1px solid #3a2a55", boxShadow:"0 8px 24px rgba(3,5,16,.35)", animation:"rise .35s ease both" },
+    container:{ minHeight:"100vh", background:pageBgFor(theme), color:"var(--texto)", fontFamily:FONT, fontSize:`${scaleSize(16)}px` },
+    header:{ background:"oklch(.13 calc(.03 * var(--sat)) calc(288 + var(--giro)) / .8)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)", padding:`${scalePx(10)}px ${scalePx(18)}px`, display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid var(--borda)", boxShadow:"0 1px 0 #c084fc33, 0 8px 24px rgba(3,5,16,.35)", position:"sticky", top:0, zIndex:40, flexWrap:"wrap", gap:8 },
+    card:{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:16, padding:scalePx(16), margin:"10px 0", border:"1px solid var(--borda)", boxShadow:"0 8px 24px rgba(3,5,16,.35)", animation:"rise .35s ease both" },
     btn:(c)=>({ background:`linear-gradient(135deg, ${c}, ${shade(c,-0.18)})`, color:"#fff", border:"none", borderRadius:10, padding:`${scalePx(10)}px ${scalePx(18)}px`, cursor:"pointer", fontWeight:800, fontSize:scaleSize(14), boxShadow:`0 4px 14px ${c}44` }),
     // botão neutro pra ações de menu (navegar pra uma tela, abrir um painel) — a cor forte fica
     // só pra ações com significado de verdade (chamar atenção, confirmar, bloquear/perigo). Uma
     // parede inteira de botões em cores diferentes sem motivo cansa a vista e não ajuda a achar nada.
-    btnGhost:{ background:"#1c1330", color:"#d6c9ec", border:"1px solid #3b2a58", borderRadius:10, padding:`${scalePx(10)}px ${scalePx(18)}px`, cursor:"pointer", fontWeight:700, fontSize:scaleSize(14) },
-    opt:(sel)=>({ background:sel?"#c084fc22":"#1a1029", border:`2px solid ${sel?"#c084fc":"#3a2a55"}`, borderRadius:10, padding:`${scalePx(10)}px ${scalePx(14)}px`, marginBottom:8, cursor:"pointer", color:"#f0e9fb", textAlign:"left", width:"100%", fontSize:scaleSize(14), minHeight:scaleSize(44) }),
+    btnGhost:{ background:"var(--superficie-2)", color:"var(--texto-2)", border:"1px solid var(--borda)", borderRadius:10, padding:`${scalePx(10)}px ${scalePx(18)}px`, cursor:"pointer", fontWeight:700, fontSize:scaleSize(14) },
+    opt:(sel)=>({ background:sel?"#c084fc22":"var(--superficie-2)", border:`2px solid ${sel?"var(--roxo)":"var(--borda)"}`, borderRadius:10, padding:`${scalePx(10)}px ${scalePx(14)}px`, marginBottom:8, cursor:"pointer", color:"var(--texto)", textAlign:"left", width:"100%", fontSize:scaleSize(14), minHeight:scaleSize(44) }),
   };
   const Stars = ({ value, onChange }) => (
     <div style={{ display:"flex", gap:4 }}>
       {[1,2,3,4,5].map(n=>(
-        <button key={n} type="button" onClick={()=>onChange(n)} style={{ background:"transparent", border:"none", cursor:"pointer", fontSize:26, color:n<=value?"#fbbf24":"#776798", padding:0 }}>★</button>
+        <button key={n} type="button" onClick={()=>onChange(n)} style={{ background:"transparent", border:"none", cursor:"pointer", fontSize:26, color:n<=value?"#fbbf24":"var(--texto-4)", padding:0 }}>★</button>
       ))}
     </div>
   );
   const classFeedbackModal = showClassFeedback ? (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1200, padding:16 }} onClick={()=>setShowClassFeedback(false)}>
-      <div className="pop" role="dialog" aria-modal="true" aria-labelledby="class-feedback-title" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #fbbf2466", borderRadius:20, padding:"22px 20px", maxWidth:500, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.6)" }} onClick={event=>event.stopPropagation()}>
+      <div className="pop" role="dialog" aria-modal="true" aria-labelledby="class-feedback-title" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #fbbf2466", borderRadius:20, padding:"22px 20px", maxWidth:500, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.6)" }} onClick={event=>event.stopPropagation()}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
           <h3 id="class-feedback-title" style={{ color:"#fbbf24", margin:0, fontSize:19 }}>💬 Feedback da aula</h3>
           <button type="button" aria-label="Fechar feedback da aula" onClick={()=>setShowClassFeedback(false)} style={{ ...styles.btnGhost, padding:"5px 10px" }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"8px 0 16px" }}>Conte ao professor como foi a aula de hoje. A nota é obrigatória e o recado escrito é opcional.</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"8px 0 16px" }}>Conte ao professor como foi a aula de hoje. A nota é obrigatória e o recado escrito é opcional.</p>
         {classSent ? (
           <div style={{ background:"#34d39914", border:"1px solid #34d399", borderRadius:12, padding:14 }}>
             <p style={{ color:"#34d399", fontWeight:800, margin:0 }}>✅ Avaliação enviada ao professor.</p>
@@ -3000,9 +3000,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <>
             <Stars value={classRating} onChange={setClassRating} />
             <textarea value={classText} onChange={event=>setClassText(event.target.value)} placeholder="Escreva um recado para o professor (opcional)..." maxLength={500}
-              style={{ width:"100%", marginTop:10, background:"#171026", border:"2px solid #3b2a58", borderRadius:8, color:"#f0e9fb", padding:10, fontSize:14, minHeight:90, boxSizing:"border-box", resize:"vertical" }} />
+              style={{ width:"100%", marginTop:10, background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:8, color:"var(--texto)", padding:10, fontSize:14, minHeight:90, boxSizing:"border-box", resize:"vertical" }} />
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, marginTop:8 }}>
-              <span style={{ color:"#776798", fontSize:11.5 }}>{classText.length}/500</span>
+              <span style={{ color:"var(--texto-4)", fontSize:11.5 }}>{classText.length}/500</span>
               <button style={{ ...styles.btn("#fbbf24"), opacity:classRating===0||classFeedbackSending?0.55:1 }} onClick={sendClassFeedback} disabled={classRating===0||classFeedbackSending}>{classFeedbackSending ? "Enviando..." : "Enviar avaliação"}</button>
             </div>
             {classFeedbackError && <p role="alert" style={{ color:"#f87171", fontSize:12.5, lineHeight:1.5, margin:"10px 0 0" }}>{classFeedbackError}</p>}
@@ -3012,17 +3012,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     </div>
   ) : null;
 
-  if (!loaded) return (<div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center" }}><p style={{ color:"#a99ac9" }}>Carregando seu perfil...</p></div>);
+  if (!loaded) return (<div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center" }}><p style={{ color:"var(--texto-3)" }}>Carregando seu perfil...</p></div>);
 
   // ── ZEK: o professor pediu atenção — o Nyx toma a tela inteira e bloqueia tudo até o /hiberne ──
   if (nyxLocks.zek) return (
     <div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"2px solid #f87171", borderRadius:22, padding:"34px 28px", maxWidth:460, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.6), 0 0 60px #f8717133" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"2px solid #f87171", borderRadius:22, padding:"34px 28px", maxWidth:460, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.6), 0 0 60px #f8717133" }}>
         <div style={{ animation:"nyx-shake .55s ease infinite" }}>
           <NyxRobot state="error" size={120} showName={false} gear={nyxGear} />
         </div>
         <h2 style={{ color:"#f87171", fontSize:24, fontWeight:900, margin:"14px 0 6px" }}>👀 Atenção na aula!</h2>
-        <p style={{ color:"#d6c9ec", fontSize:15, lineHeight:1.7, margin:0 }}>
+        <p style={{ color:"var(--texto-2)", fontSize:15, lineHeight:1.7, margin:0 }}>
           O professor pediu a atenção de todo mundo agora. Olhos no quadro! A tela volta ao normal quando ele liberar.
         </p>
       </div>
@@ -3032,12 +3032,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // ── HORÁRIO AUTOMÁTICO: fora do horário configurado, a sala fica fechada (a vistoria do professor libera na hora) ──
   if (classStatusNow.configured && !classStatusNow.open && !myInspection) return (
     <div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"2px solid #c084fc", borderRadius:22, padding:"34px 28px", maxWidth:460, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.6), 0 0 60px #c084fc22" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"2px solid var(--roxo)", borderRadius:22, padding:"34px 28px", maxWidth:460, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.6), 0 0 60px #c084fc22" }}>
         <div style={{ animation:"nyx-float 3s ease-in-out infinite" }}>
           <NyxRobot state="idle" size={110} showName={false} gear={nyxGear} />
         </div>
-        <h2 style={{ color:"#c084fc", fontSize:23, fontWeight:900, margin:"14px 0 6px" }}>{classStatusNow.isWeekend ? "🎉 Fim de semana, sem aula!" : classStatusNow.before ? "⏰ A aula ainda não começou" : "👋 A aula de hoje já encerrou"}</h2>
-        <p style={{ color:"#d6c9ec", fontSize:15, lineHeight:1.7, margin:0 }}>
+        <h2 style={{ color:"var(--roxo)", fontSize:23, fontWeight:900, margin:"14px 0 6px" }}>{classStatusNow.isWeekend ? "🎉 Fim de semana, sem aula!" : classStatusNow.before ? "⏰ A aula ainda não começou" : "👋 A aula de hoje já encerrou"}</h2>
+        <p style={{ color:"var(--texto-2)", fontSize:15, lineHeight:1.7, margin:0 }}>
           {classStatusNow.isWeekend
             ? "A turma só tem aula de segunda a sexta. Aproveite o descanso e até a próxima aula! 😊"
             : classStatusNow.before
@@ -3068,10 +3068,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const steps = [["📝","Programar"],["💾","Salvar"],["📚","Resumo"],["🎯","Atividade"]];
     const idx = phase==="coding" ? 0 : phase==="generating" ? 1 : phase==="summary" ? 2 : phase==="activity" ? 3 : 4;
     return (
-      <div style={{ position:"fixed", bottom:10, left:"50%", transform:"translateX(-50%)", zIndex:900, background:"rgba(13,17,34,.96)", border:"1px solid #3b2a58", borderRadius:20, padding:"7px 14px", display:"flex", gap:8, alignItems:"center", boxShadow:"0 8px 24px rgba(0,0,0,.45)", flexWrap:"wrap", justifyContent:"center", maxWidth:"calc(100vw - 16px)" }}>
-        <span style={{ color:"#776798", fontSize:11.5, fontWeight:800 }}>Minha aula:</span>
+      <div style={{ position:"fixed", bottom:10, left:"50%", transform:"translateX(-50%)", zIndex:900, background:"rgba(13,17,34,.96)", border:"1px solid var(--borda)", borderRadius:20, padding:"7px 14px", display:"flex", gap:8, alignItems:"center", boxShadow:"0 8px 24px rgba(0,0,0,.45)", flexWrap:"wrap", justifyContent:"center", maxWidth:"calc(100vw - 16px)" }}>
+        <span style={{ color:"var(--texto-4)", fontSize:11.5, fontWeight:800 }}>Minha aula:</span>
         {steps.map(([emoji, label], i) => (
-          <span key={label} style={{ display:"flex", alignItems:"center", gap:5, fontSize:12.5, fontWeight:800, color: i < idx ? "#34d399" : i === idx ? "#f0e9fb" : "#776798", background: i === idx ? "#c084fc33" : "transparent", border: i === idx ? "1px solid #c084fc" : "1px solid transparent", borderRadius:14, padding:"3px 9px" }}>
+          <span key={label} style={{ display:"flex", alignItems:"center", gap:5, fontSize:12.5, fontWeight:800, color: i < idx ? "#34d399" : i === idx ? "var(--texto)" : "var(--texto-4)", background: i === idx ? "#c084fc33" : "transparent", border: i === idx ? "1px solid var(--roxo)" : "1px solid transparent", borderRadius:14, padding:"3px 9px" }}>
             {i < idx ? "✓" : emoji} {label}
           </span>
         ))}
@@ -3092,7 +3092,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div style={{ fontSize:56, fontWeight:900, color:"#fff", margin:"8px 0" }}>{examGuidedCorrect}/{(examGuidedQuestions||GUIDED_PARTICIPATION_QUIZ).length}</div>
           <p style={{ color:"#cffafe", fontSize:15 }}>perguntas certas — muito bem! 🎮</p>
         </div>
-        <p style={{ color:"#a99ac9", marginTop:20, fontSize:14, lineHeight:1.6 }}>Essa é a versão simples da prova, só de participação — <b>não vale nota</b> e não entra no boletim nem no ranking da turma. O importante foi você ter topado participar! 🥳</p>
+        <p style={{ color:"var(--texto-3)", marginTop:20, fontSize:14, lineHeight:1.6 }}>Essa é a versão simples da prova, só de participação — <b>não vale nota</b> e não entra no boletim nem no ranking da turma. O importante foi você ter topado participar! 🥳</p>
         <button onClick={async ()=>{ setExamScoreSeen(true); await persist({ examScoreSeen: true }); }}
           style={{ ...styles.btn("#8b5cf6"), width:"100%", marginTop:14, padding:"11px 0", fontSize:14 }}>
           ← Voltar à tela inicial
@@ -3114,7 +3114,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <p style={{ color:"#d1fae5", fontSize:15 }}>pontos de {(examInfo.questions||[]).length * 10}</p>
         </div>
         {examExits > 0 && (
-          <div style={{ background:"#1e1430", border:"1px solid #f87171", borderRadius:14, padding:"14px 16px", marginTop:16, textAlign:"left" }}>
+          <div style={{ background:"var(--superficie-2)", border:"1px solid #f87171", borderRadius:14, padding:"14px 16px", marginTop:16, textAlign:"left" }}>
             <p style={{ color:"#fca5a5", fontSize:13.5, lineHeight:1.7, margin:0 }}>
               ⚠ Você saiu da prova <b>{examExits}x</b> — desconto de <b>{Math.max(0, (examScoreRaw ?? examScore ?? 0) - (examScore ?? 0))} pontos</b> (nota sem desconto: {examScoreRaw ?? examScore}).
             </p>
@@ -3126,10 +3126,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             )}
             {examAppeal?.status === "pending" && <p style={{ color:"#fbbf24", fontSize:13, margin:"10px 0 0", fontWeight:700 }}>✋ Aviso enviado — o professor vai decidir se devolve os pontos.</p>}
             {examAppeal?.status === "accepted" && <p style={{ color:"#34d399", fontSize:13, margin:"10px 0 0", fontWeight:700 }}>✅ O professor aceitou sua explicação — pontos devolvidos!</p>}
-            {examAppeal?.status === "rejected" && <p style={{ color:"#a99ac9", fontSize:13, margin:"10px 0 0", fontWeight:700 }}>O professor analisou e manteve o desconto.</p>}
+            {examAppeal?.status === "rejected" && <p style={{ color:"var(--texto-3)", fontSize:13, margin:"10px 0 0", fontWeight:700 }}>O professor analisou e manteve o desconto.</p>}
           </div>
         )}
-        <p style={{ color:"#a99ac9", marginTop:20, fontSize:14, lineHeight:1.6 }}>Aguarde o professor encerrar a prova para ver o ranking da turma! Ou, se preferir, já pode voltar pra plataforma — sua nota fica salva.</p>
+        <p style={{ color:"var(--texto-3)", marginTop:20, fontSize:14, lineHeight:1.6 }}>Aguarde o professor encerrar a prova para ver o ranking da turma! Ou, se preferir, já pode voltar pra plataforma — sua nota fica salva.</p>
         <button onClick={async ()=>{ setExamScoreSeen(true); await persist({ examScoreSeen: true }); }}
           style={{ ...styles.btn("#8b5cf6"), width:"100%", marginTop:14, padding:"11px 0", fontSize:14 }}>
           ← Voltar à tela inicial
@@ -3148,7 +3148,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     <div className={supportClass} style={styles.container}>
       <div style={styles.header}><span>📝 Prova da Turma — {studentName}</span></div>
       <div style={{ maxWidth:520, margin:"60px auto", textAlign:"center", padding:"0 16px" }}>
-        <div style={{ background:"linear-gradient(135deg,#c084fc,#8b5cf6)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #c084fc55" }}>
+        <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #c084fc55" }}>
           <div style={{ fontSize:48 }}>🤔</div>
           <h1 style={{ color:"#fff", fontSize:22, margin:"12px 0" }}>A turma vai fazer uma prova!</h1>
           <p style={{ color:"#e0e7ff", fontSize:14.5, lineHeight:1.7 }}>Você quer participar de uma versão bem mais simples da prova (sobre os blocos que você já usou, só de boa, sem valer nota), ou prefere continuar no Modo Guiado enquanto os outros fazem a prova?</p>
@@ -3163,7 +3163,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             🧩 Não, prefiro continuar no Modo Guiado
           </button>
         </div>
-        <p style={{ color:"#a99ac9", marginTop:16, fontSize:12.5, lineHeight:1.6 }}>Não tem problema nenhum escolher não fazer — isso não desconta pontos nem nada.</p>
+        <p style={{ color:"var(--texto-3)", marginTop:16, fontSize:12.5, lineHeight:1.6 }}>Não tem problema nenhum escolher não fazer — isso não desconta pontos nem nada.</p>
       </div>
     </div>
   );
@@ -3172,7 +3172,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     <div className={supportClass} style={styles.container}>
       <div style={styles.header}><span>📝 Revisão — {studentName}</span></div>
       <div style={{ maxWidth:700, margin:"0 auto", padding:"22px 16px 36px" }}>
-        <div style={{ background:"linear-gradient(135deg,#c084fc,#8b5cf6)", borderRadius:18, padding:"24px 22px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
+        <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:"24px 22px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
           <div style={{ fontSize:44 }}>📝</div>
           <h1 style={{ color:"#fff", fontSize:24, margin:"8px 0" }}>Hora da Prova!</h1>
           <p style={{ color:"#e0e7ff", fontSize:14, lineHeight:1.6 }}>Revise o conteúdo abaixo e entre na sala quando estiver pronto.</p>
@@ -3194,14 +3194,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           </div>
         )}
         <div className="cardfx" style={{ ...styles.card, marginTop:14 }}>
-          <h3 style={{ color:"#c084fc", marginBottom:10 }}>📚 Resumo de Revisão</h3>
-          <div style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.9, whiteSpace:"pre-wrap" }}>{examInfo.summary || "Preparando o resumo..."}</div>
+          <h3 style={{ color:"var(--roxo)", marginBottom:10 }}>📚 Resumo de Revisão</h3>
+          <div style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.9, whiteSpace:"pre-wrap" }}>{examInfo.summary || "Preparando o resumo..."}</div>
         </div>
         {examReady ? (
           <div className="cardfx" style={{ ...styles.card, textAlign:"center", padding:24 }}>
             <div style={{ fontSize:36 }}>✅</div>
             <p style={{ color:"#34d399", fontWeight:700, fontSize:16 }}>Você está na sala!</p>
-            <p style={{ color:"#a99ac9", fontSize:13 }}>Aguardando o professor iniciar a prova...</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13 }}>Aguardando o professor iniciar a prova...</p>
           </div>
         ) : (
           <button onClick={handleExamReady} style={{ ...styles.btn("#34d399"), width:"100%", padding:"16px 0", fontSize:16, marginTop:14 }}>
@@ -3219,27 +3219,27 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <div className={supportClass} style={styles.container}>
         <div style={styles.header}>
           <span>🧩 Participação na Prova — {studentName}</span>
-          <span style={{ color:"#a99ac9", fontSize:13 }}>Pergunta {examGuidedCurrentQ+1} de {gq.length}</span>
+          <span style={{ color:"var(--texto-3)", fontSize:13 }}>Pergunta {examGuidedCurrentQ+1} de {gq.length}</span>
         </div>
         <div style={{ maxWidth:620, margin:"30px auto", padding:"0 16px" }}>
           <div style={{ background:"#0e293344", border:"1px solid #22d3ee", borderRadius:12, padding:"10px 14px", marginBottom:12, fontSize:13, color:"#67e8f9", lineHeight:1.6 }}>
             🧩 Isso não vale nota — é só pra você participar da prova junto com a turma!
           </div>
-          <div style={{ background:"#1e1430", borderRadius:14, padding:22, border:"1px solid #3b2a58" }}>
+          <div style={{ background:"var(--superficie-2)", borderRadius:14, padding:22, border:"1px solid var(--borda)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", marginBottom:14 }}>
               <span style={{ color:"#22d3ee", fontWeight:700 }}>Pergunta {examGuidedCurrentQ+1}/{gq.length}</span>
             </div>
-            <p style={{ color:"#f0e9fb", fontSize:16, lineHeight:1.7, marginBottom:18 }}>{gQuestion ? gQuestion.q : "Carregando..."}</p>
+            <p style={{ color:"var(--texto)", fontSize:16, lineHeight:1.7, marginBottom:18 }}>{gQuestion ? gQuestion.q : "Carregando..."}</p>
             {gQuestion && gQuestion.opts.map((opt, oi) => (
               <button key={oi} onClick={() => handleGuidedAnswer(examGuidedCurrentQ, oi)}
-                style={{ display:"block", width:"100%", background:examGuidedAnswers[examGuidedCurrentQ]===oi?"#22d3ee33":"#171026", border:`2px solid ${examGuidedAnswers[examGuidedCurrentQ]===oi?"#22d3ee":"#3b2a58"}`, borderRadius:10, padding:"12px 16px", color:"#f0e9fb", textAlign:"left", cursor:"pointer", marginBottom:8, fontSize:14 }}>
+                style={{ display:"block", width:"100%", background:examGuidedAnswers[examGuidedCurrentQ]===oi?"#22d3ee33":"var(--superficie)", border:`2px solid ${examGuidedAnswers[examGuidedCurrentQ]===oi?"#22d3ee":"var(--borda)"}`, borderRadius:10, padding:"12px 16px", color:"var(--texto)", textAlign:"left", cursor:"pointer", marginBottom:8, fontSize:14 }}>
                 <span style={{ color:"#22d3ee", fontWeight:700, marginRight:8 }}>{["A","B","C","D"][oi]}.</span>{opt}
               </button>
             ))}
           </div>
           <div style={{ display:"flex", gap:6, marginTop:12, flexWrap:"wrap" }}>
             {gq.map((_,i) => (
-              <div key={i} style={{ width:28, height:28, borderRadius:6, background:i===examGuidedCurrentQ?"#22d3ee":examGuidedAnswers[i]!=null?"#3b2a58":"#1e1430", border:`1px solid ${i===examGuidedCurrentQ?"#22d3ee":examGuidedAnswers[i]!=null?"#22d3ee":"#3b2a58"}`, display:"flex", alignItems:"center", justifyContent:"center", color:examGuidedAnswers[i]!=null?"#f0e9fb":"#776798", fontSize:12, cursor:"pointer" }} onClick={() => setExamGuidedCurrentQ(i)}>{i+1}</div>
+              <div key={i} style={{ width:28, height:28, borderRadius:6, background:i===examGuidedCurrentQ?"#22d3ee":examGuidedAnswers[i]!=null?"var(--borda)":"var(--superficie-2)", border:`1px solid ${i===examGuidedCurrentQ?"#22d3ee":examGuidedAnswers[i]!=null?"#22d3ee":"var(--borda)"}`, display:"flex", alignItems:"center", justifyContent:"center", color:examGuidedAnswers[i]!=null?"var(--texto)":"var(--texto-4)", fontSize:12, cursor:"pointer" }} onClick={() => setExamGuidedCurrentQ(i)}>{i+1}</div>
             ))}
           </div>
         </div>
@@ -3254,7 +3254,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <div className={supportClass} style={styles.container}>
         <div style={styles.header}>
           <span>🏆 Prova — {studentName}</span>
-          <span style={{ color:"#a99ac9", fontSize:13 }}>Questão {examCurrentQ+1} de {qs.length}</span>
+          <span style={{ color:"var(--texto-3)", fontSize:13 }}>Questão {examCurrentQ+1} de {qs.length}</span>
         </div>
         <div style={{ maxWidth:620, margin:"30px auto", padding:"0 16px" }}>
           {examExits > 0 && (
@@ -3262,22 +3262,22 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               ⚠ <b>Saída da prova detectada ({examExits}x).</b> Cada saída da aba desconta <b>10 pontos</b> da sua nota. Fique na prova!
             </div>
           )}
-          <div style={{ background:"#1e1430", borderRadius:14, padding:22, border:"1px solid #3b2a58" }}>
+          <div style={{ background:"var(--superficie-2)", borderRadius:14, padding:22, border:"1px solid var(--borda)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", marginBottom:14 }}>
-              <span style={{ color:"#c084fc", fontWeight:700 }}>Questão {examCurrentQ+1}/{qs.length}</span>
+              <span style={{ color:"var(--roxo)", fontWeight:700 }}>Questão {examCurrentQ+1}/{qs.length}</span>
               <span style={{ color:"#fbbf24", fontWeight:700 }}>10 pts cada</span>
             </div>
-            <p style={{ color:"#f0e9fb", fontSize:16, lineHeight:1.7, marginBottom:18 }}>{q ? q.q : "Carregando..."}</p>
+            <p style={{ color:"var(--texto)", fontSize:16, lineHeight:1.7, marginBottom:18 }}>{q ? q.q : "Carregando..."}</p>
             {q && q.opts.map((opt, oi) => (
               <button key={oi} onClick={() => handleExamAnswer(examCurrentQ, oi)}
-                style={{ display:"block", width:"100%", background:examAnswers[examCurrentQ]===oi?"#c084fc33":"#171026", border:`2px solid ${examAnswers[examCurrentQ]===oi?"#c084fc":"#3b2a58"}`, borderRadius:10, padding:"12px 16px", color:"#f0e9fb", textAlign:"left", cursor:"pointer", marginBottom:8, fontSize:14 }}>
-                <span style={{ color:"#c084fc", fontWeight:700, marginRight:8 }}>{["A","B","C","D"][oi]}.</span>{opt}
+                style={{ display:"block", width:"100%", background:examAnswers[examCurrentQ]===oi?"#c084fc33":"var(--superficie)", border:`2px solid ${examAnswers[examCurrentQ]===oi?"var(--roxo)":"var(--borda)"}`, borderRadius:10, padding:"12px 16px", color:"var(--texto)", textAlign:"left", cursor:"pointer", marginBottom:8, fontSize:14 }}>
+                <span style={{ color:"var(--roxo)", fontWeight:700, marginRight:8 }}>{["A","B","C","D"][oi]}.</span>{opt}
               </button>
             ))}
           </div>
           <div style={{ display:"flex", gap:6, marginTop:12, flexWrap:"wrap" }}>
             {qs.map((_,i) => (
-              <div key={i} style={{ width:28, height:28, borderRadius:6, background:i===examCurrentQ?"#c084fc":examAnswers[i]!=null?"#3b2a58":"#1e1430", border:`1px solid ${i===examCurrentQ?"#c084fc":examAnswers[i]!=null?"#c084fc":"#3b2a58"}`, display:"flex", alignItems:"center", justifyContent:"center", color:examAnswers[i]!=null?"#f0e9fb":"#776798", fontSize:12, cursor:"pointer" }} onClick={() => setExamCurrentQ(i)}>{i+1}</div>
+              <div key={i} style={{ width:28, height:28, borderRadius:6, background:i===examCurrentQ?"var(--roxo)":examAnswers[i]!=null?"var(--borda)":"var(--superficie-2)", border:`1px solid ${i===examCurrentQ?"var(--roxo)":examAnswers[i]!=null?"var(--roxo)":"var(--borda)"}`, display:"flex", alignItems:"center", justifyContent:"center", color:examAnswers[i]!=null?"var(--texto)":"var(--texto-4)", fontSize:12, cursor:"pointer" }} onClick={() => setExamCurrentQ(i)}>{i+1}</div>
             ))}
           </div>
         </div>
@@ -3298,10 +3298,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <div style={styles.header}><span>⏳ Preparando — {studentName}</span></div>
       <div className="pop" style={{ maxWidth:440, margin:"70px auto", textAlign:"center", padding:24 }}>
         <NyxRobot state="thinking" size={116} showName={false} />
-        <h2 style={{ color:"#c084fc", margin:"14px 0 6px" }}>Nyx está preparando seu conteúdo...</h2>
-        <p style={{ color:"#a99ac9", lineHeight:1.7 }}>{generatingMsg}</p>
+        <h2 style={{ color:"var(--roxo)", margin:"14px 0 6px" }}>Nyx está preparando seu conteúdo...</h2>
+        <p style={{ color:"var(--texto-3)", lineHeight:1.7 }}>{generatingMsg}</p>
         <div style={{ marginTop:24, display:"flex", justifyContent:"center", gap:8 }}>
-          {[0,1,2].map(i=><div key={i} style={{ width:10,height:10,borderRadius:"50%",background:"#c084fc",animation:`pulse 1.2s ease-in-out ${i*0.2}s infinite` }}/>)}
+          {[0,1,2].map(i=><div key={i} style={{ width:10,height:10,borderRadius:"50%",background:"var(--roxo)",animation:`pulse 1.2s ease-in-out ${i*0.2}s infinite` }}/>)}
         </div>
       </div>
     </div>
@@ -3322,16 +3322,16 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         <div style={styles.header}><span>📚 Resumo da Aula — {studentName}</span></div>
         <div style={{ maxWidth:740, margin:"0 auto", padding:`${scalePx(22)}px ${scalePx(16)}px ${scalePx(36)}px` }}>
           {/* topo em destaque */}
-          <div style={{ background:"linear-gradient(135deg,#c084fc,#8b5cf6)", borderRadius:18, padding:`${scalePx(24)}px ${scalePx(22)}px`, textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
+          <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:`${scalePx(24)}px ${scalePx(22)}px`, textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
             <div style={{ fontSize:scaleSize(44) }}>📚</div>
             <h1 style={{ color:"#fff", fontSize:scaleSize(25), margin:`${scalePx(4)}px 0 ${scalePx(8)}px` }}>Resumo da sua aula</h1>
             <p style={{ color:"#e0e7ff", fontSize:scaleSize(15), maxWidth:560, margin:"0 auto", lineHeight:1.6, marginBottom:12 }}>
               {structured && sum.intro ? sum.intro : "Aqui está tudo o que você aprendeu hoje, explicado passo a passo. 📒 Anote no caderno!"}
             </p>
-            {ttsAllowed && <button onClick={() => handleSpeakSummary(structured && sum.intro ? sum.intro : "Aqui está tudo o que você aprendeu hoje, explicado passo a passo. Anote no caderno!")} style={{ background:isSpeaking && currentSpeakingFor==="intro" ? "#fff" : "rgba(255,255,255,0.2)", color:isSpeaking && currentSpeakingFor==="intro" ? "#c084fc" : "#fff", border:"none", borderRadius:8, padding:`${scalePx(10)}px ${scalePx(18)}px`, fontSize:scaleSize(13), fontWeight:700, cursor:"pointer", minHeight:scaleSize(44) }}>{isSpeaking && currentSpeakingFor==="intro" ? "⏸ Pausando" : "🔊 Ouvir intro"}</button>}
+            {ttsAllowed && <button onClick={() => handleSpeakSummary(structured && sum.intro ? sum.intro : "Aqui está tudo o que você aprendeu hoje, explicado passo a passo. Anote no caderno!")} style={{ background:isSpeaking && currentSpeakingFor==="intro" ? "#fff" : "rgba(255,255,255,0.2)", color:isSpeaking && currentSpeakingFor==="intro" ? "var(--roxo)" : "#fff", border:"none", borderRadius:8, padding:`${scalePx(10)}px ${scalePx(18)}px`, fontSize:scaleSize(13), fontWeight:700, cursor:"pointer", minHeight:scaleSize(44) }}>{isSpeaking && currentSpeakingFor==="intro" ? "⏸ Pausando" : "🔊 Ouvir intro"}</button>}
             <div style={{ display:"flex", justifyContent:"center", gap:8, marginTop:14 }}>
-              <button onClick={()=>setSummaryView("simples")} style={{ background: summaryView==="simples" ? "#fff" : "rgba(255,255,255,0.16)", color: summaryView==="simples" ? "#c084fc" : "#fff", border:"none", borderRadius:20, padding:`${scalePx(8)}px ${scalePx(16)}px`, fontSize:scaleSize(12.5), fontWeight:800, cursor:"pointer" }}>🌱 Resumo simples</button>
-              <button onClick={fetchDetailedSummary} disabled={detailLoading} style={{ background: summaryView==="detalhado" ? "#fff" : "rgba(255,255,255,0.16)", color: summaryView==="detalhado" ? "#c084fc" : "#fff", border:"none", borderRadius:20, padding:`${scalePx(8)}px ${scalePx(16)}px`, fontSize:scaleSize(12.5), fontWeight:800, cursor: detailLoading ? "wait" : "pointer", opacity: detailLoading ? 0.7 : 1 }}>{detailLoading ? "⏳ Gerando..." : "📖 Resumo detalhado"}</button>
+              <button onClick={()=>setSummaryView("simples")} style={{ background: summaryView==="simples" ? "#fff" : "rgba(255,255,255,0.16)", color: summaryView==="simples" ? "var(--roxo)" : "#fff", border:"none", borderRadius:20, padding:`${scalePx(8)}px ${scalePx(16)}px`, fontSize:scaleSize(12.5), fontWeight:800, cursor:"pointer" }}>🌱 Resumo simples</button>
+              <button onClick={fetchDetailedSummary} disabled={detailLoading} style={{ background: summaryView==="detalhado" ? "#fff" : "rgba(255,255,255,0.16)", color: summaryView==="detalhado" ? "var(--roxo)" : "#fff", border:"none", borderRadius:20, padding:`${scalePx(8)}px ${scalePx(16)}px`, fontSize:scaleSize(12.5), fontWeight:800, cursor: detailLoading ? "wait" : "pointer", opacity: detailLoading ? 0.7 : 1 }}>{detailLoading ? "⏳ Gerando..." : "📖 Resumo detalhado"}</button>
             </div>
             {detailFailMsg && <p style={{ color:"#ffd7d7", fontSize:12.5, marginTop:8 }}>{detailFailMsg}</p>}
           </div>
@@ -3342,18 +3342,18 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 const c = ACCENTS[i % ACCENTS.length];
                 const sectionText = `${s.titulo}. ${s.explicacao || ''}${s.exemplo ? '. Exemplo: ' + s.exemplo : ''}`;
                 return (
-                  <div key={i} style={{ background:"#1e1430", borderRadius:14, padding:18, margin:"0 0 14px", border:"1px solid #3b2a58", borderLeft:`5px solid ${c}` }}>
+                  <div key={i} style={{ background:"var(--superficie-2)", borderRadius:14, padding:18, margin:"0 0 14px", border:"1px solid var(--borda)", borderLeft:`5px solid ${c}` }}>
                     <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10, justifyContent:"space-between" }}>
                       <div style={{ display:"flex", alignItems:"center", gap:12 }}>
                         <span style={{ background:c+"22", border:`1px solid ${c}`, minWidth:44, height:44, borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22 }}>{s.emoji || "📌"}</span>
                         <div>
                           <div style={{ color:c, fontSize:11, fontWeight:800, letterSpacing:1 }}>PARTE {i+1}</div>
-                          <h3 style={{ color:"#f0e9fb", fontSize:17, margin:0 }}>{s.titulo}</h3>
+                          <h3 style={{ color:"var(--texto)", fontSize:17, margin:0 }}>{s.titulo}</h3>
                         </div>
                       </div>
                       {ttsAllowed && <button onClick={() => { setCurrentSpeakingFor(`section-${i}`); speak(sectionText); }} style={{ background:isSpeaking && currentSpeakingFor===`section-${i}` ? c : c+"33", border:`1px solid ${c}`, color:c, padding:"6px 12px", borderRadius:6, fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", minWidth:"max-content" }}>{isSpeaking && currentSpeakingFor===`section-${i}` ? "⏸" : "🔊"}</button>}
                     </div>
-                    {s.explicacao && <p style={{ color:"#d6c9ec", fontSize:15, lineHeight:1.75, margin:"0 0 4px" }}>{s.explicacao}</p>}
+                    {s.explicacao && <p style={{ color:"var(--texto-2)", fontSize:15, lineHeight:1.75, margin:"0 0 4px" }}>{s.explicacao}</p>}
                     {s.exemplo && <CodeBlock code={s.exemplo} />}
                   </div>
                 );
@@ -3373,19 +3373,19 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             </div>
           ) : (
             <div className="cardfx" style={{ ...styles.card, marginTop:18 }}>
-              <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:14, lineHeight:1.9, color:"#d6c9ec", margin:0 }}>{typeof sum==="string" ? sum : (sum && sum.raw) || "O resumo não carregou. Volte e clique em Salvar novamente."}</pre>
+              <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:14, lineHeight:1.9, color:"var(--texto-2)", margin:0 }}>{typeof sum==="string" ? sum : (sum && sum.raw) || "O resumo não carregou. Volte e clique em Salvar novamente."}</pre>
             </div>
           )}
 
           <div style={{ textAlign:"center", marginTop:22 }}>
             {accessMode ? (
               <>
-                <p style={{ color:"#a99ac9", marginBottom:12 }}>Quando terminar de ouvir o resumo, volte para o código! 🎮</p>
+                <p style={{ color:"var(--texto-3)", marginBottom:12 }}>Quando terminar de ouvir o resumo, volte para o código! 🎮</p>
                 <button style={{ ...styles.btn("#c084fc"), padding:"12px 26px", fontSize:16 }} onClick={async()=>{ setPhase("coding"); await persist({ phase:"coding" }); }}>← Voltar para o código</button>
               </>
             ) : (
               <>
-                <p style={{ color:"#a99ac9", marginBottom:12 }}>Quando terminar de anotar, vá para a atividade! ✍️</p>
+                <p style={{ color:"var(--texto-3)", marginBottom:12 }}>Quando terminar de anotar, vá para a atividade! ✍️</p>
                 <div style={{ display:"flex", gap:10, justifyContent:"center", flexWrap:"wrap" }}>
                   <button style={{ ...styles.btnGhost, padding:"12px 22px", fontSize:15 }} onClick={async()=>{ setPhase("coding"); await persist({ phase:"coding" }); }}>← Voltar para o código</button>
                   <button style={{ ...styles.btn("#c084fc"), padding:"12px 26px", fontSize:16 }} onClick={handleStartActivity}>Fazer Atividade →</button>
@@ -3413,8 +3413,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         {goalParty && !calmMode && <ConfettiParty level={goalParty} />}
         <div style={styles.header}><span>📝 Atividade — {studentName}</span></div>
         <div style={{ maxWidth:640, margin:"0 auto", padding:24 }}>
-          <h2 style={{ color:"#c084fc", fontSize:scaleSize(20) }}>Atividade da Aula</h2>
-          <p style={{ color:"#a99ac9", fontSize:scaleSize(13), marginBottom:16 }}>Baseada no código que você escreveu hoje! Marque a alternativa que você acha certa — o resultado só aparece depois de enviar.</p>
+          <h2 style={{ color:"var(--roxo)", fontSize:scaleSize(20) }}>Atividade da Aula</h2>
+          <p style={{ color:"var(--texto-3)", fontSize:scaleSize(13), marginBottom:16 }}>Baseada no código que você escreveu hoje! Marque a alternativa que você acha certa — o resultado só aparece depois de enviar.</p>
           {activity.map((q,i)=>{
             return (
               <div key={i} data-q={i} className="cardfx" style={{...styles.card, padding:scalePx(18), ...(q.bonus ? { borderColor:"#fbbf24" } : {})}}>
@@ -3423,7 +3423,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                     {q.bonus && <span style={{ background:"#fbbf2422", border:"1px solid #fbbf24", color:"#fbbf24", borderRadius:20, padding:"2px 9px", fontSize:scaleSize(11), fontWeight:800, marginRight:8, whiteSpace:"nowrap" }}>⭐ Bônus opcional</span>}
                     {i+1}. {q.q}
                   </p>
-                  {ttsAllowed && <button onClick={() => handleSpeakQuestion(q, i)} style={{ background:isSpeaking && currentSpeakingFor===`q-${i}` ? "#c084fc" : "#c084fc33", border:"1px solid #c084fc", color:"#c084fc", padding:`${scalePx(8)}px ${scalePx(12)}px`, borderRadius:6, fontSize:scaleSize(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", minWidth:"max-content" }}>{isSpeaking && currentSpeakingFor===`q-${i}` ? "⏸" : "🔊"}</button>}
+                  {ttsAllowed && <button onClick={() => handleSpeakQuestion(q, i)} style={{ background:isSpeaking && currentSpeakingFor===`q-${i}` ? "var(--roxo)" : "#c084fc33", border:"1px solid var(--roxo)", color:"var(--roxo)", padding:`${scalePx(8)}px ${scalePx(12)}px`, borderRadius:6, fontSize:scaleSize(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", minWidth:"max-content" }}>{isSpeaking && currentSpeakingFor===`q-${i}` ? "⏸" : "🔊"}</button>}
                 </div>
                 {q.opts.map((opt,j)=>{
                   const picked = answers[i]===j;
@@ -3482,7 +3482,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         )}
         <div style={styles.header}>
           <span>🎓 Aula Concluída — {studentName}</span>
-          <button onClick={backToHome} style={{ background:"transparent", border:"1px solid #3b2a58", color:"#a99ac9", borderRadius:8, padding:"6px 12px", cursor:"pointer", fontSize:12.5, fontWeight:700 }}>← Voltar à tela inicial</button>
+          <button onClick={backToHome} style={{ background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:8, padding:"6px 12px", cursor:"pointer", fontSize:12.5, fontWeight:700 }}>← Voltar à tela inicial</button>
         </div>
         <div style={{ maxWidth:580, margin:"40px auto", textAlign:"center", padding:24 }}>
           <div ref={el => { if (el) gsap.fromTo(el, { scale:0.2, opacity:0, rotate:-15 }, { scale:1, opacity:1, rotate:0, duration:0.7, ease:"elastic.out(1,0.5)" }); }} style={{ fontSize:72 }}>{g.emoji}</div>
@@ -3493,7 +3493,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             <div className="pop" style={{ margin:"18px auto 0", maxWidth:340, background:`linear-gradient(135deg, ${giftReveal.color}22, ${giftReveal.color}0a)`, border:`2px solid ${giftReveal.color}`, borderRadius:18, padding:"18px 20px", boxShadow:`0 0 34px ${giftReveal.color}44` }}>
               <div style={{ fontSize:46 }}>{giftReveal.emoji}</div>
               <p style={{ color:giftReveal.color, fontWeight:900, fontSize:17, margin:"6px 0 2px" }}>{giftReveal.label}!</p>
-              <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:15, margin:0 }}>+{giftReveal.pts} pontos do Nyx ✨</p>
+              <p style={{ color:"var(--texto)", fontWeight:800, fontSize:15, margin:0 }}>+{giftReveal.pts} pontos do Nyx ✨</p>
             </div>
           ) : giftLastClaim !== todayKey() ? (
             <button onClick={openGift} className="pop" title="Um presente por dia pra quem conclui a atividade!"
@@ -3505,7 +3505,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
           <div style={{ marginTop:18, textAlign:"left" }}>
             {/* topo em destaque, mesma estética do Resumo da Aula */}
-            <div style={{ background:"linear-gradient(135deg,#c084fc,#8b5cf6)", borderRadius:18, padding:"20px 20px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
+            <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:"20px 20px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
               <div style={{ fontSize:38 }}>🤖</div>
               <h3 style={{ color:"#fff", fontSize:19, margin:"4px 0 8px" }}>Feedback do Nyx para você</h3>
               {feedbackLoading ? (
@@ -3516,7 +3516,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 </p>
               )}
               {!feedbackLoading && ttsAllowed && fbSpeechText && (
-                <button onClick={() => { setCurrentSpeakingFor("feedback"); speak(fbSpeechText); }} style={{ marginTop:10, background:isSpeaking && currentSpeakingFor==="feedback" ? "#fff" : "rgba(255,255,255,0.2)", color:isSpeaking && currentSpeakingFor==="feedback" ? "#c084fc" : "#fff", border:"none", borderRadius:8, padding:"8px 16px", fontSize:13, fontWeight:700, cursor:"pointer" }}>
+                <button onClick={() => { setCurrentSpeakingFor("feedback"); speak(fbSpeechText); }} style={{ marginTop:10, background:isSpeaking && currentSpeakingFor==="feedback" ? "#fff" : "rgba(255,255,255,0.2)", color:isSpeaking && currentSpeakingFor==="feedback" ? "var(--roxo)" : "#fff", border:"none", borderRadius:8, padding:"8px 16px", fontSize:13, fontWeight:700, cursor:"pointer" }}>
                   {isSpeaking && currentSpeakingFor==="feedback" ? "⏸ Pausando" : "🔊 Ouvir feedback"}
                 </button>
               )}
@@ -3527,12 +3527,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 {finalFeedback.secoes.map((s,i)=>{
                   const c = FB_ACCENTS[i % FB_ACCENTS.length];
                   return (
-                    <div key={i} style={{ background:"#1e1430", borderRadius:14, padding:16, margin:"0 0 12px", border:"1px solid #3b2a58", borderLeft:`5px solid ${c}` }}>
+                    <div key={i} style={{ background:"var(--superficie-2)", borderRadius:14, padding:16, margin:"0 0 12px", border:"1px solid var(--borda)", borderLeft:`5px solid ${c}` }}>
                       <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
                         <span style={{ background:c+"22", border:`1px solid ${c}`, minWidth:38, height:38, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:19 }}>{s.emoji || "📌"}</span>
-                        <h4 style={{ color:"#f0e9fb", fontSize:15, margin:0 }}>{s.titulo}</h4>
+                        <h4 style={{ color:"var(--texto)", fontSize:15, margin:0 }}>{s.titulo}</h4>
                       </div>
-                      {s.explicacao && <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.7, margin:0 }}>{s.explicacao}</p>}
+                      {s.explicacao && <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.7, margin:0 }}>{s.explicacao}</p>}
                     </div>
                   );
                 })}
@@ -3550,7 +3550,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           </div>
 
           <div className="cardfx" style={{ ...styles.card, marginTop:14, textAlign:"left" }}>
-            <h4 style={{ color:"#c084fc", marginBottom:10 }}>📝 Revisão da atividade</h4>
+            <h4 style={{ color:"var(--roxo)", marginBottom:10 }}>📝 Revisão da atividade</h4>
             {activity.map((q,i)=>{
               // a questão bônus nunca aparece como "erro" — ficar sem responder ou errar não conta contra o aluno
               const hit = answers[i]===q.correct;
@@ -3560,17 +3560,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               return (
                 <div key={i} style={{ marginBottom:12 }}>
                   <b style={{ color }}>{icon} {q.q}</b>
-                  {skipped && <div style={{ color:"#776798", fontSize:13, marginTop:2 }}>Bônus não respondido — sem problema, não conta contra você.</div>}
-                  {!skipped && !hit && <div style={{ color:"#a99ac9", fontSize:13, marginTop:2 }}>Correto: {q.opts[q.correct]}</div>}
+                  {skipped && <div style={{ color:"var(--texto-4)", fontSize:13, marginTop:2 }}>Bônus não respondido — sem problema, não conta contra você.</div>}
+                  {!skipped && !hit && <div style={{ color:"var(--texto-3)", fontSize:13, marginTop:2 }}>Correto: {q.opts[q.correct]}</div>}
                 </div>
               );
             })}
           </div>
 
           {(dynamicActivity||[]).some((q,i)=>!q.bonus && answers[i]!==q.correct) && (
-            <div className="cardfx" style={{ ...styles.card, marginTop:14, textAlign:"left", borderColor:"#c084fc" }}>
-              <h4 style={{ color:"#c084fc", marginBottom:8 }}>🤖 Não entendeu algum erro?</h4>
-              <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, marginBottom:10 }}>O Nyx pode explicar cada questão que você errou, com calma e do seu jeito.</p>
+            <div className="cardfx" style={{ ...styles.card, marginTop:14, textAlign:"left", borderColor:"var(--roxo)" }}>
+              <h4 style={{ color:"var(--roxo)", marginBottom:8 }}>🤖 Não entendeu algum erro?</h4>
+              <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, marginBottom:10 }}>O Nyx pode explicar cada questão que você errou, com calma e do seu jeito.</p>
               <button style={{ ...styles.btn("#c084fc"), opacity:explaining?0.6:1 }} onClick={explainErrors} disabled={explaining}>{explaining ? "Nyx está escrevendo..." : errorSections.length ? "↻ Ver explicação de novo" : "✨ Nyx, me explica meus erros!"}</button>
               {explainFailMsg && <p style={{ color:"#f87171", fontSize:13, marginTop:8 }}>{explainFailMsg}</p>}
             </div>
@@ -3637,41 +3637,41 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {renderHiddenEggs()}
       {classFeedbackModal}
       {showClassLinks && <ClassLinksModal links={classLinks} onClose={()=>setShowClassLinks(false)} styles={styles} />}
-      {showClassMusic&&classMusic?.enabled&&<div style={{position:"fixed",inset:0,background:"rgba(11,6,20,.82)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:16}} onClick={()=>setShowClassMusic(false)}><div role="dialog" aria-modal="true" aria-labelledby="class-music-title" style={{background:"linear-gradient(180deg,#231636,#1a1029)",border:"1px solid #c084fc66",borderRadius:20,padding:20,maxWidth:720,width:"100%",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 24px 70px rgba(0,0,0,.6)"}} onClick={event=>event.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}><h3 id="class-music-title" style={{color:"#c084fc",margin:0}}>🎵 Central de músicas</h3><button type="button" aria-label="Fechar player de música" onClick={()=>setShowClassMusic(false)} style={{...styles.btnGhost,padding:"5px 10px"}}>✕</button></div><StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift} onSavePersonal={async tracks=>{setPersonalMusicTracks(tracks);stateRef.current={...stateRef.current,personalMusicTracks:tracks};return persist({personalMusicTracks:tracks})}} onAddClass={async track=>{const ok=await addClassMusicTrack(shift,studentName,track);if(ok){const fresh=await getTeacherMeta();setClassMusic(musicForTurma(fresh.musicSettings,shift))}return ok}} onSuggest={track=>submitMusicSuggestion(shift,studentName,track)}/></div></div>}
+      {showClassMusic&&classMusic?.enabled&&<div style={{position:"fixed",inset:0,background:"rgba(11,6,20,.82)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:16}} onClick={()=>setShowClassMusic(false)}><div role="dialog" aria-modal="true" aria-labelledby="class-music-title" style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid #c084fc66",borderRadius:20,padding:20,maxWidth:720,width:"100%",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 24px 70px rgba(0,0,0,.6)"}} onClick={event=>event.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}><h3 id="class-music-title" style={{color:"var(--roxo)",margin:0}}>🎵 Central de músicas</h3><button type="button" aria-label="Fechar player de música" onClick={()=>setShowClassMusic(false)} style={{...styles.btnGhost,padding:"5px 10px"}}>✕</button></div><StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift} onSavePersonal={async tracks=>{setPersonalMusicTracks(tracks);stateRef.current={...stateRef.current,personalMusicTracks:tracks};return persist({personalMusicTracks:tracks})}} onAddClass={async track=>{const ok=await addClassMusicTrack(shift,studentName,track);if(ok){const fresh=await getTeacherMeta();setClassMusic(musicForTurma(fresh.musicSettings,shift))}return ok}} onSuggest={track=>submitMusicSuggestion(shift,studentName,track)}/></div></div>}
       {/* pergunta de preferência de interação do Nyx — perfil novo, antes até da apresentação e do tour */}
       {showNyxPrefs && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"26px 24px", maxWidth:460, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"26px 24px", maxWidth:460, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }}>
             <div style={{ textAlign:"center" }}>
               <NyxRobot state="idle" size={80} showName={false} />
-              <p style={{ color:"#f0e9fb", fontSize:16.5, fontWeight:800, margin:"10px 0 4px" }}>Antes de começar, {String(studentName).split(" ")[0]}...</p>
-              <p style={{ color:"#a99ac9", fontSize:13, margin:0, lineHeight:1.6 }}>Me conta como você prefere que eu converse e explique as coisas — cada pessoa gosta de um jeito!</p>
+              <p style={{ color:"var(--texto)", fontSize:16.5, fontWeight:800, margin:"10px 0 4px" }}>Antes de começar, {String(studentName).split(" ")[0]}...</p>
+              <p style={{ color:"var(--texto-3)", fontSize:13, margin:0, lineHeight:1.6 }}>Me conta como você prefere que eu converse e explique as coisas — cada pessoa gosta de um jeito!</p>
             </div>
             <div style={{ marginTop:18 }}>
-              <p style={{ color:"#c084fc", fontWeight:700, fontSize:13, marginBottom:8 }}>Meu jeito de conversar:</p>
+              <p style={{ color:"var(--roxo)", fontWeight:700, fontSize:13, marginBottom:8 }}>Meu jeito de conversar:</p>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                 {[["divertido","😄 Animado e brincalhão"],["serio","🎯 Sério e direto ao ponto"]].map(([v,label])=>(
                   <button key={v} onClick={()=>setNyxPrefs(p=>({...p, tom:v}))}
                     style={{ flex:"1 1 180px", padding:"10px 12px", borderRadius:10, cursor:"pointer", fontSize:13, fontWeight:700, textAlign:"center",
-                      background: nyxPrefs.tom===v ? "linear-gradient(135deg,#c084fc,#9333ea)" : "#171026",
-                      color: nyxPrefs.tom===v ? "#fff" : "#d6c9ec",
-                      border: nyxPrefs.tom===v ? "2px solid #c084fc" : "2px solid #3b2a58" }}>{label}</button>
+                      background: nyxPrefs.tom===v ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)",
+                      color: nyxPrefs.tom===v ? "#fff" : "var(--texto-2)",
+                      border: nyxPrefs.tom===v ? "2px solid var(--roxo)" : "2px solid var(--borda)" }}>{label}</button>
                 ))}
               </div>
             </div>
             <div style={{ marginTop:16 }}>
-              <p style={{ color:"#c084fc", fontWeight:700, fontSize:13, marginBottom:8 }}>Como eu explico as coisas:</p>
+              <p style={{ color:"var(--roxo)", fontWeight:700, fontSize:13, marginBottom:8 }}>Como eu explico as coisas:</p>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                 {[["detalhada","📖 Bem explicado, com detalhes"],["direta","⚡ Direto ao ponto, menos texto"]].map(([v,label])=>(
                   <button key={v} onClick={()=>setNyxPrefs(p=>({...p, estilo:v}))}
                     style={{ flex:"1 1 180px", padding:"10px 12px", borderRadius:10, cursor:"pointer", fontSize:13, fontWeight:700, textAlign:"center",
-                      background: nyxPrefs.estilo===v ? "linear-gradient(135deg,#c084fc,#9333ea)" : "#171026",
-                      color: nyxPrefs.estilo===v ? "#fff" : "#d6c9ec",
-                      border: nyxPrefs.estilo===v ? "2px solid #c084fc" : "2px solid #3b2a58" }}>{label}</button>
+                      background: nyxPrefs.estilo===v ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)",
+                      color: nyxPrefs.estilo===v ? "#fff" : "var(--texto-2)",
+                      border: nyxPrefs.estilo===v ? "2px solid var(--roxo)" : "2px solid var(--borda)" }}>{label}</button>
                 ))}
               </div>
             </div>
-            <p style={{ color:"#776798", fontSize:11.5, margin:"14px 0 0", textAlign:"center" }}>Não se preocupe, dá pra mudar depois quando quiser.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"14px 0 0", textAlign:"center" }}>Não se preocupe, dá pra mudar depois quando quiser.</p>
             <button onClick={async ()=>{ setShowNyxPrefs(false); await persist({ nyxPrefs }); }} style={{ ...styles.btn("#c084fc"), width:"100%", padding:"13px 0", fontSize:15, marginTop:16 }}>
               Continuar →
             </button>
@@ -3681,43 +3681,43 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {/* 🌐 sala de linguagens: escolha de HTML/CSS/PHP/JS antes de conhecer o Nyx */}
       {!showNyxPrefs && showLangPicker && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"26px 24px", maxWidth:480, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #22d3ee22" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"26px 24px", maxWidth:480, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #22d3ee22" }}>
             <div style={{ textAlign:"center" }}>
               <NyxRobot state="idle" size={80} showName={false} />
-              <p style={{ color:"#f0e9fb", fontSize:16.5, fontWeight:800, margin:"10px 0 4px" }}>E aí, {String(studentName).split(" ")[0]}! 🌐</p>
-              <p style={{ color:"#a99ac9", fontSize:13, margin:0, lineHeight:1.6 }}>Você está na sala de linguagens — qual você quer estudar? Eu viro especialista nela pra te ajudar.</p>
+              <p style={{ color:"var(--texto)", fontSize:16.5, fontWeight:800, margin:"10px 0 4px" }}>E aí, {String(studentName).split(" ")[0]}! 🌐</p>
+              <p style={{ color:"var(--texto-3)", fontSize:13, margin:0, lineHeight:1.6 }}>Você está na sala de linguagens — qual você quer estudar? Eu viro especialista nela pra te ajudar.</p>
             </div>
             <div className="mobile-grid-2" style={{ marginTop:18, display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
               {STUDY_LANGUAGES.map(l => (
                 <button key={l.id} onClick={()=>chooseLanguage(l.id)}
-                  style={{ background:"#171026", border:"2px solid #3b2a58", borderRadius:14, padding:"18px 10px", cursor:"pointer", textAlign:"center", color:"#f0e9fb" }}>
+                  style={{ background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:14, padding:"18px 10px", cursor:"pointer", textAlign:"center", color:"var(--texto)" }}>
                   <span style={{ display:"block", fontSize:30, marginBottom:6 }}>{l.emoji}</span>
                   <span style={{ display:"block", fontWeight:800, fontSize:14.5 }}>{l.label}</span>
                 </button>
               ))}
             </div>
-            <p style={{ color:"#776798", fontSize:11.5, margin:"16px 0 0", textAlign:"center" }}>Dá pra trocar de linguagem depois, quando quiser — seu código antigo fica guardado no histórico.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"16px 0 0", textAlign:"center" }}>Dá pra trocar de linguagem depois, quando quiser — seu código antigo fica guardado no histórico.</p>
           </div>
         </div>
       )}
       {/* apresentação do Nyx no primeiro acesso */}
       {!showNyxPrefs && !showLangPicker && showIntro && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"26px 24px", maxWidth:440, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"26px 24px", maxWidth:440, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }}>
             <div style={{ animation:"nyx-float 3s ease-in-out .8s infinite" }}>
               <NyxRobot state="ok" size={112} showName={false} />
             </div>
-            <div style={{ fontWeight:900, fontSize:14, letterSpacing:3, color:"#c084fc", marginTop:4 }}>NYX</div>
+            <div style={{ fontWeight:900, fontSize:14, letterSpacing:3, color:"var(--roxo)", marginTop:4 }}>NYX</div>
             {/* balão de fala */}
-            <div style={{ position:"relative", background:"#171026", border:"1px solid #3e2d5e", borderRadius:16, padding:"16px 18px", marginTop:16, textAlign:"left" }}>
-              <div style={{ position:"absolute", top:-8, left:"50%", width:14, height:14, background:"#171026", borderLeft:"1px solid #3e2d5e", borderTop:"1px solid #3e2d5e", transform:"translateX(-50%) rotate(45deg)" }} />
-              <p style={{ color:"#f0e9fb", fontSize:16.5, fontWeight:800, margin:0, animation:"rise .5s ease .3s both" }}>
-                Oi, {String(studentName).split(" ")[0]}! Eu sou o <span style={{color:"#c084fc"}}>Nyx</span> 🤖
+            <div style={{ position:"relative", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:16, padding:"16px 18px", marginTop:16, textAlign:"left" }}>
+              <div style={{ position:"absolute", top:-8, left:"50%", width:14, height:14, background:"var(--superficie)", borderLeft:"1px solid var(--borda)", borderTop:"1px solid var(--borda)", transform:"translateX(-50%) rotate(45deg)" }} />
+              <p style={{ color:"var(--texto)", fontSize:16.5, fontWeight:800, margin:0, animation:"rise .5s ease .3s both" }}>
+                Oi, {String(studentName).split(" ")[0]}! Eu sou o <span style={{color:"var(--roxo)"}}>Nyx</span> 🤖
               </p>
-              <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.7, margin:"10px 0 0", animation:"rise .5s ease 1s both" }}>
+              <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.7, margin:"10px 0 0", animation:"rise .5s ease 1s both" }}>
                 {accessMode ? "Eu acompanho você enquanto monta seu programa com blocos, um passo de cada vez." : "Eu fico do lado do seu editor conferindo o código enquanto você escreve."}
               </p>
-              <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.7, margin:"10px 0 0", animation:"rise .5s ease 1.7s both" }}>
+              <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.7, margin:"10px 0 0", animation:"rise .5s ease 1.7s both" }}>
                 {accessMode ? <>Você pode ouvir explicações, aprender com exemplos de jogos e pedir <b style={{color:"#fbbf24"}}>ajuda ao professor</b> quando precisar.</> : <>Se algo estiver errado, eu mostro <b style={{color:"#fbbf24"}}>onde está</b> e <b style={{color:"#34d399"}}>como corrigir</b> — até as teclas que você precisa apertar!</>}
               </p>
             </div>
@@ -3728,7 +3728,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         </div>
       )}
       {nyxUnavailable && (
-        <div style={{ position:"fixed", top:12, left:12, zIndex:1200, background:"#231636", border:"1px solid #fbbf24", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
+        <div style={{ position:"fixed", top:12, left:12, zIndex:1200, background:"var(--superficie-3)", border:"1px solid #fbbf24", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
           <span style={{ display:"inline-block", width:9, height:9, borderRadius:"50%", background:"#fbbf24", animation:"nyx-antenna 1s ease-in-out infinite" }} />
           <span style={{ color:"#fbbf24", fontSize:12.5, fontWeight:700 }}>{connected === false ? "📡 Nyx Eclipse · sem conexão" : "🔄 Nyx Eclipse · reconectando..."}</span>
         </div>
@@ -3738,7 +3738,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <button onClick={()=>setShowAvatarEdit(true)} title="Editar meu boneco"
             style={{ background:"transparent", border:"none", padding:0, cursor:"pointer", position:"relative", lineHeight:0 }}>
             <Avatar cfg={avatar} size={34} animated={!calmMode} />
-            <span style={{ position:"absolute", right:-4, bottom:-4, background:"#c084fc", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:9, boxShadow:"0 1px 3px rgba(0,0,0,.5)" }}>✏️</span>
+            <span style={{ position:"absolute", right:-4, bottom:-4, background:"var(--roxo)", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:9, boxShadow:"0 1px 3px rgba(0,0,0,.5)" }}>✏️</span>
           </button>
           <div>
             <span className="student-command-kicker">Painel do aluno</span>
@@ -3752,7 +3752,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             <span className="student-ai-light" aria-hidden="true" />
             {aiDown ? "Nyx reconectando" : connected===false ? "IA indisponível" : connected ? "IA funcionando" : "Verificando IA"}
           </span>
-          <span style={{ background:"#171026", border:"1px solid #3b2a58", padding:"4px 10px", borderRadius:20, fontSize:12, color:"#a99ac9" }}>{shiftLabel(shift, myTurmas)}</span>
+          <span style={{ background:"var(--superficie)", border:"1px solid var(--borda)", padding:"4px 10px", borderRadius:20, fontSize:12, color:"var(--texto-3)" }}>{shiftLabel(shift, myTurmas)}</span>
           {streakCount >= 2 && <span title="Dias de aula seguidos que você participou" className="student-command-streak">🔥 {streakCount} dias</span>}
           <DashboardActionMenu label="Ajustes" icon="⚙️" ariaLabel="Abrir ajustes do painel do aluno">
             <div className="dashboard-action-menu-info" aria-label="Estado dos serviços de inteligência artificial">
@@ -3810,7 +3810,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
       {idleHint && !showNudge && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
-          <div style={{ background:"#c084fc18", border:"1px solid #c084fc", color:"#c7d2fe", borderRadius:12, padding:"10px 14px", fontSize:13, display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ background:"#c084fc18", border:"1px solid var(--roxo)", color:"#c7d2fe", borderRadius:12, padding:"10px 14px", fontSize:13, display:"flex", alignItems:"center", gap:10 }}>
             <span style={{ fontSize:18 }}>👀</span>
             <span>Bora começar? Escreva seu primeiro código no editor — o Nyx te ajuda assim que você parar de digitar.</span>
           </div>
@@ -3819,7 +3819,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
       {fsMsg && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
-          <div style={{ background:"#1e1430", border:"1px solid #fbbf24", color:"#fbbf24", borderRadius:10, padding:"8px 14px", fontSize:13 }}>⛶ {fsMsg}</div>
+          <div style={{ background:"var(--superficie-2)", border:"1px solid #fbbf24", color:"#fbbf24", borderRadius:10, padding:"8px 14px", fontSize:13 }}>⛶ {fsMsg}</div>
         </div>
       )}
 
@@ -3857,7 +3857,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {quizRoomInfo && quizRoomInfo.status !== "podium" && (!quizJoin || quizJoin.code !== quizRoomInfo.code) && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
           <button onClick={()=>{ setShowQuizJoin(true); setQuizCodeInput(""); setQuizCodeError(""); }}
-            style={{ width:"100%", background:"linear-gradient(120deg,#7c3aed,#c026d3,#7c3aed)", backgroundSize:"200% auto", border:"2px solid #c084fc", borderRadius:14, padding:"14px 18px", color:"#fff", fontWeight:900, fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:10, animation:"glow-ring 1.3s ease-in-out infinite, shine 3s linear infinite" }}>
+            style={{ width:"100%", background:"linear-gradient(120deg,#7c3aed,#c026d3,#7c3aed)", backgroundSize:"200% auto", border:"2px solid var(--roxo)", borderRadius:14, padding:"14px 18px", color:"#fff", fontWeight:900, fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:10, animation:"glow-ring 1.3s ease-in-out infinite, shine 3s linear infinite" }}>
             <span style={{ fontSize:22, animation:"pulse-dot 1.1s ease-in-out infinite" }}>🎉</span>
             Quiz valendo! Toque aqui e entre com o código
           </button>
@@ -3925,13 +3925,13 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
       {renaming != null && (
         <div style={{ position:"fixed", inset:0, background:"#000000aa", display:"flex", alignItems:"center", justifyContent:"center", zIndex:999, padding:16 }}>
-          <div style={{ background:"#1e1430", border:"2px solid #c084fc", borderRadius:16, padding:24, maxWidth:380, width:"100%" }}>
-            <h3 style={{ color:"#c084fc", margin:"0 0 4px" }}>✎ Renomear arquivo</h3>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 12px" }}>Escolha um nome para o arquivo (o "{fileExt}" é colocado sozinho).</p>
-            <div style={{ display:"flex", alignItems:"center", background:"#171026", border:"2px solid #3b2a58", borderRadius:10, padding:"0 12px" }}>
+          <div style={{ background:"var(--superficie-2)", border:"2px solid var(--roxo)", borderRadius:16, padding:24, maxWidth:380, width:"100%" }}>
+            <h3 style={{ color:"var(--roxo)", margin:"0 0 4px" }}>✎ Renomear arquivo</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>Escolha um nome para o arquivo (o "{fileExt}" é colocado sozinho).</p>
+            <div style={{ display:"flex", alignItems:"center", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, padding:"0 12px" }}>
               <input autoFocus value={renameValue} onChange={e=>setRenameValue(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") confirmRename(); if(e.key==="Escape") cancelRename(); }}
-                placeholder="ex: MeuPrograma" style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"#f0e9fb", fontSize:15, padding:"11px 0" }} />
-              <span style={{ color:"#776798", fontSize:14 }}>.cs</span>
+                placeholder="ex: MeuPrograma" style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"var(--texto)", fontSize:15, padding:"11px 0" }} />
+              <span style={{ color:"var(--texto-4)", fontSize:14 }}>.cs</span>
             </div>
             <div style={{ display:"flex", gap:10, marginTop:18 }}>
               <button onClick={cancelRename} style={{ ...styles.btnGhost, flex:1 }}>Cancelar</button>
@@ -3974,12 +3974,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           {accessMode ? (
             <div className="cardfx" style={{ ...styles.card, borderColor:"#22d3ee" }}>
               <h3 style={{ color:"#22d3ee", marginBottom:4, fontSize:scaleSize(19) }}>🧩 Modo Guiado — Monte seu programa!</h3>
-              <p style={{ color:"#a99ac9", fontSize:scaleSize(13), marginBottom:14 }}>Clique nos blocos abaixo para montar seu programa, um passo de cada vez! {ttsSupported && "O Nyx explica cada bloco em voz alta pra você."}</p>
+              <p style={{ color:"var(--texto-3)", fontSize:scaleSize(13), marginBottom:14 }}>Clique nos blocos abaixo para montar seu programa, um passo de cada vez! {ttsSupported && "O Nyx explica cada bloco em voz alta pra você."}</p>
 
               <div data-tour="guided-blocks" style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))", gap:10 }}>
                 {GUIDED_BLOCKS.map(block => (
                   <button key={block.id} onClick={()=> block.needsInput ? setPendingBlock({ block, value:"" }) : addGuidedBlock(block)}
-                    style={{ background:"#1e1430", border:"2px solid #3b2a58", borderRadius:12, padding:"14px 10px", cursor:"pointer", color:"#f0e9fb", textAlign:"center", minHeight:scalePx(92) }}>
+                    style={{ background:"var(--superficie-2)", border:"2px solid var(--borda)", borderRadius:12, padding:"14px 10px", cursor:"pointer", color:"var(--texto)", textAlign:"center", minHeight:scalePx(92) }}>
                     <div style={{ fontSize:scaleSize(30) }}>{block.emoji}</div>
                     <div style={{ fontSize:scaleSize(12.5), fontWeight:700, marginTop:6 }}>{block.label}</div>
                   </button>
@@ -3987,12 +3987,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               </div>
 
               {pendingBlock && (
-                <div style={{ marginTop:16, background:"#171026", border:"2px solid #22d3ee", borderRadius:12, padding:16 }}>
+                <div style={{ marginTop:16, background:"var(--superficie)", border:"2px solid #22d3ee", borderRadius:12, padding:16 }}>
                   <p style={{ color:"#22d3ee", fontWeight:700, marginBottom:8, fontSize:scaleSize(14) }}>{pendingBlock.block.emoji} {pendingBlock.block.inputLabel}</p>
                   <input autoFocus value={pendingBlock.value} onChange={e=>setPendingBlock({ ...pendingBlock, value:e.target.value })}
                     placeholder={pendingBlock.block.placeholder}
                     onKeyDown={e=>{ if (e.key==="Enter" && pendingBlock.value.trim()) addGuidedBlock(pendingBlock.block, pendingBlock.value); }}
-                    style={{ width:"100%", background:"#1e1430", border:"1px solid #3b2a58", borderRadius:8, padding:`${scalePx(10)}px ${scalePx(12)}px`, color:"#f0e9fb", fontSize:scaleSize(15), boxSizing:"border-box" }} />
+                    style={{ width:"100%", background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:8, padding:`${scalePx(10)}px ${scalePx(12)}px`, color:"var(--texto)", fontSize:scaleSize(15), boxSizing:"border-box" }} />
                   <div style={{ display:"flex", gap:8, marginTop:10 }}>
                     <button onClick={()=>setPendingBlock(null)} style={{ ...styles.btnGhost, flex:1 }}>Cancelar</button>
                     <button onClick={()=>addGuidedBlock(pendingBlock.block, pendingBlock.value)} disabled={!pendingBlock.value.trim()} style={{ ...styles.btn("#22d3ee"), flex:1, opacity:pendingBlock.value.trim()?1:0.5 }}>Adicionar ✅</button>
@@ -4007,8 +4007,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                   <div style={{ display:"flex", alignItems:"center", gap:10 }}>
                     <span style={{ fontSize:scaleSize(26) }}>🎮</span>
                     <div>
-                      <h4 style={{ color:"#d6c9ec", margin:0, fontSize:scaleSize(15) }}>Nyx te ensina a programar jogos!</h4>
-                      <p style={{ color:"#a99ac9", margin:"2px 0 0", fontSize:scaleSize(12) }}>Peça quantas lições quiser. Sem internet ou IA, a plataforma usa lições preparadas.</p>
+                      <h4 style={{ color:"var(--texto-2)", margin:0, fontSize:scaleSize(15) }}>Nyx te ensina a programar jogos!</h4>
+                      <p style={{ color:"var(--texto-3)", margin:"2px 0 0", fontSize:scaleSize(12) }}>Peça quantas lições quiser. Sem internet ou IA, a plataforma usa lições preparadas.</p>
                     </div>
                   </div>
                   <button onClick={generateGuidedLesson} disabled={guidedLessonLoading} style={{ ...styles.btn("#c084fc"), opacity:guidedLessonLoading?0.6:1, whiteSpace:"nowrap" }}>
@@ -4022,19 +4022,19 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                       const c = LC[i % LC.length];
                       const lessonSpeech = [l.titulo, l.codigo ? `O código é: ${codeForSpeech(l.codigo)}` : null, l.oQueFaz, l.exemploJogo].filter(Boolean).join(". ");
                       return (
-                        <div key={l.id} style={{ background:"#1e1430", borderRadius:12, padding:14, border:"1px solid #3b2a58", borderLeft:`5px solid ${c}` }}>
+                        <div key={l.id} style={{ background:"var(--superficie-2)", borderRadius:12, padding:14, border:"1px solid var(--borda)", borderLeft:`5px solid ${c}` }}>
                           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:8 }}>
                             <div style={{ display:"flex", alignItems:"center", gap:10 }}>
                               <span style={{ background:c+"22", border:`1px solid ${c}`, minWidth:34, height:34, borderRadius:9, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17 }}>{l.emoji || "🎮"}</span>
                               <div>
-                                <h5 style={{ color:"#f0e9fb", margin:0, fontSize:scaleSize(14) }}>{l.titulo}</h5>
+                                <h5 style={{ color:"var(--texto)", margin:0, fontSize:scaleSize(14) }}>{l.titulo}</h5>
                                 {l.source === "local" && <span style={{ color:"#a5f3fc", fontSize:scaleSize(10.5), fontWeight:700 }}>⚡ disponível sem IA</span>}
                               </div>
                             </div>
                             {ttsAllowed && <button onClick={() => { setCurrentSpeakingFor(`lesson-${l.id}`); speak(lessonSpeech); }} style={{ background:isSpeaking && currentSpeakingFor===`lesson-${l.id}` ? c : c+"33", border:`1px solid ${c}`, color:c, padding:"5px 10px", borderRadius:6, fontSize:11, fontWeight:700, cursor:"pointer" }}>{isSpeaking && currentSpeakingFor===`lesson-${l.id}` ? "⏸" : "🔊"}</button>}
                           </div>
                           {l.codigo && <CodeBlock code={l.codigo} />}
-                          {l.oQueFaz && <p style={{ color:"#d6c9ec", fontSize:scaleSize(13), lineHeight:1.7, margin:"6px 0 0" }}>{l.oQueFaz}</p>}
+                          {l.oQueFaz && <p style={{ color:"var(--texto-2)", fontSize:scaleSize(13), lineHeight:1.7, margin:"6px 0 0" }}>{l.oQueFaz}</p>}
                           {l.exemploJogo && <p style={{ color:"#a5b4fc", fontSize:scaleSize(12.5), lineHeight:1.7, margin:"4px 0 0", fontStyle:"italic" }}>🎮 {l.exemploJogo}</p>}
                         </div>
                       );
@@ -4044,12 +4044,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               </div>
 
               <div data-tour="guided-program" style={{ marginTop:20 }}>
-                <h4 style={{ color:"#c084fc", marginBottom:8, fontSize:scaleSize(15) }}>📜 Seu programa (nesta ordem)</h4>
+                <h4 style={{ color:"var(--roxo)", marginBottom:8, fontSize:scaleSize(15) }}>📜 Seu programa (nesta ordem)</h4>
                 {guidedBlocks.length===0 ? (
-                  <p style={{ color:"#776798", fontSize:scaleSize(13) }}>Clique num bloco acima para começar!</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:scaleSize(13) }}>Clique num bloco acima para começar!</p>
                 ) : (
                   <>
-                  {guidedBlocks.length > 1 && <p style={{ color:"#776798", fontSize:scaleSize(11.5), margin:"0 0 8px" }}>🖐️ Arraste pelo <b style={{color:"#a99ac9"}}>⠿</b> pra reordenar, ou use as setinhas.</p>}
+                  {guidedBlocks.length > 1 && <p style={{ color:"var(--texto-4)", fontSize:scaleSize(11.5), margin:"0 0 8px" }}>🖐️ Arraste pelo <b style={{color:"var(--texto-3)"}}>⠿</b> pra reordenar, ou use as setinhas.</p>}
                   <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
                     {guidedBlocks.map((b,i)=>{
                       const isDragging = guidedDragIdx === i;
@@ -4057,8 +4057,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                       return (
                       <div key={b.uid} ref={el => guidedRowRefs.current[i]=el}
                         style={{
-                          display:"flex", alignItems:"center", gap:10, background:"#1e1430",
-                          border: isOver ? "2px dashed #22d3ee" : "1px solid #3b2a58", borderRadius:8, padding:"8px 12px",
+                          display:"flex", alignItems:"center", gap:10, background:"var(--superficie-2)",
+                          border: isOver ? "2px dashed #22d3ee" : "1px solid var(--borda)", borderRadius:8, padding:"8px 12px",
                           opacity: isDragging ? 0.45 : 1,
                           transform: isDragging ? "scale(1.03)" : "scale(1)",
                           boxShadow: isDragging ? "0 8px 20px rgba(0,0,0,.35)" : "none",
@@ -4067,11 +4067,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                           touchAction: guidedDragIdx != null ? "none" : "auto",
                         }}>
                         <span onPointerDown={(e)=>{ e.preventDefault(); startGuidedDrag(i); }} onTouchStart={()=>startGuidedDrag(i)}
-                          title="Arraste pra reordenar" style={{ cursor: guidedDragIdx===i ? "grabbing" : "grab", color:"#776798", fontSize:scaleSize(18), padding:"2px 4px", userSelect:"none", touchAction:"none" }}>⠿</span>
+                          title="Arraste pra reordenar" style={{ cursor: guidedDragIdx===i ? "grabbing" : "grab", color:"var(--texto-4)", fontSize:scaleSize(18), padding:"2px 4px", userSelect:"none", touchAction:"none" }}>⠿</span>
                         <span style={{ fontSize:scaleSize(20) }}>{b.emoji}</span>
                         <span style={{ flex:1, fontSize:scaleSize(13) }}>{i+1}. {b.label}</span>
-                        <button onClick={()=>moveGuidedBlock(i,-1)} disabled={i===0} style={{ background:"transparent", border:"none", color:"#a99ac9", cursor:"pointer", opacity:i===0?0.3:1, fontSize:scaleSize(15), minWidth:scaleSize(32) }}>⬆️</button>
-                        <button onClick={()=>moveGuidedBlock(i,1)} disabled={i===guidedBlocks.length-1} style={{ background:"transparent", border:"none", color:"#a99ac9", cursor:"pointer", opacity:i===guidedBlocks.length-1?0.3:1, fontSize:scaleSize(15), minWidth:scaleSize(32) }}>⬇️</button>
+                        <button onClick={()=>moveGuidedBlock(i,-1)} disabled={i===0} style={{ background:"transparent", border:"none", color:"var(--texto-3)", cursor:"pointer", opacity:i===0?0.3:1, fontSize:scaleSize(15), minWidth:scaleSize(32) }}>⬆️</button>
+                        <button onClick={()=>moveGuidedBlock(i,1)} disabled={i===guidedBlocks.length-1} style={{ background:"transparent", border:"none", color:"var(--texto-3)", cursor:"pointer", opacity:i===guidedBlocks.length-1?0.3:1, fontSize:scaleSize(15), minWidth:scaleSize(32) }}>⬇️</button>
                         <button onClick={()=>removeGuidedBlock(b.uid)} style={{ background:"transparent", border:"none", color:"#f87171", cursor:"pointer", fontSize:scaleSize(16), minWidth:scaleSize(32) }}>✕</button>
                       </div>
                       );
@@ -4083,18 +4083,18 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
               {activeCode.trim() && (
                 <div style={{ marginTop:16 }}>
-                  <p style={{ color:"#776798", fontSize:scaleSize(12), marginBottom:2 }}>👀 Assim fica o código de verdade (o Nyx e o professor conseguem ver):</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:scaleSize(12), marginBottom:2 }}>👀 Assim fica o código de verdade (o Nyx e o professor conseguem ver):</p>
                   <CodeBlock code={activeCode} />
                 </div>
               )}
 
               <div data-tour="guided-actions" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:16, flexWrap:"wrap", gap:8 }}>
-                <span role="status" style={{ color: instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "#776798", fontSize:scaleSize(12) }}>{editorStatusText}</span>
+                <span role="status" style={{ color: instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:scaleSize(12) }}>{editorStatusText}</span>
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   {analyzeButtons}
                 </div>
               </div>
-              <p data-tour="salvar" style={{ color:"#a99ac9", fontSize:scaleSize(12), margin:"10px 0 0", lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
+              <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:scaleSize(12), margin:"10px 0 0", lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
 
               {studyLang ? <LanguageRunPanel language={studyLang} onPreview={()=>setShowPreview(true)} /> : <Terminal files={files} dataTour="terminal" />}
             </div>
@@ -4103,13 +4103,13 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               {/* abas de arquivos */}
               <div data-tour="arquivos" style={{ display:"flex", alignItems:"center", gap:6, marginBottom:8, flexWrap:"wrap" }}>
                 {files.map((f,i)=>(
-                  <div key={i} onClick={()=>setActive(i)} style={{ display:"flex", alignItems:"center", gap:6, background:i===active?"#1e1e1e":"#101425", border:`1px solid ${i===active?"#c084fc":"#3b2a58"}`, color:i===active?"#fff":"#a99ac9", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>
+                  <div key={i} onClick={()=>setActive(i)} style={{ display:"flex", alignItems:"center", gap:6, background:i===active?"#1e1e1e":"#101425", border:`1px solid ${i===active?"var(--roxo)":"var(--borda)"}`, color:i===active?"#fff":"var(--texto-3)", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>
                     <span>📄 {f.name}</span>
-                    <span onClick={(e)=>{e.stopPropagation();openRename(i);}} title="Renomear" style={{ color:"#c084fc", fontWeight:700 }}>✎</span>
+                    <span onClick={(e)=>{e.stopPropagation();openRename(i);}} title="Renomear" style={{ color:"var(--roxo)", fontWeight:700 }}>✎</span>
                     {files.length>1 && <span onClick={(e)=>{e.stopPropagation();deleteFile(i);}} title="Apagar" style={{ color:"#f87171", fontWeight:700 }}>✕</span>}
                   </div>
                 ))}
-                <button onClick={addFile} style={{ background:"#171026", border:"1px dashed #c084fc", color:"#c084fc", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>＋ Novo arquivo</button>
+                <button onClick={addFile} style={{ background:"var(--superficie)", border:"1px dashed var(--roxo)", color:"var(--roxo)", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>＋ Novo arquivo</button>
               </div>
 
               <div data-tour="editor">
@@ -4117,12 +4117,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               </div>
 
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8, flexWrap:"wrap", gap:8 }}>
-                <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "#776798", fontSize:12 }}>{editorStatusText}</span>
+                <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   {analyzeButtons}
                 </div>
               </div>
-              <p data-tour="salvar" style={{ color:"#a99ac9", fontSize:12, margin:"8px 0 0", lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
+              <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:"8px 0 0", lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
 
               {studyLang ? <LanguageRunPanel language={studyLang} onPreview={()=>setShowPreview(true)} /> : <Terminal files={files} dataTour="terminal" />}
             </>
@@ -4227,7 +4227,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               </button>
             )}
             {Object.keys(justifications||{}).length>0 && (
-              <div style={{marginTop:10,padding:"9px 10px",border:"1px solid #3b2a58",borderRadius:10,background:"#171026"}}>
+              <div style={{marginTop:10,padding:"9px 10px",border:"1px solid var(--borda)",borderRadius:10,background:"var(--superficie)"}}>
                 <strong style={{display:"block",color:"#e9d5ff",fontSize:12.5,marginBottom:6}}>📅 Minhas justificativas</strong>
                 {Object.entries(justifications).sort(([a],[b])=>b.localeCompare(a)).slice(0,5).map(([date,item])=>{
                   const status=item?.status==="approved"?"✅ Aprovada":item?.status==="rejected"?"❌ Não aprovada":"⏳ Aguardando professor";
@@ -4253,10 +4253,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               {!focusMode && <button className="btn-ghost" onClick={()=>setShowFreeBuild(true)} title="Proponha algo que você quer construir e o Nyx te ajuda a planejar como chegar lá"
                 style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🏗️ Desafio Livre da Semana{weeklyChallenge && weeklyChallenge.weekKey===weekKey() && weeklyChallenge.status==="done" ? " ✅" : ""}</button>}
             </div>
-            <div style={{ borderTop:"1px solid #3b2a58", marginTop:10, paddingTop:10 }}>
+            <div style={{ borderTop:"1px solid var(--borda)", marginTop:10, paddingTop:10 }}>
               <label style={{ display:"flex", alignItems:"center", gap:8, cursor:"pointer" }}>
-                <input type="checkbox" checked={portfolioPublic} onChange={togglePortfolioPublic} style={{ width:16, height:16, accentColor:"#c084fc", cursor:"pointer" }} />
-                <span style={{ color:"#a99ac9", fontSize:12 }}>🌟 Criar link público do meu progresso (pra mandar pra família)</span>
+                <input type="checkbox" checked={portfolioPublic} onChange={togglePortfolioPublic} style={{ width:16, height:16, accentColor:"var(--roxo)", cursor:"pointer" }} />
+                <span style={{ color:"var(--texto-3)", fontSize:12 }}>🌟 Criar link público do meu progresso (pra mandar pra família)</span>
               </label>
               {portfolioPublic && (
                 <div style={{ marginTop:8 }}>
@@ -4264,12 +4264,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                     <button onClick={copyPortfolioLink} style={{ ...styles.btn("#c084fc"), fontSize:11.5, padding:"6px 12px", width:"auto" }}>📋 Copiar link</button>
                     {portfolioCopyMsg && <span style={{ color:"#34d399", fontSize:11.5 }}>{portfolioCopyMsg}</span>}
                   </div>
-                  <p style={{ color:"#776798", fontSize:10.5, margin:"6px 0 0", lineHeight:1.5 }}>Só mostra seu primeiro nome, apelido, conquistas e progresso — nada de sobrenome, turma ou nota comparada. Expira sozinho em 60 dias{portfolioActivatedAt ? ` (${new Date(portfolioActivatedAt + 60*24*3600*1000).toLocaleDateString("pt-BR")})` : ""} — é só ligar de novo se quiser renovar.</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:10.5, margin:"6px 0 0", lineHeight:1.5 }}>Só mostra seu primeiro nome, apelido, conquistas e progresso — nada de sobrenome, turma ou nota comparada. Expira sozinho em 60 dias{portfolioActivatedAt ? ` (${new Date(portfolioActivatedAt + 60*24*3600*1000).toLocaleDateString("pt-BR")})` : ""} — é só ligar de novo se quiser renovar.</p>
                 </div>
               )}
             </div>
-            <div style={{ borderTop:"1px solid #3b2a58", marginTop:10, paddingTop:10 }}>
-              <button onClick={()=>setShowSelfSupport(v=>!v)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:12, cursor:"pointer", padding:0, textAlign:"left" }}>
+            <div style={{ borderTop:"1px solid var(--borda)", marginTop:10, paddingTop:10 }}>
+              <button onClick={()=>setShowSelfSupport(v=>!v)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:12, cursor:"pointer", padding:0, textAlign:"left" }}>
                 🧩 Preciso de um ajuste hoje? {showSelfSupport ? "▴" : "▾"}
               </button>
               {showSelfSupport && (
@@ -4285,19 +4285,19 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                       ["estudo", "📚 Modo estudo", "Mantém as ferramentas de aprendizagem e reduz jogos, loja, ranking e outras distrações."],
                     ].map(([flag, label, hint]) => (
                       <button key={flag} onClick={()=>toggleSelfSupport(flag)} title={hint}
-                        style={{ background: selfSupport[flag] ? "#3b82f6" : "#171026", color: selfSupport[flag] ? "#fff" : "#a99ac9", border:`1px solid ${selfSupport[flag] ? "#3b82f6" : "#3b2a58"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>
+                        style={{ background: selfSupport[flag] ? "#3b82f6" : "var(--superficie)", color: selfSupport[flag] ? "#fff" : "var(--texto-3)", border:`1px solid ${selfSupport[flag] ? "#3b82f6" : "var(--borda)"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>
                         {selfSupport[flag] ? "✓ " : ""}{label}
                       </button>
                     ))}
                   </div>
-                  <p style={{ color:"#776798", fontSize:11, margin:"6px 0 0" }}>Só você decide — liga e desliga quando quiser, sem precisar pedir pro professor.</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:11, margin:"6px 0 0" }}>Só você decide — liga e desliga quando quiser, sem precisar pedir pro professor.</p>
                 </div>
               )}
             </div>
             {!focusMode && !studyMode && <ClassGoalBar sum={classPointsSum} />}
           </div>
-          <div className="cardfx" style={{ ...styles.card, fontSize:12, color:"#776798", lineHeight:1.8 }}>
-            <p style={{ color:"#c084fc", fontWeight:600, marginBottom:6 }}>⌨️ Atalhos do editor</p>
+          <div className="cardfx" style={{ ...styles.card, fontSize:12, color:"var(--texto-4)", lineHeight:1.8 }}>
+            <p style={{ color:"var(--roxo)", fontWeight:600, marginBottom:6 }}>⌨️ Atalhos do editor</p>
             <div><code style={{color:"#FFD700"}}>{"{"}</code> → abre e fecha sozinho</div>
             <div><code style={{color:"#DA70D6"}}>(</code> → abre e fecha sozinho</div>
             <div><code style={{color:"#ce9178"}}>"</code> → abre e fecha sozinho</div>
@@ -4323,17 +4323,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         const q = tourneyQuiz.questions[tourneyStep];
         return (
           <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.88)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1060, padding:16 }}>
-            <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #22d3ee66", borderRadius:22, padding:"24px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 50px #22d3ee22" }}>
+            <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #22d3ee66", borderRadius:22, padding:"24px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 50px #22d3ee22" }}>
               <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10 }}>
                 <span style={{ fontSize:30 }}>🏟️</span>
                 <div style={{ flex:1 }}>
-                  <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,#c084fc)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Torneio da Turma — Rodada {tourneyQuiz.round}</h2>
-                  <div style={{ color:"#a99ac9", fontSize:12 }}>{finished ? "quiz concluído!" : `você × ${tourneyQuiz.opponent} · pergunta ${tourneyStep+1} de ${tourneyQuiz.questions.length}`}</div>
+                  <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Torneio da Turma — Rodada {tourneyQuiz.round}</h2>
+                  <div style={{ color:"var(--texto-3)", fontSize:12 }}>{finished ? "quiz concluído!" : `você × ${tourneyQuiz.opponent} · pergunta ${tourneyStep+1} de ${tourneyQuiz.questions.length}`}</div>
                 </div>
               </div>
               {!finished && (
                 <>
-                  <p style={{ color:"#f0e9fb", fontSize:15, fontWeight:700, lineHeight:1.6, margin:"6px 0 12px" }}>{q.pergunta}</p>
+                  <p style={{ color:"var(--texto)", fontSize:15, fontWeight:700, lineHeight:1.6, margin:"6px 0 12px" }}>{q.pergunta}</p>
                   {/* sem feedback de certo/errado aqui — a correção só acontece no servidor, depois
                       de enviadas as 5 respostas (ver grade_tourney_round); só marca o que foi escolhido */}
                   <div style={{ display:"grid", gap:8 }}>
@@ -4342,9 +4342,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                       const isMine = tourneyPicked === i;
                       return (
                         <button key={i} disabled={picked} onClick={() => setTourneyPicked(i)}
-                          style={{ textAlign:"left", background: isMine ? "#22d3ee22" : "#171026",
-                            border: `2px solid ${isMine ? "#22d3ee" : "#3b2a58"}`,
-                            borderRadius:12, padding:"11px 14px", color:"#f0e9fb", fontSize:13.5, cursor: picked ? "default" : "pointer" }}>
+                          style={{ textAlign:"left", background: isMine ? "#22d3ee22" : "var(--superficie)",
+                            border: `2px solid ${isMine ? "#22d3ee" : "var(--borda)"}`,
+                            borderRadius:12, padding:"11px 14px", color:"var(--texto)", fontSize:13.5, cursor: picked ? "default" : "pointer" }}>
                           {isMine ? "👆 " : ""}{alt}
                         </button>
                       );
@@ -4365,8 +4365,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                   <div style={{ fontSize:46, lineHeight:1 }}>🏁</div>
                   {/* a nota só sai depois de enviar (a correção é sempre no servidor — ninguém, nem
                       este componente, sabe o resultado antes disso) */}
-                  <p style={{ color:"#f0e9fb", fontSize:16, fontWeight:800, margin:"10px 0 4px" }}>Você respondeu as {tourneyQuiz.questions.length} perguntas!</p>
-                  <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"0 0 12px" }}>Envie pra ver sua pontuação — o placar da sua partida aparece no telão. Boa sorte! 🤞</p>
+                  <p style={{ color:"var(--texto)", fontSize:16, fontWeight:800, margin:"10px 0 4px" }}>Você respondeu as {tourneyQuiz.questions.length} perguntas!</p>
+                  <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"0 0 12px" }}>Envie pra ver sua pontuação — o placar da sua partida aparece no telão. Boa sorte! 🤞</p>
                   <button onClick={submitTourneyQuiz} disabled={tourneySubmitting} style={{ ...styles.btn("#22d3ee"), width:"100%", padding:"12px 0", fontSize:14.5, opacity:tourneySubmitting?0.6:1, cursor:tourneySubmitting?"default":"pointer" }}>{tourneySubmitting ? "Enviando..." : "Enviar respostas 🏟️"}</button>
                 </div>
               )}
@@ -4381,18 +4381,18 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         const q = warmup.questions[warmupStep];
         return (
           <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1050, padding:16 }}>
-            <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #fb923c66", borderRadius:22, padding:"24px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 50px #fb923c22" }}>
+            <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #fb923c66", borderRadius:22, padding:"24px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 50px #fb923c22" }}>
               <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10 }}>
                 <span style={{ fontSize:30, animation:"nyx-float 3s ease-in-out infinite" }}>🔥</span>
                 <div style={{ flex:1 }}>
                   <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Aquecimento do dia</h2>
-                  <div style={{ color:"#a99ac9", fontSize:12 }}>{finished ? "revisão concluída!" : `relembrando a última aula · ${warmupStep+1} de ${warmup.questions.length}`}</div>
+                  <div style={{ color:"var(--texto-3)", fontSize:12 }}>{finished ? "revisão concluída!" : `relembrando a última aula · ${warmupStep+1} de ${warmup.questions.length}`}</div>
                 </div>
-                {!finished && <button onClick={skipWarmup} title="Pular o aquecimento de hoje" style={{ background:"transparent", border:"1px solid #56407e", borderRadius:8, color:"#a99ac9", fontSize:12, padding:"4px 10px", cursor:"pointer", flexShrink:0 }}>Agora não</button>}
+                {!finished && <button onClick={skipWarmup} title="Pular o aquecimento de hoje" style={{ background:"transparent", border:"1px solid #56407e", borderRadius:8, color:"var(--texto-3)", fontSize:12, padding:"4px 10px", cursor:"pointer", flexShrink:0 }}>Agora não</button>}
               </div>
               {!finished && (
                 <>
-                  <p style={{ color:"#f0e9fb", fontSize:15, fontWeight:700, lineHeight:1.6, margin:"6px 0 12px" }}>{q.pergunta}</p>
+                  <p style={{ color:"var(--texto)", fontSize:15, fontWeight:700, lineHeight:1.6, margin:"6px 0 12px" }}>{q.pergunta}</p>
                   <div style={{ display:"grid", gap:8 }}>
                     {q.alternativas.map((alt, i) => {
                       const picked = warmupPicked != null;
@@ -4400,9 +4400,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                       const isMine = warmupPicked === i;
                       return (
                         <button key={i} disabled={picked} onClick={() => { setWarmupPicked(i); if (i === q.correta) setWarmupCorrect(c => c + 1); }}
-                          style={{ textAlign:"left", background: picked ? (isRight ? "#34d39922" : isMine ? "#f8717122" : "#171026") : "#171026",
-                            border: `2px solid ${picked ? (isRight ? "#34d399" : isMine ? "#f87171" : "#241f38") : "#3b2a58"}`,
-                            borderRadius:12, padding:"11px 14px", color:"#f0e9fb", fontSize:13.5, cursor: picked ? "default" : "pointer" }}>
+                          style={{ textAlign:"left", background: picked ? (isRight ? "#34d39922" : isMine ? "#f8717122" : "var(--superficie)") : "var(--superficie)",
+                            border: `2px solid ${picked ? (isRight ? "#34d399" : isMine ? "#f87171" : "#241f38") : "var(--borda)"}`,
+                            borderRadius:12, padding:"11px 14px", color:"var(--texto)", fontSize:13.5, cursor: picked ? "default" : "pointer" }}>
                           {picked && isRight ? "✅ " : picked && isMine ? "❌ " : ""}{alt}
                         </button>
                       );
@@ -4410,7 +4410,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                   </div>
                   {warmupPicked != null && (
                     <div className="pop" style={{ marginTop:12 }}>
-                      {q.explicacao && <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"0 0 10px" }}>💡 {q.explicacao}</p>}
+                      {q.explicacao && <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"0 0 10px" }}>💡 {q.explicacao}</p>}
                       <button onClick={() => { setWarmupStep(s => s + 1); setWarmupPicked(null); }} style={{ ...styles.btn("#fb923c"), width:"100%", padding:"11px 0", fontSize:14 }}>
                         {warmupStep + 1 >= warmup.questions.length ? "Ver resultado →" : "Próxima →"}
                       </button>
@@ -4421,10 +4421,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               {finished && (
                 <div style={{ textAlign:"center" }}>
                   <div style={{ fontSize:46, lineHeight:1 }}>{warmupCorrect === warmup.questions.length ? "🏆" : warmupCorrect > 0 ? "💪" : "🌱"}</div>
-                  <p style={{ color:"#f0e9fb", fontSize:16, fontWeight:800, margin:"10px 0 4px" }}>
+                  <p style={{ color:"var(--texto)", fontSize:16, fontWeight:800, margin:"10px 0 4px" }}>
                     {warmupCorrect} de {warmup.questions.length} na revisão!
                   </p>
-                  <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"0 0 6px" }}>
+                  <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"0 0 6px" }}>
                     {warmupCorrect === warmup.questions.length ? "Memória de elefante! O conteúdo de ontem está fresquinho." : warmupCorrect > 0 ? "Boa! Revisar assim é o que faz o conteúdo ficar de vez na cabeça." : "Tudo bem! Relembrar é exatamente pra isso — agora ficou mais fresco."}
                   </p>
                   {warmupCorrect > 0 && <p style={{ color:"#fbbf24", fontSize:14, fontWeight:900, margin:"0 0 12px" }}>+{warmupCorrect} ponto{warmupCorrect>1?"s":""} do Nyx! 💰</p>}
@@ -4484,10 +4484,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
       {showAvatarEdit && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#161027,#0c0818)", border:"1px solid #3e2d5e", borderRadius:22, padding:"18px 20px", maxWidth:1180, width:"100%", maxHeight:"92vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,#161027,#0c0818)", border:"1px solid var(--borda)", borderRadius:22, padding:"18px 20px", maxWidth:1180, width:"100%", maxHeight:"92vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-              <span style={{ color:"#a99ac9", fontSize:12, fontWeight:800 }}>CENTRAL DO PERFIL 3D</span>
-              <button disabled={avatarSaving} onClick={()=>{ setAvatarSaveError(""); setAvatarDraft(null); setShowAvatarEdit(false); }} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:avatarSaving?"wait":"pointer", lineHeight:1, opacity:avatarSaving?.55:1 }} aria-label="Fechar sem salvar">✕</button>
+              <span style={{ color:"var(--texto-3)", fontSize:12, fontWeight:800 }}>CENTRAL DO PERFIL 3D</span>
+              <button disabled={avatarSaving} onClick={()=>{ setAvatarSaveError(""); setAvatarDraft(null); setShowAvatarEdit(false); }} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:avatarSaving?"wait":"pointer", lineHeight:1, opacity:avatarSaving?.55:1 }} aria-label="Fechar sem salvar">✕</button>
             </div>
             <AvatarStudio3D value={avatarDraft || avatar} onChange={setAvatarDraft} onDone={saveAvatarProfile} saving={avatarSaving} saveError={avatarSaveError} />
           </div>
@@ -4499,14 +4499,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {/* 🎉 quiz: modal de entrar com o código */}
       {showQuizJoin && quizRoomInfo && (!quizJoin || quizJoin.code !== quizRoomInfo.code) && (
         <div style={{ position:"fixed", inset:0, background:"#000000bb", zIndex:1200, display:"flex", alignItems:"center", justifyContent:"center", padding:14 }} onClick={()=>setShowQuizJoin(false)}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"2px solid #c084fc", borderRadius:20, padding:"24px 22px", maxWidth:380, width:"100%", textAlign:"center" }} onClick={e=>e.stopPropagation()}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"2px solid var(--roxo)", borderRadius:20, padding:"24px 22px", maxWidth:380, width:"100%", textAlign:"center" }} onClick={e=>e.stopPropagation()}>
             <div style={{ fontSize:40 }}>🎉</div>
-            <h3 style={{ color:"#c084fc", margin:"6px 0 4px" }}>Entrar no Quiz</h3>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Digite o código que está na tela do professor:</p>
+            <h3 style={{ color:"var(--roxo)", margin:"6px 0 4px" }}>Entrar no Quiz</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Digite o código que está na tela do professor:</p>
             <input autoFocus value={quizCodeInput} inputMode="numeric" maxLength={6}
               onChange={e=>{ setQuizCodeInput(e.target.value.replace(/\D/g,"")); setQuizCodeError(""); }}
               onKeyDown={e=>e.key==="Enter"&&joinQuiz()} placeholder="000000"
-              style={{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"12px 14px", color:"#f0e9fb", fontSize:26, fontWeight:900, letterSpacing:8, textAlign:"center", outline:"none", boxSizing:"border-box" }} />
+              style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"12px 14px", color:"var(--texto)", fontSize:26, fontWeight:900, letterSpacing:8, textAlign:"center", outline:"none", boxSizing:"border-box" }} />
             {quizCodeError && <p style={{ color:"#f87171", fontSize:12.5, margin:"8px 0 0" }}>{quizCodeError}</p>}
             <div style={{ display:"flex", gap:8, marginTop:14 }}>
               <button onClick={()=>setShowQuizJoin(false)} style={{ ...styles.btnGhost, flex:1, padding:"11px 0", fontSize:13.5 }}>Cancelar</button>
@@ -4532,8 +4532,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             <div style={{ textAlign:"center" }}>
               <div style={{ animation:"nyx-float 2.5s ease-in-out infinite" }}><NyxRobot state="ok" size={90} showName={false} /></div>
               <h3 style={{ color:"#34d399", fontSize:22, margin:"10px 0 4px" }}>Você tá dentro! 🎉</h3>
-              <p style={{ color:"#a99ac9", fontSize:14 }}>Sala <b style={{ color:"#c084fc", letterSpacing:3 }}>{room.code}</b> · {room.themeTitle}</p>
-              <p style={{ color:"#776798", fontSize:13, marginTop:14 }}>Esperando o professor começar<span className="shine">...</span></p>
+              <p style={{ color:"var(--texto-3)", fontSize:14 }}>Sala <b style={{ color:"var(--roxo)", letterSpacing:3 }}>{room.code}</b> · {room.themeTitle}</p>
+              <p style={{ color:"var(--texto-4)", fontSize:13, marginTop:14 }}>Esperando o professor começar<span className="shine">...</span></p>
             </div>
           );
         } else if (room.status === "question" || room.status === "reveal") {
@@ -4551,11 +4551,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 {room.status==="question" && <span style={{ fontSize:22, fontWeight:900, color: remaining<=5?"#f87171":"#34d399", fontVariantNumeric:"tabular-nums" }}>⏱ {remaining}s</span>}
               </div>
               {room.status==="question" && (
-                <div className="bar-glow" style={{ height:10, background:"#171026", border:"1px solid #3b2a58", borderRadius:20, overflow:"hidden", marginBottom:12 }}>
+                <div className="bar-glow" style={{ height:10, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:20, overflow:"hidden", marginBottom:12 }}>
                   <div style={{ height:"100%", width:`${Math.max(0, Math.min(100, (remaining/quizSecsOf(room))*100))}%`, background: remaining<=5?"#f87171":"#34d399", transition:"width 1s linear" }} />
                 </div>
               )}
-              <h3 style={{ color:"#f0e9fb", fontSize:"clamp(16px, 4vw, 21px)", lineHeight:1.45, margin:"0 0 14px" }}>{q.q}</h3>
+              <h3 style={{ color:"var(--texto)", fontSize:"clamp(16px, 4vw, 21px)", lineHeight:1.45, margin:"0 0 14px" }}>{q.q}</h3>
               <div className="mobile-grid-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                 {q.opts.map((opt,i) => {
                   const picked = myAns && myAns.opt === i;
@@ -4583,24 +4583,24 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                   ? <p style={{ color:"#34d399", fontWeight:900, fontSize:18, textAlign:"center", marginTop:14 }} className="pop">✅ Acertou! +{pts} pontos</p>
                   : <p style={{ color:"#f87171", fontWeight:800, textAlign:"center", marginTop:14 }}>❌ Não foi dessa vez — a certa era "{q.opts[q.correct]}"</p>;
               })()}
-              <p style={{ color:"#a99ac9", fontSize:13, textAlign:"center", marginTop:10 }}>Seus pontos: <b style={{ color:"#fbbf24" }}>{myTotal}</b></p>
+              <p style={{ color:"var(--texto-3)", fontSize:13, textAlign:"center", marginTop:10 }}>Seus pontos: <b style={{ color:"#fbbf24" }}>{myTotal}</b></p>
             </div>
           );
         } else {
           body = (
             <div style={{ textAlign:"center" }}>
               <div style={{ fontSize:52 }}>🏁</div>
-              <h3 style={{ color:"#fbbf24", fontSize:22, margin:"8px 0 4px" }}>Quiz encerrado!</h3>
-              <p style={{ color:"#f0e9fb", fontSize:16 }}>Você fez <b style={{ color:"#fbbf24" }}>{myTotal} pontos</b></p>
-              <p style={{ color:"#a99ac9", fontSize:13, marginTop:8 }}>Olha no telão do professor pra ver o pódio! 🏆</p>
+              <h3 style={{ color:"var(--ouro-claro)", fontSize:22, margin:"8px 0 4px" }}>Quiz encerrado!</h3>
+              <p style={{ color:"var(--texto)", fontSize:16 }}>Você fez <b style={{ color:"#fbbf24" }}>{myTotal} pontos</b></p>
+              <p style={{ color:"var(--texto-3)", fontSize:13, marginTop:8 }}>Olha no telão do professor pra ver o pódio! 🏆</p>
               <button onClick={leaveQuiz} style={{ ...styles.btn("#c084fc"), marginTop:16, padding:"11px 28px", fontSize:14 }}>Sair do quiz</button>
             </div>
           );
         }
         return (
           <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.94)", zIndex:1150, display:"flex", alignItems:"center", justifyContent:"center", padding:14, overflowY:"auto" }}>
-            <div style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:20, padding:"22px 20px", maxWidth:560, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.6)", position:"relative" }}>
-              <button onClick={leaveQuiz} title="Sair do quiz" style={{ position:"absolute", top:10, right:12, background:"transparent", border:"none", color:"#776798", fontSize:18, cursor:"pointer" }}>✕</button>
+            <div style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:20, padding:"22px 20px", maxWidth:560, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.6)", position:"relative" }}>
+              <button onClick={leaveQuiz} title="Sair do quiz" style={{ position:"absolute", top:10, right:12, background:"transparent", border:"none", color:"var(--texto-4)", fontSize:18, cursor:"pointer" }}>✕</button>
               {body}
             </div>
           </div>
@@ -4611,18 +4611,18 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div className="cardfx" style={{ ...styles.card, width:"min(900px, 96vw)", maxHeight:"92vh", display:"flex", flexDirection:"column" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
               <h3 style={{ color:"#34d399", margin:0 }}>👁️ Prévia ao vivo</h3>
-              <button onClick={()=>setShowPreview(false)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:20, cursor:"pointer" }}>✕</button>
+              <button onClick={()=>setShowPreview(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer" }}>✕</button>
             </div>
-            <p style={{ color:"#776798", fontSize:12, marginBottom:8 }}>Atualiza sozinha alguns instantes depois de você parar de digitar.</p>
-            <iframe title="Prévia ao vivo" srcDoc={previewDoc} sandbox="allow-scripts" style={{ width:"100%", height:"65vh", border:"1px solid #3b2a58", borderRadius:10, background:"#fff" }} />
+            <p style={{ color:"var(--texto-4)", fontSize:12, marginBottom:8 }}>Atualiza sozinha alguns instantes depois de você parar de digitar.</p>
+            <iframe title="Prévia ao vivo" srcDoc={previewDoc} sandbox="allow-scripts" style={{ width:"100%", height:"65vh", border:"1px solid var(--borda)", borderRadius:10, background:"#fff" }} />
           </div>
         </div>
       )}
       {showSwitchConfirm && (
         <div style={{ position:"fixed", inset:0, background:"#000000aa", zIndex:200, display:"flex", alignItems:"center", justifyContent:"center", padding:14 }} onClick={()=>setShowSwitchConfirm(false)}>
           <div className="cardfx" style={{ ...styles.card, width:"min(420px, 96vw)" }} onClick={e=>e.stopPropagation()}>
-            <h3 style={{ color:"#fbbf24", marginBottom:10 }}>🔁 Trocar de linguagem?</h3>
-            <p style={{ color:"#d6c9ec", fontSize:13.5, lineHeight:1.6, marginBottom:16 }}>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:10 }}>🔁 Trocar de linguagem?</h3>
+            <p style={{ color:"var(--texto-2)", fontSize:13.5, lineHeight:1.6, marginBottom:16 }}>
               Seu código e resumos de <b>{studyLang?.label}</b> vão pro histórico, guardados — você não perde nada.
               Depois você escolhe outra linguagem e começa do zero nela.
             </p>
@@ -4638,11 +4638,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div className="cardfx" style={{ ...styles.card, width:"min(720px, 96vw)", maxHeight:"90vh", overflowY:"auto" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
               <h3 style={{ color:"#22d3ee", margin:0 }}>🤝 Ajudando {partnerHelping.helped}</h3>
-              <button onClick={()=>setShowPartnerHelp(false)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:20, cursor:"pointer" }}>✕</button>
+              <button onClick={()=>setShowPartnerHelp(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer" }}>✕</button>
             </div>
-            <p style={{ color:"#776798", fontSize:12.5, marginBottom:10 }}>Só leitura — você não pode editar o código dele(a), só ver e ajudar por perto. Quando o problema estiver resolvido, marque abaixo: você ganha +{PARTNER_REWARD_HELPER} pontos e {partnerHelping.helped} ganha +{PARTNER_REWARD_HELPED}.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:12.5, marginBottom:10 }}>Só leitura — você não pode editar o código dele(a), só ver e ajudar por perto. Quando o problema estiver resolvido, marque abaixo: você ganha +{PARTNER_REWARD_HELPER} pontos e {partnerHelping.helped} ganha +{PARTNER_REWARD_HELPED}.</p>
             {!partnerPeerCode ? (
-              <p style={{ color:"#776798", fontSize:13 }}>Carregando código...</p>
+              <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando código...</p>
             ) : (
               <>
                 {partnerPeerCode.files.length > 1 && (
@@ -4662,7 +4662,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               </>
             )}
             <input value={partnerNote} onChange={e=>setPartnerNote(e.target.value)} maxLength={140} placeholder="O que você ajudou? (opcional, ex: 'faltava um ; na linha 5')"
-              style={{ width:"100%", marginTop:12, background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"9px 12px", color:"#f0e9fb", fontSize:12.5, outline:"none" }} />
+              style={{ width:"100%", marginTop:12, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"9px 12px", color:"var(--texto)", fontSize:12.5, outline:"none" }} />
             <button onClick={resolvePartner} style={{ ...styles.btn("#34d399"), width:"100%", marginTop:10, padding:"9px 0", fontSize:13.5, fontWeight:800 }}>✅ Marcar como resolvido (+{PARTNER_REWARD_HELPER} pra você, +{PARTNER_REWARD_HELPED} pra ele(a))</button>
           </div>
         </div>
@@ -4684,12 +4684,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           contra colegas): Duelo, Duelo em Dupla, Corrida de digitação. */}
       {showGamesMenu && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }} onClick={()=>setShowGamesMenu(false)}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 20px", maxWidth:680, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }} onClick={e=>e.stopPropagation()}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 20px", maxWidth:680, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
-              <h3 style={{ color:"#f0e9fb", margin:0, fontSize:19 }}>🎮 Games</h3>
+              <h3 style={{ color:"var(--texto)", margin:0, fontSize:19 }}>🎮 Games</h3>
               <button onClick={()=>setShowGamesMenu(false)} style={{ ...styles.btnGhost, padding:"4px 10px" }}>✕</button>
             </div>
-            <p style={{color:"#a99ac9",fontSize:12.5,margin:"-6px 0 14px"}}>Escolha uma experiência. Cada cartão explica o que acontece antes de você abrir.</p>
+            <p style={{color:"var(--texto-3)",fontSize:12.5,margin:"-6px 0 14px"}}>Escolha uma experiência. Cada cartão explica o que acontece antes de você abrir.</p>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:9 }}>
               {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowDuel(true); }} title="Desafie 1 colega em uma disputa individual de perguntas de C#" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}>⚔️ Duelo</button>}
               {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowTeamDuel(true); }} title="Chame 1 parceiro pra jogar em dupla contra outros 2 colegas" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}>🤝⚔️ Duelo em Dupla</button>}
@@ -4735,7 +4735,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {showKeyboard && (
         <Suspense fallback={
           <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.88)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1200 }}>
-            <span style={{ color:"#a99ac9", fontSize:14 }}>🤔 Carregando o tutorial de teclado...</span>
+            <span style={{ color:"var(--texto-3)", fontSize:14 }}>🤔 Carregando o tutorial de teclado...</span>
           </div>
         }>
           <KeyboardTutorialModal onClose={()=>setShowKeyboard(false)} onFinish={finishKeyboardTutorial} speak={speak} stopSpeech={stopSpeech} accessMode={accessMode} onEggFound={triggerEgg} playSound={playSound} codeContext={activeCode} studyLang={studyLang} easyReview={kbReviewEasy} />
@@ -5981,7 +5981,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     xlsRows.push({ cells: [] });
 
     groups.forEach(g => {
-      const bandSt = { b:1, sz:12, color: shadeHex(g.color || "#c084fc", -0.55), fill: shadeHex(g.color || "#c084fc", 0.75), border:1 };
+      const bandSt = { b:1, sz:12, color: shadeHex(g.color || "var(--roxo)", -0.55), fill: shadeHex(g.color || "#c084fc", 0.75), border:1 };
       cells = wide(bandSt);
       cells[0].v = `${g.emoji} TURMA ${g.label.toUpperCase()} — ${g.list.length} aluno${g.list.length!==1?"s":""}`;
       xlsRows.push({ cells, ht: 22 }); mergeRow();
@@ -7209,15 +7209,15 @@ function TeacherView({ onLogout, teacherAuth }) {
     });
 
   const styles = {
-    container:{ minHeight:"100vh", background:PAGE_BG, color:"#f0e9fb", fontFamily:FONT, paddingLeft: isMobileScreen ? 0 : 190 },
-    header:{ background:"rgba(17,21,42,.85)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)", padding:"10px 18px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid #3b2a58", boxShadow:"0 1px 0 #fbbf2433, 0 8px 24px rgba(3,5,16,.35)", position:"sticky", top:0, zIndex:40, flexWrap:"wrap", gap:8 },
-    card:{ background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:16, padding:16, margin:"10px 0", border:"1px solid #3a2a55", boxShadow:"0 8px 24px rgba(3,5,16,.35)", animation:"rise .35s ease both" },
+    container:{ minHeight:"100vh", background:PAGE_BG, color:"var(--texto)", fontFamily:FONT, paddingLeft: isMobileScreen ? 0 : 190 },
+    header:{ background:"oklch(.13 calc(.03 * var(--sat)) calc(288 + var(--giro)) / .8)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)", padding:"10px 18px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid var(--borda)", boxShadow:"0 1px 0 #fbbf2433, 0 8px 24px rgba(3,5,16,.35)", position:"sticky", top:0, zIndex:40, flexWrap:"wrap", gap:8 },
+    card:{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:16, padding:16, margin:"10px 0", border:"1px solid var(--borda)", boxShadow:"0 8px 24px rgba(3,5,16,.35)", animation:"rise .35s ease both" },
     btn:(c)=>({ background:`linear-gradient(135deg, ${c}, ${shade(c,-0.18)})`, color:"#fff", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:800, boxShadow:`0 4px 14px ${c}44` }),
-    btnGhost:{ background:"#1c1330", color:"#d6c9ec", border:"1px solid #3b2a58", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700 },
+    btnGhost:{ background:"var(--superficie-2)", color:"var(--texto-2)", border:"1px solid var(--borda)", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:700 },
     badge:(c)=>({ background:c+"22", color:c, padding:"2px 10px", borderRadius:12, fontSize:12, fontWeight:700 }),
-    tab:(on)=>({ background:on?"linear-gradient(135deg,#fbbf24,#f59310)":"transparent", color:on?"#1c1400":"#a99ac9", border:`1px solid ${on?"#fbbf24":"#3b2a58"}`, borderRadius:10, padding:"6px 14px", cursor:"pointer", fontWeight:800, fontSize:13, boxShadow:on?"0 4px 12px #fbbf2433":"none" }),
+    tab:(on)=>({ background:on?"linear-gradient(135deg,#fbbf24,#f59310)":"transparent", color:on?"#1c1400":"var(--texto-3)", border:`1px solid ${on?"#fbbf24":"var(--borda)"}`, borderRadius:10, padding:"6px 14px", cursor:"pointer", fontWeight:800, fontSize:13, boxShadow:on?"0 4px 12px #fbbf2433":"none" }),
   };
-  const dot = (on) => (<span style={{ width:9, height:9, borderRadius:"50%", background:on?"#34d399":"#776798", display:"inline-block", marginRight:6, boxShadow:on?"0 0 6px #34d399":"none", ...(on?{animation:"live-dot 2s ease-in-out infinite"}:{}) }}/>);
+  const dot = (on) => (<span style={{ width:9, height:9, borderRadius:"50%", background:on?"#34d399":"var(--texto-4)", display:"inline-block", marginRight:6, boxShadow:on?"0 0 6px #34d399":"none", ...(on?{animation:"live-dot 2s ease-in-out infinite"}:{}) }}/>);
 
   const teacherSidebarGroups = [
     { id:"overview", label:"Visão geral", items:[
@@ -7275,7 +7275,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         </div>
       )}
       {aiDown && (
-        <div style={{ position:"fixed", top:12, left:12, zIndex:1200, background:"#231636", border:"1px solid #fbbf24", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
+        <div style={{ position:"fixed", top:12, left:12, zIndex:1200, background:"var(--superficie-3)", border:"1px solid #fbbf24", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
           <span style={{ display:"inline-block", width:9, height:9, borderRadius:"50%", background:"#fbbf24", animation:"nyx-antenna 1s ease-in-out infinite" }} />
           <span style={{ color:"#fbbf24", fontSize:12.5, fontWeight:700 }}>🔄 Reconectando Nyx...</span>
         </div>
@@ -7308,7 +7308,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       <div className="mobile-app-header" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
         <div>
           <span className="shine" style={{ fontWeight:900, fontSize: tab==="code" ? 14 : 18, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>👨‍🏫 Painel do Professor</span>
-          <span style={{ color:"#a99ac9", marginLeft:12, fontSize:12 }}>
+          <span style={{ color:"var(--texto-3)", marginLeft:12, fontSize:12 }}>
             ● ao vivo{turmaCalendar(meta, codeShift).city?` · 📍 ${turmaCalendar(meta, codeShift).city}`:""}
             {todayContentByTurma.length ? ` · 📖 ${todayContentByTurma.map(x=>`${x.turma.emoji} ${x.content}`).join(" · ")}` : ""}
           </span>
@@ -7320,7 +7320,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                 const color = !recent ? "#5d679c" : h.ok ? "#34d399" : "#f87171";
                 const title = !recent ? `${label}: sem dados recentes` : h.ok ? `${label}: respondendo normalmente` : `${label}: não respondeu na última tentativa`;
                 return (
-                  <span key={key} title={title} style={{ display:"inline-flex", alignItems:"center", gap:4, color:"#a99ac9" }}>
+                  <span key={key} title={title} style={{ display:"inline-flex", alignItems:"center", gap:4, color:"var(--texto-3)" }}>
                     <span style={{ width:8, height:8, borderRadius:"50%", background:color, display:"inline-block", boxShadow: recent && h.ok ? `0 0 6px ${color}` : "none" }} />
                     {label}
                   </span>
@@ -7348,14 +7348,14 @@ function TeacherView({ onLogout, teacherAuth }) {
 
       {showTeacherSupport && (
         <div role="dialog" aria-modal="true" aria-labelledby="teacher-support-title" onClick={()=>setShowTeacherSupport(false)} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(11,6,20,.82)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-          <div className="pop" onClick={event=>event.stopPropagation()} style={{background:"linear-gradient(180deg,#231636,#171026)",border:"1px solid #4c356d",borderRadius:20,padding:20,width:"min(560px,100%)",boxShadow:"0 24px 70px rgba(0,0,0,.55)"}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><h2 id="teacher-support-title" style={{margin:0,color:"#c084fc",fontSize:20}}>🧩 Meus apoios</h2><p style={{margin:"5px 0 0",color:"#a99ac9",fontSize:13}}>Ajustes somente para o seu painel. Eles ficam salvos neste dispositivo.</p></div><button aria-label="Fechar meus apoios" onClick={()=>setShowTeacherSupport(false)} style={{background:"transparent",border:0,color:"#a99ac9",fontSize:22,cursor:"pointer"}}>✕</button></div>
+          <div className="pop" onClick={event=>event.stopPropagation()} style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie))",border:"1px solid #4c356d",borderRadius:20,padding:20,width:"min(560px,100%)",boxShadow:"0 24px 70px rgba(0,0,0,.55)"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><h2 id="teacher-support-title" style={{margin:0,color:"var(--roxo)",fontSize:20}}>🧩 Meus apoios</h2><p style={{margin:"5px 0 0",color:"var(--texto-3)",fontSize:13}}>Ajustes somente para o seu painel. Eles ficam salvos neste dispositivo.</p></div><button aria-label="Fechar meus apoios" onClick={()=>setShowTeacherSupport(false)} style={{background:"transparent",border:0,color:"var(--texto-3)",fontSize:22,cursor:"pointer"}}>✕</button></div>
             <div style={{display:"grid",gap:9,marginTop:16}}>{[
               ["sensorial","🧘 Modo calmo","Reduz animações, brilhos e sons do painel."],
               ["leitura","📖 Leitura facilitada","Aumenta o espaço entre letras, palavras e linhas."],
               ["visual","👁️ Apoio visual","Aumenta textos, contraste, bordas e destaque do foco."],
               ["motora","🖱️ Controles maiores","Aumenta botões e campos para facilitar os cliques."],
-            ].map(([flag,label,hint])=><button key={flag} type="button" aria-pressed={!!teacherSupport[flag]} onClick={()=>toggleTeacherSupport(flag)} style={{background:teacherSupport[flag]?"#3b82f622":"#120b20",border:`1px solid ${teacherSupport[flag]?"#3b82f6":"#3b2a58"}`,borderRadius:12,padding:"11px 13px",color:"#f0e9fb",cursor:"pointer",textAlign:"left",display:"flex",gap:11,alignItems:"center"}}><span aria-hidden="true" style={{fontSize:20}}>{teacherSupport[flag]?"✓":"○"}</span><span><b style={{display:"block"}}>{label}</b><small style={{display:"block",color:"#a99ac9",marginTop:3,lineHeight:1.4}}>{hint}</small></span></button>)}</div>
+            ].map(([flag,label,hint])=><button key={flag} type="button" aria-pressed={!!teacherSupport[flag]} onClick={()=>toggleTeacherSupport(flag)} style={{background:teacherSupport[flag]?"#3b82f622":"#120b20",border:`1px solid ${teacherSupport[flag]?"#3b82f6":"var(--borda)"}`,borderRadius:12,padding:"11px 13px",color:"var(--texto)",cursor:"pointer",textAlign:"left",display:"flex",gap:11,alignItems:"center"}}><span aria-hidden="true" style={{fontSize:20}}>{teacherSupport[flag]?"✓":"○"}</span><span><b style={{display:"block"}}>{label}</b><small style={{display:"block",color:"var(--texto-3)",marginTop:3,lineHeight:1.4}}>{hint}</small></span></button>)}</div>
             <button type="button" onClick={()=>{setTeacherSupport({});try{localStorage.removeItem("nyx_teacher_self_support")}catch{}}} disabled={!Object.values(teacherSupport).some(Boolean)} style={{...styles.btnGhost,width:"100%",marginTop:14,opacity:Object.values(teacherSupport).some(Boolean)?1:.5}}>Restaurar painel padrão</button>
           </div>
         </div>
@@ -7364,7 +7364,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* filtro de turno (vale para monitoramento, chamada, situação e feedback) */}
       {tab!=="code" && tab!=="materials" && (
         <div data-tour-prof="turma" style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px", display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-          <span style={{ color:"#a99ac9", fontSize:13 }}>Turma:</span>
+          <span style={{ color:"var(--texto-3)", fontSize:13 }}>Turma:</span>
           <button onClick={()=>setShiftFilter("all")} style={styles.tab(shiftFilter==="all")}>Todas ({students.length})</button>
           {activeTurmas.map(sh => (
             <button key={sh.id} onClick={()=>setShiftFilter(sh.id)} style={styles.tab(shiftFilter===sh.id)}>
@@ -7418,7 +7418,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* aviso de resultado do reset */}
       {resetMsg && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
-          <div style={{ background:"#1e1430", border:`1px solid ${resetMsg.startsWith("✅")?"#34d399":"#f87171"}`, color:resetMsg.startsWith("✅")?"#34d399":"#f87171", borderRadius:10, padding:"10px 14px", fontSize:14 }}>{resetMsg}</div>
+          <div style={{ background:"var(--superficie-2)", border:`1px solid ${resetMsg.startsWith("✅")?"#34d399":"#f87171"}`, color:resetMsg.startsWith("✅")?"#34d399":"#f87171", borderRadius:10, padding:"10px 14px", fontSize:14 }}>{resetMsg}</div>
         </div>
       )}
 
@@ -7434,16 +7434,16 @@ function TeacherView({ onLogout, teacherAuth }) {
 
       {dailyPdfModal && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
               <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#fb923c)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📄 Resumo de hoje — {dailyPdfModal.studentName}</h2>
-              <button onClick={()=>setDailyPdfModal(null)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <button onClick={()=>setDailyPdfModal(null)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
             </div>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 12px", lineHeight:1.6 }}>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px", lineHeight:1.6 }}>
               Confirme (ou cole por cima) o código que você passou HOJE pra turma {shiftLabel(dailyPdfModal.shift, turmas)}. O Nyx explica exatamente o que estiver aqui embaixo — só o que já estava salvo em "Meu código" veio pré-preenchido.
             </p>
             <textarea value={dailyPdfCode} onChange={e=>setDailyPdfCode(e.target.value)} disabled={dailyPdfBusy} rows={14} spellCheck={false}
-              style={{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"10px 12px", color:"#f0e9fb", fontFamily:"'Courier New',monospace", fontSize:12.5, outline:"none", resize:"vertical", boxSizing:"border-box" }} />
+              style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"10px 12px", color:"var(--texto)", fontFamily:"'Courier New',monospace", fontSize:12.5, outline:"none", resize:"vertical", boxSizing:"border-box" }} />
             <div style={{ display:"flex", gap:8, marginTop:12, flexWrap:"wrap" }}>
               <button onClick={()=>exportDailyPDF(dailyPdfModal.shift, dailyPdfModal.studentName, dailyPdfCode)} disabled={dailyPdfBusy || !dailyPdfCode.trim()} style={{ ...styles.btn("#fbbf24"), padding:"9px 18px", fontSize:13.5, opacity: (dailyPdfBusy || !dailyPdfCode.trim()) ? 0.6 : 1 }}>
                 {dailyPdfBusy ? "⏳ Gerando..." : "✅ Gerar PDF"}
@@ -7458,30 +7458,30 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* biblioteca de aulas: as SUAS aulas salvas (o seu código) + modelos de exemplo */}
       {showLessons && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
               <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📚 Minhas aulas</h2>
-              <button onClick={()=>setShowLessons(false)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <button onClick={()=>setShowLessons(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
             </div>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>As aulas novas são salvas no turno do editor. As antigas permanecem em “Sem turno” até você classificá-las. Carregar uma aula <b>substitui</b> o código atual da turma {shiftMeta(codeShift, turmas).label}.</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>As aulas novas são salvas no turno do editor. As antigas permanecem em “Sem turno” até você classificá-las. Carregar uma aula <b>substitui</b> o código atual da turma {shiftMeta(codeShift, turmas).label}.</p>
             <label>Mostrar aulas de <select aria-label="Turno das minhas aulas" value={lessonScope || codeShift} onChange={e => setLessonScope(e.target.value)}>
               {[...activeTurmas, TEST_SHIFT, LANG_SHIFT].filter((t,i,a) => a.findIndex(x=>x.id===t.id)===i).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               <option value="unassigned">Sem turno (anteriores)</option><option value="all">Todos os turnos</option>
             </select></label>
 
             {/* salvar a aula atual */}
-            <div style={{ background:"#171026", border:"1px dashed #34d399", borderRadius:12, padding:"12px 14px", marginBottom:14 }}>
+            <div style={{ background:"var(--superficie)", border:"1px dashed #34d399", borderRadius:12, padding:"12px 14px", marginBottom:14 }}>
               <p style={{ color:"#34d399", fontSize:12.5, fontWeight:800, margin:"0 0 8px" }}>💾 Salvar o código atual ({shiftMeta(codeShift, turmas).label}) como aula</p>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                 <input value={lessonName} onChange={e=>setLessonName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveCurrentLesson()} placeholder={`Nome da aula (ex: Variáveis e ReadLine)`}
-                  style={{ flex:"1 1 220px", background:"#1a1029", border:"1px solid #3b2a58", borderRadius:10, padding:"8px 12px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+                  style={{ flex:"1 1 220px", background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:10, padding:"8px 12px", color:"var(--texto)", fontSize:13, outline:"none" }} />
                 <button onClick={saveCurrentLesson} style={{ ...styles.btn("#34d399"), padding:"8px 14px", fontSize:12.5 }}>💾 Salvar</button>
               </div>
             </div>
 
             {/* aulas salvas */}
             {lessonsForShift(myLessons, lessonScope || codeShift).length === 0 ? (
-              <p style={{ color:"#776798", fontSize:13, marginBottom:14 }}>Você ainda não salvou nenhuma aula. Programe na aba Meu código e clique em Salvar acima — ela aparece aqui pra sempre.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:13, marginBottom:14 }}>Você ainda não salvou nenhuma aula. Programe na aba Meu código e clique em Salvar acima — ela aparece aqui pra sempre.</p>
             ) : (
               <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
                 {myLessons.map((lesson, li) => {
@@ -7491,19 +7491,19 @@ function TeacherView({ onLogout, teacherAuth }) {
                   const anyDone = done.contentName || done.explain || done.resumo || done.atividade;
                   const genLabel = lessonGenBusy===li ? "🧠 Gerando..." : allDone ? "🔄 Atualizar tudo" : anyDone ? "🧠 Completar conteúdo" : "🧠 Gerar conteúdo pronto";
                   return (
-                  <div key={li} style={{ display:"flex", alignItems:"center", gap:10, background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 14px", flexWrap:"wrap" }}>
+                  <div key={li} style={{ display:"flex", alignItems:"center", gap:10, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 14px", flexWrap:"wrap" }}>
                     <div style={{ flex:"1 1 220px" }}>
-                      <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:13.5, margin:0 }}>{lesson.title}</p>
+                      <p style={{ color:"var(--texto)", fontWeight:800, fontSize:13.5, margin:0 }}>{lesson.title}</p>
                       <label>Turno <select aria-label={`Turno de ${lesson.title}`} value={lesson.shift || ""} disabled={lessonGenBusy!=null} onChange={e => moveLessonToShift(li, e.target.value)}>
                         <option value="">Sem turno</option>
                         {[...activeTurmas, TEST_SHIFT, LANG_SHIFT].filter((t,i,a) => a.findIndex(x=>x.id===t.id)===i).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                       </select></label>
-                      <p style={{ color:"#776798", fontSize:11.5, margin:"3px 0 0" }}>salva em {new Date(lesson.at).toLocaleDateString("pt-BR")} · {lesson.files.length} arquivo{lesson.files.length!==1?"s":""}</p>
+                      <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"3px 0 0" }}>salva em {new Date(lesson.at).toLocaleDateString("pt-BR")} · {lesson.files.length} arquivo{lesson.files.length!==1?"s":""}</p>
                       {allDone
                         ? <span title="Nome, explicação, resumo e atividade prontos — reaproveitados sozinhos toda vez que essa aula for usada, sem gastar o Nyx de novo" style={{ display:"inline-block", marginTop:5, background:"#34d39922", border:"1px solid #34d399", color:"#34d399", borderRadius:20, padding:"1px 9px", fontSize:10.5, fontWeight:800 }}>🧠 Conteúdo pronto</span>
                         : anyDone
                         ? <span title="Só uma parte do conteúdo está pronta ainda" style={{ display:"inline-block", marginTop:5, background:"#fbbf2422", border:"1px solid #fbbf24", color:"#fbbf24", borderRadius:20, padding:"1px 9px", fontSize:10.5, fontWeight:800 }}>🧩 Conteúdo parcial</span>
-                        : <span style={{ display:"inline-block", marginTop:5, color:"#776798", fontSize:10.5 }}>Sem conteúdo pronto ainda</span>}
+                        : <span style={{ display:"inline-block", marginTop:5, color:"var(--texto-4)", fontSize:10.5 }}>Sem conteúdo pronto ainda</span>}
                     </div>
                     <button onClick={()=>generateLessonContent(li, allDone)} disabled={lessonGenBusy!=null} title="Gera (só o que ainda falta) o nome, a explicação, o resumo e a atividade dessa aula, e guarda pronto — reaproveitado sozinho toda vez que esse código for usado de novo" style={{ ...styles.btn("#c084fc"), padding:"7px 12px", fontSize:12, opacity:lessonGenBusy!=null?0.6:1 }}>{genLabel}</button>
                     <button onClick={()=>{ setShowImportLesson(li); setImportText(""); }} disabled={lessonGenBusy!=null} title="Cole um JSON com conteúdo já pronto (de um PDF/material antigo, por exemplo) sem gastar o Nyx" style={{ background:"transparent", border:"1px solid #22d3ee", color:"#22d3ee", borderRadius:8, padding:"6px 12px", fontSize:12, cursor:"pointer" }}>📥 Importar</button>
@@ -7517,16 +7517,16 @@ function TeacherView({ onLogout, teacherAuth }) {
             )}
 
             {/* modelos de exemplo (secundário, recolhido) */}
-            <button onClick={()=>setShowModels(v=>!v)} style={{ background:"transparent", border:"1px solid #3b2a58", color:"#a99ac9", borderRadius:10, padding:"7px 14px", fontSize:12.5, cursor:"pointer", width:"100%" }}>
+            <button onClick={()=>setShowModels(v=>!v)} style={{ background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:10, padding:"7px 14px", fontSize:12.5, cursor:"pointer", width:"100%" }}>
               {showModels ? "▾" : "▸"} Modelos de exemplo do Nyx ({LESSON_LIBRARY.length}) — ponto de partida, se quiser
             </button>
             {showModels && (
               <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:10 }}>
                 {LESSON_LIBRARY.map((lesson, li) => (
-                  <div key={li} style={{ display:"flex", alignItems:"center", gap:10, background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 14px", flexWrap:"wrap" }}>
+                  <div key={li} style={{ display:"flex", alignItems:"center", gap:10, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 14px", flexWrap:"wrap" }}>
                     <div style={{ flex:"1 1 260px" }}>
-                      <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:13.5, margin:0 }}>{lesson.title}</p>
-                      <p style={{ color:"#a99ac9", fontSize:12, margin:"3px 0 0" }}>{lesson.desc}</p>
+                      <p style={{ color:"var(--texto)", fontWeight:800, fontSize:13.5, margin:0 }}>{lesson.title}</p>
+                      <p style={{ color:"var(--texto-3)", fontSize:12, margin:"3px 0 0" }}>{lesson.desc}</p>
                     </div>
                     <button onClick={()=>{ setProFiles(lesson.files.map(f => ({ ...f }))); setShowLessons(false); setNameMsg(`✅ "${lesson.title}" carregada na turma ${shiftMeta(codeShift, turmas).label}! O código já está no editor.`); setTimeout(()=>setNameMsg(""), 7000); }}
                       style={{ ...styles.btnGhost, padding:"7px 14px", fontSize:12.5 }}>Usar este modelo →</button>
@@ -7541,16 +7541,16 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* 📥 importar conteúdo já pronto (colado como JSON) sem chamar o Nyx */}
       {showImportLesson != null && myLessons[showImportLesson] && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-          <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+          <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
               <h2 style={{ margin:0, fontSize:18, fontWeight:900, color:"#22d3ee" }}>📥 Importar conteúdo pronto</h2>
-              <button onClick={()=>{ setShowImportLesson(null); setImportText(""); }} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <button onClick={()=>{ setShowImportLesson(null); setImportText(""); }} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
             </div>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 12px" }}>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>
               Pra "{myLessons[showImportLesson].title}". Cole um JSON com o conteúdo que você já tem pronto (de um PDF ou material de uma turma anterior, por exemplo) — nenhuma chamada ao Nyx é feita. Só os campos presentes são preenchidos; o resto pode ser completado depois com "Gerar conteúdo pronto".
             </p>
             <textarea value={importText} onChange={e=>setImportText(e.target.value)} placeholder={'{\n  "contentName": "...",\n  "explain": { "intro": "...", "secoes": [...], "dica": "..." },\n  "resumo": { "intro": "...", "secoes": [...], "dica": "..." },\n  "atividade": [ { "q": "...", "opts": ["A","B","C","D"], "correct": 0 } ]\n}'}
-              rows={10} style={{ width:"100%", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", color:"#f0e9fb", fontSize:12.5, fontFamily:"monospace", outline:"none", resize:"vertical", boxSizing:"border-box" }} />
+              rows={10} style={{ width:"100%", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", color:"var(--texto)", fontSize:12.5, fontFamily:"monospace", outline:"none", resize:"vertical", boxSizing:"border-box" }} />
             <button onClick={()=>importLessonContent(showImportLesson)} disabled={!importText.trim()} style={{ ...styles.btn("#22d3ee"), width:"100%", padding:"9px 0", fontSize:13, marginTop:12, opacity:importText.trim()?1:0.6 }}>📥 Importar sem gastar o Nyx</button>
           </div>
         </div>
@@ -7559,22 +7559,22 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* confirmação de reset (dentro do app, sem depender do navegador) */}
       {confirmReset && (
         <div style={{ position:"fixed", inset:0, background:"#000000aa", display:"flex", alignItems:"center", justifyContent:"center", zIndex:999, padding:16 }}>
-          <div style={{ background:"#1e1430", border:"2px solid #f87171", borderRadius:16, padding:24, maxWidth:440, width:"100%" }}>
+          <div style={{ background:"var(--superficie-2)", border:"2px solid #f87171", borderRadius:16, padding:24, maxWidth:440, width:"100%" }}>
             <div style={{ fontSize:40, textAlign:"center" }}>⚠️</div>
             <h3 style={{ color:"#f87171", textAlign:"center", margin:"8px 0" }}>Resetar perfis dos alunos?</h3>
-            <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.6, textAlign:"center" }}>Isso apaga os alunos escolhidos e tudo o que eles fizeram (códigos, atividades e feedbacks). O calendário, a cidade e os nomes de conteúdo <b>não</b> são apagados. Não dá para desfazer.</p>
+            <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.6, textAlign:"center" }}>Isso apaga os alunos escolhidos e tudo o que eles fizeram (códigos, atividades e feedbacks). O calendário, a cidade e os nomes de conteúdo <b>não</b> são apagados. Não dá para desfazer.</p>
             <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btn("#34d399"), width:"100%", padding:"9px 0", fontSize:13, margin:"10px 0 4px", opacity:backupBusy?0.7:1 }}>
               {backupBusy ? "⏳ Gerando backup..." : "📦 Baixar backup completo antes de apagar (recomendado)"}
             </button>
-            <p style={{ color:"#a99ac9", fontSize:13, margin:"14px 0 6px" }}>O que você quer resetar?</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, margin:"14px 0 6px" }}>O que você quer resetar?</p>
             <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
               <button onClick={()=>setResetScope("all")} style={{ ...styles.tab(resetScope==="all"), flex:"1 1 120px" }}>☀️🌙 Todas as turmas</button>
               {activeTurmas.map(sh => (
                 <button key={sh.id} onClick={()=>setResetScope(sh.id)} style={{ ...styles.tab(resetScope===sh.id), flex:"1 1 120px" }}>Só {sh.emoji} {sh.label}</button>
               ))}
             </div>
-            <p style={{ color:"#776798", fontSize:11.5, margin:"6px 0 0" }}>A turma de teste e a sala de linguagens nunca são apagadas por aqui — se precisar limpar uma delas, é só entrar nela e usar o botão de resetar de dentro dela.</p>
-            <label style={{ display:"flex", alignItems:"center", gap:8, marginTop:14, fontSize:13, color:"#d6c9ec", cursor:"pointer" }}>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"6px 0 0" }}>A turma de teste e a sala de linguagens nunca são apagadas por aqui — se precisar limpar uma delas, é só entrar nela e usar o botão de resetar de dentro dela.</p>
+            <label style={{ display:"flex", alignItems:"center", gap:8, marginTop:14, fontSize:13, color:"var(--texto-2)", cursor:"pointer" }}>
               <input type="checkbox" checked={resetClearMyCode} onChange={e=>setResetClearMyCode(e.target.checked)} />
               🗑️ Também limpar o meu código (aba "Meu código") do(s) turno(s) escolhido(s)
             </label>
@@ -7592,13 +7592,13 @@ function TeacherView({ onLogout, teacherAuth }) {
           {/* esquerda */}
           <div className="side-col" style={{ width:300, flex:"0 0 300px" }}>
             {/* Nyx de olho na turma */}
-            <div className="cardfx" style={{ ...styles.card, textAlign:"center", borderColor: needHelp.length>0 ? "#f87171" : "#3a2a55" }}>
+            <div className="cardfx" style={{ ...styles.card, textAlign:"center", borderColor: needHelp.length>0 ? "#f87171" : "var(--borda)" }}>
               <NyxRobot state={needHelp.length>0 ? "error" : shown.length>0 ? "ok" : "idle"} size={64} showName={false} />
               <div style={{ fontWeight:900, letterSpacing:2, fontSize:12, color:"#fbbf24", marginTop:2 }}>NYX DE OLHO</div>
-              {lastUpdate && <div style={{ color:"#776798", fontSize:11, marginTop:2 }}>Atualizado às {lastUpdate}</div>}
-              <p style={{ color: needHelp.length>0 ? "#fca5a5" : "#a99ac9", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>
+              {lastUpdate && <div style={{ color:"var(--texto-4)", fontSize:11, marginTop:2 }}>Atualizado às {lastUpdate}</div>}
+              <p style={{ color: needHelp.length>0 ? "#fca5a5" : "var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>
                 {needHelp.length > 0
-                  ? <>⚠ Atenção com: <b style={{color:"#f0e9fb"}}>{needHelp.slice(0,4).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>4 ? ` e mais ${needHelp.length-4}` : ""}</b> — clique no aluno para ver o que houve.</>
+                  ? <>⚠ Atenção com: <b style={{color:"var(--texto)"}}>{needHelp.slice(0,4).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>4 ? ` e mais ${needHelp.length-4}` : ""}</b> — clique no aluno para ver o que houve.</>
                   : shown.length > 0 ? "Turma indo bem! Ninguém travado no momento. 👍" : "Aguardando alunos entrarem..."}
               </p>
             </div>
@@ -7608,11 +7608,11 @@ function TeacherView({ onLogout, teacherAuth }) {
               <span style={styles.badge("#34d399")}>{present} online / {shown.length}</span>
               <button onClick={async ()=>{ await Promise.all(shown.map(s=>setKeyboardLaunch(s.shift, s.name, teacherAuth))); flashMgmt(`⌨️ Tutorial de teclado aberto pra ${shown.length} aluno(s).`); }} style={{ ...styles.btn("#22d3ee"), padding:"5px 10px", fontSize:12 }} title="Abre o tutorial de teclado na tela de todos os alunos filtrados">⌨️ Abrir teclado pra todos</button>
             </>}>
-              {shown.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum aluno na chamada ainda.</p> : (
+              {shown.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno na chamada ainda.</p> : (
                 chamadaGroups.map((g, gi) => (
-                  <div key={g.shift.id} style={{ marginTop: gi>0 ? 18 : 0, paddingTop: gi>0 ? 16 : 0, borderTop: gi>0 ? "1px solid #3b2a58" : "none" }}>
+                  <div key={g.shift.id} style={{ marginTop: gi>0 ? 18 : 0, paddingTop: gi>0 ? 16 : 0, borderTop: gi>0 ? "1px solid var(--borda)" : "none" }}>
                     <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, flexWrap:"wrap" }}>
-                      <b style={{ color:"#f0e9fb", fontSize:14 }}>{g.shift.emoji} {g.shift.label}</b>
+                      <b style={{ color:"var(--texto)", fontSize:14 }}>{g.shift.emoji} {g.shift.label}</b>
                       <span style={styles.badge("#34d399")}>{g.online} online / {g.list.length}</span>
                       <button onClick={()=>toggleKeyboardLock(g.shift.id)}
                         title={keyboardLocks[g.shift.id] ? "Libera o editor de código dos alunos dessa turma" : "Congela o editor de código dos alunos dessa turma (ex: pra pedir atenção)"}
@@ -7620,7 +7620,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                         {keyboardLocks[g.shift.id] ? "🔒 Teclado travado" : "🔓 Travar teclado"}
                       </button>
                     </div>
-                    {g.list.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
+                    {g.list.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
                       <>
                         <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:10 }}>
                           <span style={styles.badge("#34d399")}>✅ {g.present.length} presente{g.present.length!==1?"s":""}</span>
@@ -7634,11 +7634,11 @@ function TeacherView({ onLogout, teacherAuth }) {
                             const stColor = late?"#fb923c":st==="present"?"#34d399":st==="idle"?"#fbbf24":"#f87171";
                             const stLabel = late?"⏰ Atrasado":st==="present"?"✅ Presente":st==="idle"?"⚠ Sem atividade":"❌ Falta";
                             return (
-                              <div key={s.name} className="tilefx" style={{ background:"#171026", border:`1px solid ${st==="absent"?"#3f2530":"#3b2a58"}`, borderRadius:8, padding:"8px 10px", opacity:st==="absent"?0.7:1, animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
+                              <div key={s.name} className="tilefx" style={{ background:"var(--superficie)", border:`1px solid ${st==="absent"?"#3f2530":"var(--borda)"}`, borderRadius:8, padding:"8px 10px", opacity:st==="absent"?0.7:1, animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
                                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                                   <Avatar cfg={s.avatar} size={28} />
                                   <span style={{ fontSize:14, flex:1 }}>{dot(isOnline(s))}{s.name}</span>
-                                  <span style={{ color:"#776798", fontSize:11 }}>{hhmm(s.joinedAt)}</span>
+                                  <span style={{ color:"var(--texto-4)", fontSize:11 }}>{hhmm(s.joinedAt)}</span>
                                 </div>
                                 <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, flexWrap:"wrap" }}>
                                   <span style={styles.badge(stColor)}>{stLabel}</span>
@@ -7651,7 +7651,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                                     <button onClick={()=>markPresentToday(s)} title="Marca a presença de hoje na mão (dia de filme, passeio, atividade sem computador...) — conta como presente normal, sem atraso" style={{ background:"transparent", color:"#34d399", border:"1px solid #34d399", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>✅ Marcar presente</button>
                                   )}
                                   {st==="present" && (
-                                    <button onClick={()=>unmarkPresentToday(s)} title="Marcar falta, mesmo se houve acesso ao perfil. A correção manual tem prioridade." style={{ background:"transparent", color:"#a99ac9", border:"1px solid #56407e", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>Tirar presença</button>
+                                    <button onClick={()=>unmarkPresentToday(s)} title="Marcar falta, mesmo se houve acesso ao perfil. A correção manual tem prioridade." style={{ background:"transparent", color:"var(--texto-3)", border:"1px solid #56407e", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>Tirar presença</button>
                                   )}
                                 </div>
                               </div>
@@ -7677,9 +7677,9 @@ function TeacherView({ onLogout, teacherAuth }) {
                   <span style={styles.badge(phaseColor(p))}>{todayStudents.filter(s=>dayPhase(s)===p).length}</span>
                 </div>
               ))}
-              <hr style={{ borderColor:"#3b2a58", margin:"8px 0" }}/>
+              <hr style={{ borderColor:"var(--borda)", margin:"8px 0" }}/>
               <div style={{ display:"flex", justifyContent:"space-between" }}>
-                <span style={{ color:"#a99ac9", fontSize:13 }}>Média de hoje</span>
+                <span style={{ color:"var(--texto-3)", fontSize:13 }}>Média de hoje</span>
                 <span style={{ color:"#34d399", fontWeight:700 }}>{(() => {
                   const done = todayStudents.filter(s => s.score!=null && isSameDayTs(s.doneAt));
                   return done.length > 0 ? Math.round(done.reduce((a,s)=>a+s.score,0)/done.length)+" pts" : "—";
@@ -7689,9 +7689,9 @@ function TeacherView({ onLogout, teacherAuth }) {
                 ⬇️ Exportar planilha (Excel)
               </button>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginTop:8 }}>
-                <span style={{ color:"#776798", fontSize:11 }}>PDF de:</span>
+                <span style={{ color:"var(--texto-4)", fontSize:11 }}>PDF de:</span>
                 {[{ id:"all", emoji:"🏫", label:"Todas" }, ...activeTurmas].map(sh => (
-                  <button key={sh.id} onClick={()=>setPdfScope(sh.id)} style={{ background: pdfScope===sh.id ? "linear-gradient(135deg,#c084fc,#9333ea)" : "#171026", color: pdfScope===sh.id ? "#fff" : "#a99ac9", border:`1px solid ${pdfScope===sh.id?"#c084fc":"#3b2a58"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
+                  <button key={sh.id} onClick={()=>setPdfScope(sh.id)} style={{ background: pdfScope===sh.id ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)", color: pdfScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${pdfScope===sh.id?"var(--roxo)":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
                 ))}
               </div>
               <button onClick={()=>exportPDF(pdfScope)} disabled={pdfGenerating} style={{ ...styles.btn("#c084fc"), width:"100%", marginTop:6, padding:"7px 0", fontSize:12.5, opacity: pdfGenerating ? 0.7 : 1 }} title="Gera um material de estudo em PDF: o código do professor (aba Meu código) com as explicações do Nyx — sem nome de aluno, pronto pra enviar pro turno escolhido">
@@ -7705,12 +7705,12 @@ function TeacherView({ onLogout, teacherAuth }) {
 
             <CollapsibleCard title="🔧 Conexão" alertOpen={!!diag && (diag.hasStorage === false || diag.hasAI === false || (diag.storageHealth?.activeBackend === "firebase" ? diag.storageHealth?.firebase?.available === false : Number(diag.storageHealth?.supabase?.percent) >= 85))}>
               {diag ? (
-                <div style={{ color:"#d6c9ec", lineHeight:1.7 }}>
+                <div style={{ color:"var(--texto-2)", lineHeight:1.7 }}>
                   <div>
                     Armazenamento: <b style={{ color:diag.hasStorage?"#34d399":"#f87171" }}>{diag.hasStorage?"OK":"NÃO"}</b>
                     {diag.writeRead!=="—" && <> · <b style={{ color:diag.writeRead==="ok"?"#34d399":"#f87171" }}>{diag.writeRead}</b></>}
                   </div>
-                  <div>Nyx (IA): <b style={{ color:diag.hasAI===true?"#34d399":diag.hasAI===false?"#f87171":"#a99ac9" }}>{diag.hasAI===true?"OK":diag.hasAI===false?"NÃO":"—"}</b></div>
+                  <div>Nyx (IA): <b style={{ color:diag.hasAI===true?"#34d399":diag.hasAI===false?"#f87171":"var(--texto-3)" }}>{diag.hasAI===true?"OK":diag.hasAI===false?"NÃO":"—"}</b></div>
 
                   {(() => {
                     const usingFirebase = diag.storageHealth?.activeBackend === "firebase";
@@ -7730,16 +7730,16 @@ function TeacherView({ onLogout, teacherAuth }) {
                       return `${value >= 10 || unit === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
                     };
                     return (
-                      <div style={{ background:"#171026", border:`1px solid ${color}66`, borderRadius:10, padding:"10px 12px", marginTop:10 }} data-testid="storage-capacity-monitor">
+                      <div style={{ background:"var(--superficie)", border:`1px solid ${color}66`, borderRadius:10, padding:"10px 12px", marginTop:10 }} data-testid="storage-capacity-monitor">
                         <div style={{ display:"flex", justifyContent:"space-between", gap:10, alignItems:"baseline" }}>
-                          <b style={{ color:"#f0e9fb", fontSize:12.5 }}>🗄️ {usingFirebase ? "Firebase" : "Capacidade do Supabase"}</b>
+                          <b style={{ color:"var(--texto)", fontSize:12.5 }}>🗄️ {usingFirebase ? "Firebase" : "Capacidade do Supabase"}</b>
                           <b style={{ color, fontSize:12.5 }}>{usingFirebase ? (health.available ? "conectado" : "indisponível") : percent == null ? "medição indisponível" : `${percent.toFixed(1)}%`}</b>
                         </div>
                         <div role="progressbar" aria-label={usingFirebase ? "Conexão com o Firebase" : "Uso do banco Supabase"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent == null ? undefined : Math.round(percent)}
                           style={{ height:10, background:"#2a1d3e", borderRadius:999, overflow:"hidden", marginTop:7 }}>
                           <div style={{ width:`${percent == null ? 0 : percent}%`, height:"100%", background:color, borderRadius:999, transition:"width .4s ease" }}/>
                         </div>
-                        <div style={{ display:"flex", justifyContent:"space-between", gap:10, marginTop:5, color:"#a99ac9", fontSize:11 }}>
+                        <div style={{ display:"flex", justifyContent:"space-between", gap:10, marginTop:5, color:"var(--texto-3)", fontSize:11 }}>
                           {usingFirebase ? (
                             <>
                               <span>{health.recordCount == null ? "Banco Firestore pronto" : `${health.recordCount} registros`}</span>
@@ -7755,25 +7755,25 @@ function TeacherView({ onLogout, teacherAuth }) {
                         {percent != null && percent >= 85 && <p role="alert" style={{ color:"#fca5a5", fontSize:11.5, margin:"7px 0 0" }}>🚨 Banco quase cheio. Faça um backup e libere espaço ou aumente o plano.</p>}
                         {percent != null && percent >= 70 && percent < 85 && <p style={{ color:"#fde68a", fontSize:11.5, margin:"7px 0 0" }}>⚠ O uso está aumentando. Vale revisar arquivos e dados antigos.</p>}
                         {!health.available && health.error && <p style={{ color:"#fbbf24", fontSize:11, margin:"7px 0 0" }}>{health.error}</p>}
-                        {!usingFirebase && health.limitSource === "free-plan-default" && <p style={{ color:"#776798", fontSize:10.5, margin:"6px 0 0" }}>Referência atual do plano grátis: 500 MB. Em outro plano, configure SUPABASE_DATABASE_LIMIT_MB na Vercel.</p>}
+                        {!usingFirebase && health.limitSource === "free-plan-default" && <p style={{ color:"var(--texto-4)", fontSize:10.5, margin:"6px 0 0" }}>Referência atual do plano grátis: 500 MB. Em outro plano, configure SUPABASE_DATABASE_LIMIT_MB na Vercel.</p>}
                       </div>
                     );
                   })()}
 
                   {diag.storageHealth?.firebase?.configured && diag.storageHealth?.supabase?.configured && diag.storageHealth?.activeBackend !== "firebase" && (
-                    <div style={{ marginTop:8, padding:"9px 10px", background:"#171026", border:"1px solid #3b2a58", borderRadius:9 }}>
+                    <div style={{ marginTop:8, padding:"9px 10px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:9 }}>
                       <button onClick={runFirebaseMigration} disabled={firebaseMigration.busy}
                         style={{ ...styles.btn("#f59e0b"), width:"100%", padding:"7px 10px", opacity:firebaseMigration.busy?0.7:1 }}>
                         {firebaseMigration.busy ? "⏳ Copiando dados..." : "🔥 Copiar dados do Supabase para o Firebase"}
                       </button>
                       {firebaseMigration.message && <p role="status" style={{ margin:"7px 0 0", fontSize:11.5, color:firebaseMigration.message.startsWith("✅")?"#34d399":"#f87171" }}>{firebaseMigration.message}</p>}
-                      {diag.storageHealth.activeBackend !== "firebase" && <p style={{ color:"#a99ac9", fontSize:10.5, margin:"6px 0 0" }}>Depois da cópia, defina DATABASE_PRIMARY=firebase na Vercel e faça um novo deploy.</p>}
+                      {diag.storageHealth.activeBackend !== "firebase" && <p style={{ color:"var(--texto-3)", fontSize:10.5, margin:"6px 0 0" }}>Depois da cópia, defina DATABASE_PRIMARY=firebase na Vercel e faça um novo deploy.</p>}
                     </div>
                   )}
 
                   {diag.storageHealth?.reserve && (
-                    <div style={{ display:"flex", justifyContent:"space-between", gap:10, marginTop:8, padding:"8px 10px", background:"#171026", border:"1px solid #3b2a58", borderRadius:9, fontSize:11.5 }}>
-                      <span style={{ color:"#a99ac9" }}>🛟 Banco reserva (Upstash)</span>
+                    <div style={{ display:"flex", justifyContent:"space-between", gap:10, marginTop:8, padding:"8px 10px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:9, fontSize:11.5 }}>
+                      <span style={{ color:"var(--texto-3)" }}>🛟 Banco reserva (Upstash)</span>
                       <b style={{ color:diag.storageHealth.reserve.available?"#34d399":"#f87171" }}>
                         {diag.storageHealth.reserve.available
                           ? `pronto · ${diag.storageHealth.reserve.keyCount ?? 0} registros${diag.storageHealth.reserve.pendingSync ? ` · ${diag.storageHealth.reserve.pendingSync} aguardando sincronização` : ""}`
@@ -7785,8 +7785,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                   {!diag.hasStorage && diag.storageHealth?.activeBackend !== "firebase" && diag.writeRead === "erro" && diag.quotaSuspect && (
                     <div style={{ background:"#fbbf2415", border:"1px solid #fbbf24", borderRadius:8, padding:"10px 12px", marginTop:8, lineHeight:1.9 }}>
                       <b style={{ color:"#fbbf24" }}>⚠ Parece ter estourado a cota do plano grátis</b><br/>
-                      <span style={{ color:"#a99ac9" }}>
-                        O erro que voltou do banco tem cara de <b style={{color:"#f0e9fb"}}>limite do plano grátis do Supabase</b> (banda/egress, armazenamento ou requisições) — diferente de projeto pausado. Confira em <b style={{color:"#f0e9fb"}}>supabase.com</b> → seu projeto → <b style={{color:"#34d399"}}>Settings → Billing/Usage</b> se algum item está no limite. Se estiver, dá pra esperar renovar no mês seguinte ou fazer upgrade de plano.<br/>
+                      <span style={{ color:"var(--texto-3)" }}>
+                        O erro que voltou do banco tem cara de <b style={{color:"var(--texto)"}}>limite do plano grátis do Supabase</b> (banda/egress, armazenamento ou requisições) — diferente de projeto pausado. Confira em <b style={{color:"var(--texto)"}}>supabase.com</b> → seu projeto → <b style={{color:"#34d399"}}>Settings → Billing/Usage</b> se algum item está no limite. Se estiver, dá pra esperar renovar no mês seguinte ou fazer upgrade de plano.<br/>
                         Depois clique <b style={{color:"#34d399"}}>↻ Verificar agora</b> abaixo.
                       </span>
                       {diag.err && <div style={{ marginTop:8, paddingTop:8, borderTop:"1px solid #fbbf2433", color:"#c9b98a", fontSize:11, fontFamily:"monospace", wordBreak:"break-word" }}>Erro técnico: {diag.err}</div>}
@@ -7796,9 +7796,9 @@ function TeacherView({ onLogout, teacherAuth }) {
                   {!diag.hasStorage && diag.storageHealth?.activeBackend !== "firebase" && diag.writeRead === "erro" && !diag.quotaSuspect && (
                     <div style={{ background:"#f8717115", border:"1px solid #f87171", borderRadius:8, padding:"10px 12px", marginTop:8, lineHeight:1.9 }}>
                       <b style={{ color:"#f87171" }}>❌ Não consegui conectar no banco</b><br/>
-                      <span style={{ color:"#a99ac9" }}>
-                        Como já funcionava antes, o mais provável é o banco ter <b style={{color:"#f0e9fb"}}>pausado sozinho</b> (comum no plano grátis do Supabase depois de alguns dias sem uso) — os dados continuam salvos, só precisa "acordar" ele:<br/>
-                        &nbsp;• Entre em <b style={{color:"#f0e9fb"}}>supabase.com</b>, abra o projeto e clique em <b style={{color:"#34d399"}}>Restore/Resume project</b><br/>
+                      <span style={{ color:"var(--texto-3)" }}>
+                        Como já funcionava antes, o mais provável é o banco ter <b style={{color:"var(--texto)"}}>pausado sozinho</b> (comum no plano grátis do Supabase depois de alguns dias sem uso) — os dados continuam salvos, só precisa "acordar" ele:<br/>
+                        &nbsp;• Entre em <b style={{color:"var(--texto)"}}>supabase.com</b>, abra o projeto e clique em <b style={{color:"#34d399"}}>Restore/Resume project</b><br/>
                         &nbsp;• Se não estiver pausado, confira no Vercel → Settings → Environment Variables se <code style={{color:"#60a5fa"}}>SUPABASE_URL</code> e <code style={{color:"#60a5fa"}}>SUPABASE_SERVICE_KEY</code> continuam lá<br/>
                         Depois clique <b style={{color:"#34d399"}}>↻ Verificar agora</b> abaixo.
                       </span>
@@ -7809,8 +7809,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                   {!diag.hasStorage && diag.storageHealth?.activeBackend === "firebase" && (
                     <div style={{ background:"#f8717115", border:"1px solid #f87171", borderRadius:8, padding:"10px 12px", marginTop:8, lineHeight:1.9 }}>
                       <b style={{ color:"#f87171" }}>❌ Não consegui conectar ao Firebase</b><br/>
-                      <span style={{ color:"#a99ac9" }}>
-                        Confira na Vercel se <code style={{color:"#60a5fa"}}>FIREBASE_SERVICE_ACCOUNT_JSON</code> está completo e se <code style={{color:"#60a5fa"}}>DATABASE_PRIMARY</code> está como <b style={{color:"#f0e9fb"}}>firebase</b>. Confirme também que o Cloud Firestore foi criado no projeto Firebase.<br/>
+                      <span style={{ color:"var(--texto-3)" }}>
+                        Confira na Vercel se <code style={{color:"#60a5fa"}}>FIREBASE_SERVICE_ACCOUNT_JSON</code> está completo e se <code style={{color:"#60a5fa"}}>DATABASE_PRIMARY</code> está como <b style={{color:"var(--texto)"}}>firebase</b>. Confirme também que o Cloud Firestore foi criado no projeto Firebase.<br/>
                         Depois clique <b style={{color:"#34d399"}}>↻ Verificar agora</b> abaixo.
                       </span>
                       {diag.err && <div style={{ marginTop:8, paddingTop:8, borderTop:"1px solid #f8717133", color:"#c9a5a5", fontSize:11, fontFamily:"monospace", wordBreak:"break-word" }}>Erro técnico: {diag.err}</div>}
@@ -7820,8 +7820,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                   {!diag.hasStorage && diag.writeRead !== "erro" && (
                     <div style={{ background:"#f8717115", border:"1px solid #f87171", borderRadius:8, padding:"10px 12px", marginTop:8, lineHeight:1.9 }}>
                       <b style={{ color:"#f87171" }}>❌ Banco não configurado</b><br/>
-                      <span style={{ color:"#a99ac9" }}>
-                        No Supabase → <b style={{color:"#f0e9fb"}}>Settings → API</b>:<br/>
+                      <span style={{ color:"var(--texto-3)" }}>
+                        No Supabase → <b style={{color:"var(--texto)"}}>Settings → API</b>:<br/>
                         &nbsp;• Copie <b style={{color:"#fbbf24"}}>Project URL</b> → adicione no Vercel como <code style={{color:"#60a5fa"}}>SUPABASE_URL</code><br/>
                         &nbsp;• Copie <b style={{color:"#fbbf24"}}>service_role</b> → adicione no Vercel como <code style={{color:"#60a5fa"}}>SUPABASE_SERVICE_KEY</code><br/>
                         Depois clique <b style={{color:"#34d399"}}>Inicializar banco</b> abaixo.
@@ -7833,28 +7833,28 @@ function TeacherView({ onLogout, teacherAuth }) {
                   {dbSetupSQL && (
                     <div style={{ background:"#1e3a5f", border:"1px solid #3b82f6", borderRadius:8, padding:"10px 12px", marginTop:8 }}>
                       <b style={{ color:"#93c5fd", fontSize:12 }}>Execute este SQL no Supabase:</b>
-                      <pre style={{ background:"#171026", borderRadius:6, padding:"8px 10px", margin:"6px 0", fontSize:11, color:"#22d3ee", overflowX:"auto", userSelect:"all" }}>{dbSetupSQL.sql}</pre>
+                      <pre style={{ background:"var(--superficie)", borderRadius:6, padding:"8px 10px", margin:"6px 0", fontSize:11, color:"#22d3ee", overflowX:"auto", userSelect:"all" }}>{dbSetupSQL.sql}</pre>
                       <a href={dbSetupSQL.sqlEditorUrl} target="_blank" rel="noreferrer"
                         style={{ display:"inline-block", background:"#3b82f6", color:"#fff", borderRadius:6, padding:"4px 12px", fontSize:12, textDecoration:"none", marginRight:8 }}>
                         Abrir SQL Editor →
                       </a>
-                      <span style={{color:"#a99ac9",fontSize:11}}>Cole o SQL acima, clique Run, depois ↻ Verificar agora</span>
+                      <span style={{color:"var(--texto-3)",fontSize:11}}>Cole o SQL acima, clique Run, depois ↻ Verificar agora</span>
                     </div>
                   )}
 
                   {diag.hasAI === false && (
                     <div style={{ background:"#fbbf2415", border:"1px solid #fbbf24", borderRadius:8, padding:"10px 12px", marginTop:8, lineHeight:1.8 }}>
                       <b style={{ color:"#fbbf24" }}>⚠ Nyx (IA) sem chave de API</b><br/>
-                      <span style={{ color:"#a99ac9" }}>
+                      <span style={{ color:"var(--texto-3)" }}>
                         Escolha UMA opção e adicione no Vercel → Settings → Environment Variables:<br/>
-                        &nbsp;• <b style={{color:"#f0e9fb"}}>NVIDIA</b>: build.nvidia.com → adicione <code style={{color:"#60a5fa"}}>NVIDIA_API_KEY</code> + <code style={{color:"#60a5fa"}}>NVIDIA_MODEL</code><br/>
-                        &nbsp;• <b style={{color:"#f0e9fb"}}>Claude</b>: console.anthropic.com → adicione <code style={{color:"#60a5fa"}}>ANTHROPIC_API_KEY</code><br/>
-                        Depois é só dar <b style={{color:"#f0e9fb"}}>Redeploy</b>.
+                        &nbsp;• <b style={{color:"var(--texto)"}}>NVIDIA</b>: build.nvidia.com → adicione <code style={{color:"#60a5fa"}}>NVIDIA_API_KEY</code> + <code style={{color:"#60a5fa"}}>NVIDIA_MODEL</code><br/>
+                        &nbsp;• <b style={{color:"var(--texto)"}}>Claude</b>: console.anthropic.com → adicione <code style={{color:"#60a5fa"}}>ANTHROPIC_API_KEY</code><br/>
+                        Depois é só dar <b style={{color:"var(--texto)"}}>Redeploy</b>.
                       </span>
                     </div>
                   )}
                 </div>
-              ) : <span style={{ color:"#776798" }}>verificando...</span>}
+              ) : <span style={{ color:"var(--texto-4)" }}>verificando...</span>}
               <div style={{display:"flex",gap:6,marginTop:8,flexWrap:"wrap",alignItems:"center"}}>
                 <button style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:12 }} onClick={()=>{ setDbSetupSQL(null); setDbSetupMsg(""); diagnose(teacherAuth).then(setDiag); load(); }}>↻ Verificar agora</button>
                 <button style={{...styles.btn("#34d399"),padding:"4px 10px",fontSize:12,opacity:dbSetupLoading?0.6:1}} onClick={setupDb} disabled={dbSetupLoading}>{dbSetupLoading?"...":"🔧 Inicializar banco"}</button>
@@ -7867,22 +7867,22 @@ function TeacherView({ onLogout, teacherAuth }) {
             <CollapsibleCard title="🚨 Erros recentes" color="#f87171" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadRecentErrors} disabled={errorsLoading}>{errorsLoading ? "..." : "↻ Verificar"}</button>
             }>
-              <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
                 Erros de JS que quebraram sozinhos na tela de algum aluno ou sua, e avisos do sistema (como uma questão de prova/atividade gerada sem gabarito válido), sem precisar que ninguém perceba e avise. Não mostra código nem dado pessoal — só a mensagem, de onde veio e quando.
               </p>
               {recentErrors === null ? (
-                <p style={{ color:"#776798", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
+                <p style={{ color:"var(--texto-4)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
               ) : recentErrors.length === 0 ? (
                 <p style={{ color:"#34d399", fontSize:12.5 }}>✅ Nenhum erro registrado.</p>
               ) : (
                 <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:260, overflowY:"auto" }}>
                   {recentErrors.map((e, i) => (
-                    <div key={i} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"8px 10px" }}>
-                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"#776798", marginBottom:3 }}>
+                    <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"8px 10px" }}>
+                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-4)", marginBottom:3 }}>
                         <span>{e.role === "student" ? "🧑‍🎓 aluno" : e.role === "teacher" ? "🧑‍🏫 professor" : e.role === "sistema" ? "⚠️ aviso do sistema" : "❔ anônimo"} · {e.url || "?"}</span>
                         <span>{e.at ? new Date(e.at).toLocaleString("pt-BR") : "?"}</span>
                       </div>
-                      <p style={{ color:"#f0e9fb", fontSize:12, margin:0, wordBreak:"break-word" }}>{e.message}</p>
+                      <p style={{ color:"var(--texto)", fontSize:12, margin:0, wordBreak:"break-word" }}>{e.message}</p>
                     </div>
                   ))}
                 </div>
@@ -7892,22 +7892,22 @@ function TeacherView({ onLogout, teacherAuth }) {
             <CollapsibleCard title="🔐 Ações administrativas" color="#c084fc" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadAdminLog} disabled={adminLogLoading}>{adminLogLoading ? "..." : "↻ Verificar"}</button>
             }>
-              <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
                 Toda ação que exigiu a senha do professor (apagar, travar teclado, mudar configuração de turma etc.) — pra você saber quando a senha foi usada e pra quê, mesmo que não tenha sido você.
               </p>
               {adminLog === null ? (
-                <p style={{ color:"#776798", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
+                <p style={{ color:"var(--texto-4)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
               ) : adminLog.length === 0 ? (
                 <p style={{ color:"#34d399", fontSize:12.5 }}>✅ Nenhuma ação registrada ainda.</p>
               ) : (
                 <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:260, overflowY:"auto" }}>
                   {adminLog.map((a, i) => (
-                    <div key={i} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"8px 10px" }}>
-                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"#776798", marginBottom:3 }}>
+                    <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"8px 10px" }}>
+                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-4)", marginBottom:3 }}>
                         <span>{a.action} · {a.ip || "?"}</span>
                         <span>{a.at ? new Date(a.at).toLocaleString("pt-BR") : "?"}</span>
                       </div>
-                      <p style={{ color:"#f0e9fb", fontSize:12, margin:0, wordBreak:"break-word" }}>{a.key || "(sem chave)"}</p>
+                      <p style={{ color:"var(--texto)", fontSize:12, margin:0, wordBreak:"break-word" }}>{a.key || "(sem chave)"}</p>
                     </div>
                   ))}
                 </div>
@@ -7919,19 +7919,19 @@ function TeacherView({ onLogout, teacherAuth }) {
                 const content = contentFor(t.id);
                 return content
                   ? <p key={t.id} style={{ color:"#34d399", fontSize:13, fontWeight:600, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: {content}</p>
-                  : <p key={t.id} style={{ color:"#a99ac9", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
+                  : <p key={t.id} style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
               })}
-              <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
               <button style={{ ...styles.btn("#c084fc"), padding:"6px 12px", fontSize:13, marginTop:8, width:"100%", opacity:genName?0.6:1 }} onClick={generateContentNameFiltered} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo"}</button>
               {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{nameMsg}</p>}
             </CollapsibleCard>
 
             <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim">
-              <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginBottom:8 }}>
-                <span style={{ color:"#776798", fontSize:11 }}>Boletim de:</span>
+                <span style={{ color:"var(--texto-4)", fontSize:11 }}>Boletim de:</span>
                 {[{ id:"all", emoji:"🏫", label:"Todos" }, ...activeTurmas].map(sh => (
-                  <button key={sh.id} onClick={()=>setBoletimScope(sh.id)} style={{ background: boletimScope===sh.id ? "linear-gradient(135deg,#ec4899,#be185d)" : "#171026", color: boletimScope===sh.id ? "#fff" : "#a99ac9", border:`1px solid ${boletimScope===sh.id?"#ec4899":"#3b2a58"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
+                  <button key={sh.id} onClick={()=>setBoletimScope(sh.id)} style={{ background: boletimScope===sh.id ? "linear-gradient(135deg,#ec4899,#be185d)" : "var(--superficie)", color: boletimScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${boletimScope===sh.id?"#ec4899":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
                 ))}
               </div>
               <button onClick={()=>exportBoletins(boletimScope)} disabled={boletimBusy}
@@ -7942,7 +7942,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             </CollapsibleCard>
 
             <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro">
-              <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
               {activeTurmas.map(sh => {
                 const on = !!(meta.retro || {})[sh.id];
                 return (
@@ -7957,11 +7957,11 @@ function TeacherView({ onLogout, teacherAuth }) {
             {commonErrorsToday.length > 0 && (
               <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
                 <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
-                <p style={{ color:"#776798", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
+                <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
                   {commonErrorsToday.slice(0, 6).map(c => (
-                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"6px 10px" }}>
-                      <span style={{ color:"#f0e9fb", fontSize:12 }}>{c.label}</span>
+                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
+                      <span style={{ color:"var(--texto)", fontSize:12 }}>{c.label}</span>
                       <span style={{ background:"#f8717122", border:"1px solid #f87171", color:"#f87171", borderRadius:20, padding:"1px 9px", fontSize:11, fontWeight:800 }}>{c.count} aluno{c.count>1?"s":""}</span>
                     </div>
                   ))}
@@ -7973,7 +7973,7 @@ function TeacherView({ onLogout, teacherAuth }) {
           {/* direita */}
           <div className="code-main-col" style={{ flex:"1 1 420px", minWidth:300 }}>
             <div data-tour-prof="monitor-grid" className="cardfx" style={styles.card}>
-              <h3 style={{ color:"#fbbf24", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
+              <h3 style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
                 <span>👥 Monitoramento ({shown.length})</span>
                 <button onClick={analyzeClassCode} disabled={batchAnalyzing} title="Analisa o código de todo mundo mostrado aqui de uma vez, em vez de cada aluno precisar clicar Analisar código" style={{ ...styles.btn("#c084fc"), padding:"4px 10px", fontSize:11.5, opacity:batchAnalyzing?0.6:1 }}>{batchAnalyzing?"🧠 Analisando...":"🔍 Analisar turma"}</button>
                 {shown.length > 0 && <button type="button" aria-expanded={!monitorCollapsed} aria-controls="teacher-student-grid" onClick={()=>setMonitorCollapsed(value=>!value)} style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:11.5 }}>{monitorCollapsed ? "👥 Mostrar alunos" : "▴ Recolher alunos"}</button>}
@@ -7983,11 +7983,11 @@ function TeacherView({ onLogout, teacherAuth }) {
                       ⚠ {duplicateGroups.length} duplicado{duplicateGroups.length!==1?"s":""}
                     </span>
                     {showDupHover && (
-                      <div style={{ position:"absolute", top:"calc(100% + 6px)", left:0, zIndex:50, width:300, background:"linear-gradient(180deg,#2a2015,#1a1029)", border:"1px solid #fbbf24", borderRadius:12, padding:"12px 14px", boxShadow:"0 14px 40px rgba(0,0,0,.5)" }}>
-                        <p style={{ color:"#a99ac9", fontSize:12, margin:"0 0 8px", lineHeight:1.5 }}>Esse nome aparece em mais de um turno/turma — geralmente sobra de uma troca que falhou no meio. Clique no turno pra abrir e conferir.</p>
+                      <div style={{ position:"absolute", top:"calc(100% + 6px)", left:0, zIndex:50, width:300, background:"linear-gradient(180deg,#2a2015,var(--superficie-2))", border:"1px solid #fbbf24", borderRadius:12, padding:"12px 14px", boxShadow:"0 14px 40px rgba(0,0,0,.5)" }}>
+                        <p style={{ color:"var(--texto-3)", fontSize:12, margin:"0 0 8px", lineHeight:1.5 }}>Esse nome aparece em mais de um turno/turma — geralmente sobra de uma troca que falhou no meio. Clique no turno pra abrir e conferir.</p>
                         {duplicateGroups.map(g => (
                           <div key={g.name} style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", padding:"6px 0", borderTop:"1px solid #3b2a5855" }}>
-                            <b style={{ color:"#f0e9fb", fontSize:13 }}>{g.name}</b>
+                            <b style={{ color:"var(--texto)", fontSize:13 }}>{g.name}</b>
                             {g.list.map(s => (
                               <button key={studentKey(s)} onClick={()=>{ setShiftFilter(s.shift||"sem-turno"); setSelected(studentKey(s)); setShowDupHover(false); }} style={{ ...styles.badge("#fbbf24"), cursor:"pointer", border:"1px solid #fbbf24", background:"transparent" }}>{shiftLabel(s.shift, turmas)}</button>
                             ))}
@@ -7998,8 +7998,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                   </div>
                 )}
               </h3>
-              {batchAnalyzeMsg && <p style={{ color:batchAnalyzeMsg.startsWith("⚠")?"#fbbf24":"#a99ac9", fontSize:12, margin:"-6px 0 10px" }}>{batchAnalyzeMsg}</p>}
-              {shown.length===0 && <p style={{ color:"#776798", fontSize:13 }}>{students.length===0 ? "Aguardando alunos entrarem..." : "Nenhum aluno nesta turma. Veja outra turma no filtro acima."}</p>}
+              {batchAnalyzeMsg && <p style={{ color:batchAnalyzeMsg.startsWith("⚠")?"#fbbf24":"var(--texto-3)", fontSize:12, margin:"-6px 0 10px" }}>{batchAnalyzeMsg}</p>}
+              {shown.length===0 && <p style={{ color:"var(--texto-4)", fontSize:13 }}>{students.length===0 ? "Aguardando alunos entrarem..." : "Nenhum aluno nesta turma. Veja outra turma no filtro acima."}</p>}
               {shown.length > 0 && !monitorCollapsed && (
               <div id="teacher-student-grid" className="teacher-student-grid">
                 {sorted.map((s, tileIdx)=>{
@@ -8045,15 +8045,15 @@ function TeacherView({ onLogout, teacherAuth }) {
             </div>
 
             {/* Resumo automático (sem clicar em nada — só agregação dos dados) */}
-            <div className="cardfx" style={{ ...styles.card, borderColor:"#c084fc" }}>
-              <h3 style={{ color:"#c084fc", marginBottom:10 }}>📋 Resumo automático</h3>
+            <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
+              <h3 style={{ color:"var(--roxo)", marginBottom:10 }}>📋 Resumo automático</h3>
               <div style={{ display:"flex", flexDirection:"column", gap:8, fontSize:13 }}>
-                <div style={{ color: absentList.length ? "#f87171" : "#776798" }}>
+                <div style={{ color: absentList.length ? "#f87171" : "var(--texto-4)" }}>
                   {absentList.length > 0
                     ? <>🚫 <b>{absentList.length}</b> ausente{absentList.length>1?"s":""} hoje: {absentList.slice(0,5).map(s=>String(s.name).split(" ")[0]).join(", ")}{absentList.length>5?` e mais ${absentList.length-5}`:""}</>
                     : "✅ Ninguém ausente hoje nessa turma"}
                 </div>
-                <div style={{ color: needHelp.length ? "#fbbf24" : "#776798" }}>
+                <div style={{ color: needHelp.length ? "#fbbf24" : "var(--texto-4)" }}>
                   {needHelp.length > 0
                     ? <>⚠ <b>{needHelp.length}</b> com dificuldade agora: {needHelp.slice(0,5).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>5?` e mais ${needHelp.length-5}`:""}</>
                     : "✅ Ninguém com dificuldade agora"}
@@ -8071,18 +8071,18 @@ function TeacherView({ onLogout, teacherAuth }) {
 
             {/* Situação da turma */}
             <div className="cardfx" style={styles.card}>
-              <h3 style={{ color:"#fbbf24", marginBottom:10 }}>📈 Situação da turma</h3>
+              <h3 style={{ color:"var(--ouro-claro)", marginBottom:10 }}>📈 Situação da turma</h3>
               <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
                 <div style={{ flex:"1 1 200px" }}>
                   <p style={{ color:"#34d399", fontWeight:700, marginBottom:6 }}>✅ Indo bem ({goingWell.length})</p>
-                  {goingWell.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>—</p> : goingWell.map(s=>(
-                    <div key={s.name} style={{ fontSize:13, color:"#d6c9ec", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
+                  {goingWell.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>—</p> : goingWell.map(s=>(
+                    <div key={s.name} style={{ fontSize:13, color:"var(--texto-2)", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
                   ))}
                 </div>
                 <div style={{ flex:"1 1 200px" }}>
                   <p style={{ color:"#f87171", fontWeight:700, marginBottom:6 }}>⚠ Precisam de ajuda ({needHelp.length})</p>
-                  {needHelp.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>—</p> : needHelp.map(s=>(
-                    <div key={s.name} style={{ fontSize:13, color:"#d6c9ec", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
+                  {needHelp.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>—</p> : needHelp.map(s=>(
+                    <div key={s.name} style={{ fontSize:13, color:"var(--texto-2)", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
                   ))}
                 </div>
               </div>
@@ -8104,14 +8104,14 @@ function TeacherView({ onLogout, teacherAuth }) {
                 .slice(-14);
               if (trend.length < 2) return null;
               const delta = trend[trend.length-1].avg - trend[0].avg;
-              const trendLabel = delta >= 8 ? { text:"📈 Melhorando", color:"#34d399" } : delta <= -8 ? { text:"📉 Caindo", color:"#f87171" } : { text:"➡ Estável", color:"#a99ac9" };
+              const trendLabel = delta >= 8 ? { text:"📈 Melhorando", color:"#34d399" } : delta <= -8 ? { text:"📉 Caindo", color:"#f87171" } : { text:"➡ Estável", color:"var(--texto-3)" };
               return (
                 <div className="cardfx" style={styles.card}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10, flexWrap:"wrap", gap:8 }}>
-                    <h3 style={{ color:"#c084fc", margin:0 }}>📊 Evolução da turma nas últimas aulas</h3>
+                    <h3 style={{ color:"var(--roxo)", margin:0 }}>📊 Evolução da turma nas últimas aulas</h3>
                     <span style={{ ...styles.badge(trendLabel.color) }}>{trendLabel.text}</span>
                   </div>
-                  <p style={{ color:"#776798", fontSize:12, margin:"0 0 12px" }}>Média da nota de atividade de todos os alunos, dia a dia — ajuda a ver se a turma está indo melhor ou pior de uma aula pra outra.</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:12, margin:"0 0 12px" }}>Média da nota de atividade de todos os alunos, dia a dia — ajuda a ver se a turma está indo melhor ou pior de uma aula pra outra.</p>
                   <ClassTrendChart trend={trend} />
                 </div>
               );
@@ -8143,14 +8143,14 @@ function TeacherView({ onLogout, teacherAuth }) {
                 .slice(-14);
               if (trend.length < 2) return null;
               const delta = trend[trend.length-1].avg - trend[0].avg;
-              const trendLabel = delta >= 8 ? { text:"📈 Melhorando", color:"#34d399" } : delta <= -8 ? { text:"📉 Caindo", color:"#f87171" } : { text:"➡ Estável", color:"#a99ac9" };
+              const trendLabel = delta >= 8 ? { text:"📈 Melhorando", color:"#34d399" } : delta <= -8 ? { text:"📉 Caindo", color:"#f87171" } : { text:"➡ Estável", color:"var(--texto-3)" };
               return (
                 <div className="cardfx" style={styles.card}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10, flexWrap:"wrap", gap:8 }}>
                     <h3 style={{ color:"#199e70", margin:0 }}>🗓️ Evolução da presença nas últimas aulas</h3>
                     <span style={{ ...styles.badge(trendLabel.color) }}>{trendLabel.text}</span>
                   </div>
-                  <p style={{ color:"#776798", fontSize:12, margin:"0 0 12px" }}>Porcentagem de alunos presentes a cada aula (só conta quem já tinha entrado na turma naquele dia) — ajuda a perceber cedo se a frequência está caindo.</p>
+                  <p style={{ color:"var(--texto-4)", fontSize:12, margin:"0 0 12px" }}>Porcentagem de alunos presentes a cada aula (só conta quem já tinha entrado na turma naquele dia) — ajuda a perceber cedo se a frequência está caindo.</p>
                   <ClassTrendChart trend={trend} unit="%" gradId="attendanceTrendGrad" color="#199e70" />
                 </div>
               );
@@ -8160,7 +8160,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             {sel ? (
               <>
                 <div className="cardfx" data-teacher-student-detail style={styles.card}>
-                  <h3 style={{ color:"#fbbf24", display:"flex", alignItems:"center", gap:10 }}><Avatar cfg={sel.avatar} size={34} />{dot(isOnline(sel))}{sel.name}</h3>
+                  <h3 style={{ color:"var(--ouro-claro)", display:"flex", alignItems:"center", gap:10 }}><Avatar cfg={sel.avatar} size={34} />{dot(isOnline(sel))}{sel.name}</h3>
                   <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginTop:8 }}>
                     <span style={styles.badge(phaseColor(effectivePhase(sel)))}>{phaseLabel(effectivePhase(sel))}</span>
                     {sel.score!=null && <span style={styles.badge("#34d399")}>🏆 {sel.score} pts</span>}
@@ -8184,7 +8184,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                     if (selPartner) {
                       return (
                         <div>
-                          <p style={{ color:"#d6c9ec", fontSize:13, marginBottom:10 }}>
+                          <p style={{ color:"var(--texto-2)", fontSize:13, marginBottom:10 }}>
                             🤝 <b>{selPartner.helper}</b> está ajudando <b>{sel.name}</b> desde {new Date(selPartner.startedAt).toLocaleTimeString("pt-BR")}.
                           </p>
                           <button onClick={()=>doUnpairPartner(sel)} style={{ ...styles.btn("#f87171"), padding:"6px 14px", fontSize:12.5 }}>Desfazer parceria</button>
@@ -8192,19 +8192,19 @@ function TeacherView({ onLogout, teacherAuth }) {
                       );
                     }
                     if (selHelping) {
-                      return <p style={{ color:"#776798", fontSize:13 }}>{sel.name} já está ajudando <b>{selHelping.helped}</b> agora — espere terminar antes de parear de novo.</p>;
+                      return <p style={{ color:"var(--texto-4)", fontSize:13 }}>{sel.name} já está ajudando <b>{selHelping.helped}</b> agora — espere terminar antes de parear de novo.</p>;
                     }
                     const candidates = students
                       .filter(s => s.name!==sel.name && (s.shift||"sem-turno")===selShift && (s.shift||"")!==TEST_SHIFT.id
                         && !partners.some(p => p.status==="active" && (p.helper===s.name || p.helped===s.name)))
                       .sort((a,b) => { const rank = l=>l==="bem"?0:l==="neutro"?1:2; return rank(difficultyOf(a).level)-rank(difficultyOf(b).level); });
-                    if (candidates.length===0) return <p style={{ color:"#776798", fontSize:13 }}>Nenhum colega livre no turno agora pra parear.</p>;
+                    if (candidates.length===0) return <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum colega livre no turno agora pra parear.</p>;
                     return (
                       <div>
-                        <p style={{ color:"#776798", fontSize:11.5, marginBottom:8 }}>Escolha um colega livre pra ajudar {sel.name} — ele vê o código (só leitura) e os dois ganham pontos quando marcar como resolvido.</p>
+                        <p style={{ color:"var(--texto-4)", fontSize:11.5, marginBottom:8 }}>Escolha um colega livre pra ajudar {sel.name} — ele vê o código (só leitura) e os dois ganham pontos quando marcar como resolvido.</p>
                         <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:180, overflowY:"auto" }}>
                           {candidates.map(c => (
-                            <div key={c.name} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"6px 10px" }}>
+                            <div key={c.name} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
                               <span style={{ fontSize:12.5 }}>{c.name} {difficultyOf(c).level==="bem" && <span style={{color:"#34d399"}}>· livre</span>}</span>
                               <button onClick={()=>doPairPartner(sel, c.name)} style={{ ...styles.btn("#22d3ee"), padding:"4px 10px", fontSize:11.5 }}>Parear</button>
                             </div>
@@ -8220,13 +8220,13 @@ function TeacherView({ onLogout, teacherAuth }) {
                   <h4 style={{ color:"#fbbf24", marginBottom:12 }}>⚙️ Gerenciar aluno</h4>
                   <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
                     <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>✏️ Nome:</span>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>✏️ Nome:</span>
                       <input value={renameVal} onChange={e=>setRenameVal(e.target.value)} placeholder={sel.name}
-                        style={{ flex:1, minWidth:140, background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+                        style={{ flex:1, minWidth:140, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13, outline:"none" }} />
                       <button onClick={()=>doRenameStudent(sel)} disabled={!renameVal.trim()} style={{ ...styles.btn("#c084fc"), padding:"6px 14px", fontSize:12.5, opacity:renameVal.trim()?1:0.5 }}>Renomear</button>
                     </div>
                     <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🕑 Turma:</span>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🕑 Turma:</span>
                       {[...activeTurmas, TEST_SHIFT].filter(sh => sh.id !== (sel.shift||"sem-turno")).map(sh => (
                         <button key={sh.id} onClick={()=>doMoveStudent(sel, sh.id)} style={{ ...styles.btnGhost, padding:"6px 12px", fontSize:12.5 }}>
                           Mover p/ {sh.emoji} {sh.label}
@@ -8234,55 +8234,55 @@ function TeacherView({ onLogout, teacherAuth }) {
                       ))}
                     </div>
                     <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🏆 Nota:</span>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🏆 Nota:</span>
                       <input type="number" min={0} max={100} value={scoreVal} onChange={e=>setScoreVal(e.target.value)} placeholder={sel.score!=null?String(sel.score):"—"}
-                        style={{ width:90, background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+                        style={{ width:90, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13, outline:"none" }} />
                       <button onClick={()=>doSetScore(sel)} disabled={scoreVal===""} style={{ ...styles.btn("#34d399"), padding:"6px 14px", fontSize:12.5, opacity:scoreVal!==""?1:0.5 }}>Alterar nota da atividade</button>
                     </div>
                     <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🌙 Pontos Nyx:</span>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🌙 Pontos Nyx:</span>
                       <input type="number" min={1} max={10000} step={1} value={nyxPointVal} onChange={e=>setNyxPointVal(e.target.value)} placeholder="Quantidade"
-                        style={{ width:110, background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+                        style={{ width:110, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13, outline:"none" }} />
                       <button onClick={()=>doRestoreNyxPoints(sel)} disabled={!nyxPointVal || parseInt(nyxPointVal,10)<=0} style={{ ...styles.btn("#fbbf24"), padding:"6px 14px", fontSize:12.5, opacity:nyxPointVal && parseInt(nyxPointVal,10)>0?1:0.5 }}>Enviar pontos</button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 180px" }}>Total atual: <b style={{ color:"#fbbf24" }}>{sel.nyxPoints||0}</b> · use para recuperar progresso perdido.</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 180px" }}>Total atual: <b style={{ color:"#fbbf24" }}>{sel.nyxPoints||0}</b> · use para recuperar progresso perdido.</span>
                     </div>
                     <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🎖️ Conquista:</span>
-                      <select value={restoreAchievementId} onChange={e=>setRestoreAchievementId(e.target.value)} style={{flex:"1 1 220px",maxWidth:360,background:"#171026",border:"1px solid #3b2a58",borderRadius:8,padding:"7px 10px",color:"#f0e9fb",fontSize:13}}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🎖️ Conquista:</span>
+                      <select value={restoreAchievementId} onChange={e=>setRestoreAchievementId(e.target.value)} style={{flex:"1 1 220px",maxWidth:360,background:"var(--superficie)",border:"1px solid var(--borda)",borderRadius:8,padding:"7px 10px",color:"var(--texto)",fontSize:13}}>
                         <option value="">Escolher conquista perdida</option>
                         {ACHIEVEMENTS.filter(item=>!(sel.achievements||[]).includes(item.id) && (!item.langOnly || sel.shift===LANG_SHIFT.id)).map(item=><option key={item.id} value={item.id}>{item.emoji} {item.label}</option>)}
                       </select>
                       <button onClick={()=>doRestoreAchievement(sel)} disabled={!restoreAchievementId} style={{...styles.btn("#c084fc"),padding:"6px 14px",fontSize:12.5,opacity:restoreAchievementId?1:.5}}>Devolver conquista</button>
-                      <span style={{color:"#776798",fontSize:11.5,flex:"1 1 180px"}}>Restaura a medalha sem entregar os pontos da recompensa novamente.</span>
+                      <span style={{color:"var(--texto-4)",fontSize:11.5,flex:"1 1 180px"}}>Restaura a medalha sem entregar os pontos da recompensa novamente.</span>
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>💌 Boletim:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>💌 Boletim:</span>
                       <button onClick={()=>exportBoletins(sel)} disabled={boletimBusy} style={{ ...styles.btn("#c084fc"), padding:"6px 14px", fontSize:12.5, opacity:boletimBusy?0.6:1 }}>{boletimBusy ? "Gerando..." : `Gerar boletim de ${sel.name.split(" ")[0]}`}</button>
                       {boletimMsg && <span style={{ color: boletimMsg.startsWith("✅") ? "#34d399" : boletimMsg.startsWith("❌") ? "#f87171" : "#fbbf24", fontSize:11.5, flex:"1 1 160px" }}>{boletimMsg}</span>}
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🧩 Acessibilidade:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🧩 Acessibilidade:</span>
                       <button onClick={()=>doToggleAccessMode(sel)} style={{ ...styles.btn(selAccessMode?"#22d3ee":"#3b2a58"), padding:"6px 14px", fontSize:12.5 }}>
                         {selAccessMode ? "✅ Modo Guiado ativado" : "Ativar Modo Guiado"}
                       </button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>{selAccessMode ? "O editor de código deste aluno vira uma montagem de blocos clicáveis, com narração por voz." : "Troca o editor de código por blocos clicáveis + narração por voz, para alunos com dificuldade de ler/escrever/digitar."}</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>{selAccessMode ? "O editor de código deste aluno vira uma montagem de blocos clicáveis, com narração por voz." : "Troca o editor de código por blocos clicáveis + narração por voz, para alunos com dificuldade de ler/escrever/digitar."}</span>
                     </div>
                     {(() => {
                       const c = checkinMap[`${sel.shift||"sem-turno"}:${sel.name}`];
                       const mood = c ? checkinMoodInfo(c.mood) : null;
                       return (
-                        <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                          <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>😊 Chegou hoje:</span>
+                        <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                          <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>😊 Chegou hoje:</span>
                           {mood ? (
-                            <span style={{ ...styles.badge("#c084fc"), fontSize:12.5 }}>{mood.emoji} {mood.label} <span style={{ color:"#776798", fontWeight:400 }}>· {new Date(c.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span></span>
+                            <span style={{ ...styles.badge("#c084fc"), fontSize:12.5 }}>{mood.emoji} {mood.label} <span style={{ color:"var(--texto-4)", fontWeight:400 }}>· {new Date(c.at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span></span>
                           ) : (
-                            <span style={{ color:"#776798", fontSize:12 }}>Ainda não fez o check-in de hoje.</span>
+                            <span style={{ color:"var(--texto-4)", fontSize:12 }}>Ainda não fez o check-in de hoje.</span>
                           )}
                         </div>
                       );
                     })()}
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-start", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88, paddingTop:6 }}>💙 Apoio:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-start", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88, paddingTop:6 }}>💙 Apoio:</span>
                       <div style={{ flex:1, minWidth:220 }}>
                         <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                           {[
@@ -8297,13 +8297,13 @@ function TeacherView({ onLogout, teacherAuth }) {
                             const active = selSupport[flag] || bySelf;
                             return (
                               <button key={flag} onClick={()=>doToggleSupport(sel, flag, label)} title={bySelf ? `${hint} (o próprio aluno pediu este)` : hint}
-                                style={{ background: active ? (bySelf && !selSupport[flag] ? "#a855f7" : "#3b82f6") : "#171026", color: active ? "#fff" : "#a99ac9", border:`1px solid ${active ? (bySelf && !selSupport[flag] ? "#a855f7" : "#3b82f6") : "#3b2a58"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:12 }}>
+                                style={{ background: active ? (bySelf && !selSupport[flag] ? "#a855f7" : "#3b82f6") : "var(--superficie)", color: active ? "#fff" : "var(--texto-3)", border:`1px solid ${active ? (bySelf && !selSupport[flag] ? "#a855f7" : "#3b82f6") : "var(--borda)"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:12 }}>
                                 {bySelf && !selSupport[flag] ? "🙋 " : active ? "✓ " : ""}{label}
                               </button>
                             );
                           })}
                         </div>
-                        <p style={{ color:"#776798", fontSize:11.5, margin:"6px 0 0" }}>Perfis de apoio pra educação inclusiva — a tela do aluno se adapta sozinha. Só você vê essas marcações; os colegas não. <span style={{color:"#a855f7"}}>🙋 roxo</span> = o próprio aluno pediu; clique pra também fixar por sua conta (assim continua ativo mesmo se ele desmarcar).</p>
+                        <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"6px 0 0" }}>Perfis de apoio pra educação inclusiva — a tela do aluno se adapta sozinha. Só você vê essas marcações; os colegas não. <span style={{color:"#a855f7"}}>🙋 roxo</span> = o próprio aluno pediu; clique pra também fixar por sua conta (assim continua ativo mesmo se ele desmarcar).</p>
                       </div>
                     </div>
                     {sel.helpAt && Date.now() - sel.helpAt < 15 * 60 * 1000 && (
@@ -8324,45 +8324,45 @@ function TeacherView({ onLogout, teacherAuth }) {
                           const [y, m, dd] = d.split("-");
                           return (
                             <div key={d} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
-                              <span style={{ color:"#f0e9fb", fontSize:12.5 }}>📅 {dd}/{m}/{y}: <i>"{j.text}"</i></span>
+                              <span style={{ color:"var(--texto)", fontSize:12.5 }}>📅 {dd}/{m}/{y}: <i>"{j.text}"</i></span>
                               <button onClick={()=>doApproveJustification(sel, d)} style={{ ...styles.btn("#34d399"), padding:"5px 12px", fontSize:12 }}>✔ Justificar</button>
                             </div>
                           );
                         })}
                       </div>
                     )}
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>⌨️ Teclado:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>⌨️ Teclado:</span>
                       <button onClick={async ()=>{ await setKeyboardLaunch(sel.shift, sel.name, teacherAuth); flashMgmt(`⌨️ Tutorial de teclado aberto na tela de ${sel.name}.`); }} style={{ ...styles.btn("#22d3ee"), padding:"6px 14px", fontSize:12.5 }}>Abrir na tela do aluno</button>
-                      <span style={{ color: sel.keyboardDone ? "#34d399" : "#776798", fontSize:11.5, flex:"1 1 200px" }}>{sel.keyboardDone ? "✅ Já concluiu o tutorial." : "Ainda não concluiu o tutorial."}</span>
+                      <span style={{ color: sel.keyboardDone ? "#34d399" : "var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>{sel.keyboardDone ? "✅ Já concluiu o tutorial." : "Ainda não concluiu o tutorial."}</span>
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🔍 Vistoria:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🔍 Vistoria:</span>
                       <button onClick={()=>doToggleInspection(sel)} style={{ ...styles.btn(selInspection?"#22d3ee":"#3b2a58"), padding:"6px 14px", fontSize:12.5 }}>
                         {selInspection ? "✅ Vistoria aberta — Encerrar" : "Liberar fora do horário"}
                       </button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>{selInspection ? "Esse aluno consegue entrar agora, mesmo fora do horário configurado." : "Se o horário automático estiver fechado, isso libera só ESTE aluno pra você inspecionar o trabalho dele."}</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>{selInspection ? "Esse aluno consegue entrar agora, mesmo fora do horário configurado." : "Se o horário automático estiver fechado, isso libera só ESTE aluno pra você inspecionar o trabalho dele."}</span>
                     </div>
                     {sel.portfolioPublic && (
-                      <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                        <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🌟 Portfólio:</span>
+                      <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                        <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🌟 Portfólio:</span>
                         <span style={{ ...styles.badge("#c084fc"), fontSize:12.5 }}>✅ Link público ativo (ligado pelo aluno){sel.portfolioViews ? ` · ${sel.portfolioViews} visualização${sel.portfolioViews===1?"":"ões"}` : ""}</span>
                         <button onClick={()=>doDisablePortfolio(sel)} style={{ ...styles.btn("#f87171"), padding:"6px 14px", fontSize:12.5 }}>Desativar</button>
-                        <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>Só primeiro nome, avatar, conquistas e progresso — sem sobrenome, turma, nota comparada ou dado sensível. Expira sozinho em 60 dias.</span>
+                        <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>Só primeiro nome, avatar, conquistas e progresso — sem sobrenome, turma, nota comparada ou dado sensível. Expira sozinho em 60 dias.</span>
                       </div>
                     )}
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>📤 Código:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>📤 Código:</span>
                       <button onClick={()=>doSendClassCode(sel)} style={{ ...styles.btn("#22d3ee"), padding:"6px 14px", fontSize:12.5 }}>Enviar código da turma</button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>Manda todos os arquivos da aba "Meu código" (turno {shiftLabel(sel.shift, turmas)}) direto pro editor deste aluno.</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>Manda todos os arquivos da aba "Meu código" (turno {shiftLabel(sel.shift, turmas)}) direto pro editor deste aluno.</span>
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>📚 Resumo:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>📚 Resumo:</span>
                       <button onClick={()=>enviarResumoParaAluno(sel)} style={{ ...styles.btn("#fbbf24"), padding:"6px 14px", fontSize:12.5 }}>Enviar resumo de hoje</button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>Manda o resumo já gerado hoje (turno {shiftLabel(sel.shift, turmas)}) direto pro Caderno de resumos deste aluno.</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>Manda o resumo já gerado hoje (turno {shiftLabel(sel.shift, turmas)}) direto pro Caderno de resumos deste aluno.</span>
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>📄 PDF do dia:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>📄 PDF do dia:</span>
                       <button onClick={()=>{
                         const dayFiles = (proFilesByShift[sel.shift] || []).filter(f => (f.code||"").trim());
                         setDailyPdfCode(dayFiles.map(f => `// ===== ${f.name} =====\n${f.code}`).join("\n\n"));
@@ -8371,11 +8371,11 @@ function TeacherView({ onLogout, teacherAuth }) {
                       }} disabled={dailyPdfBusy} style={{ ...styles.btn("#c084fc"), padding:"6px 14px", fontSize:12.5, opacity: dailyPdfBusy ? 0.7 : 1 }}>
                         {dailyPdfBusy ? "⏳ Gerando..." : "Gerar resumo de hoje em PDF"}
                       </button>
-                      <span style={{ color:"#776798", fontSize:11.5, flex:"1 1 200px" }}>Confirme o código de hoje e o Nyx gera a explicação — bom pra mandar pra quem faltou.</span>
+                      <span style={{ color:"var(--texto-4)", fontSize:11.5, flex:"1 1 200px" }}>Confirme o código de hoje e o Nyx gera a explicação — bom pra mandar pra quem faltou.</span>
                       {dailyPdfMsg && <p style={{ width:"100%", margin:0, color: dailyPdfMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:11.5 }}>{dailyPdfMsg}</p>}
                     </div>
-                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid #3b2a58", paddingTop:10 }}>
-                      <span style={{ color:"#a99ac9", fontSize:13, minWidth:88 }}>🗑️ Perfil:</span>
+                    <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", borderTop:"1px solid var(--borda)", paddingTop:10 }}>
+                      <span style={{ color:"var(--texto-3)", fontSize:13, minWidth:88 }}>🗑️ Perfil:</span>
                       {confirmDelete ? (
                         <>
                           <span style={{ color:"#f87171", fontSize:13 }}>Excluir <b>{sel.name}</b> e tudo o que ele fez? Não dá para desfazer.</span>
@@ -8388,11 +8388,11 @@ function TeacherView({ onLogout, teacherAuth }) {
                     </div>
                   </div>
                 </div>
-                <section className="cardfx" data-tour-prof="student-code-editor" style={{ ...styles.card, borderColor:studentCodeDraft ? "#22d3ee" : "#3b2a58" }}>
+                <section className="cardfx" data-tour-prof="student-code-editor" style={{ ...styles.card, borderColor:studentCodeDraft ? "#22d3ee" : "var(--borda)" }}>
                   <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap", marginBottom:10 }}>
                     <div>
-                      <h4 style={{ color:"#c084fc", margin:0 }}>💻 Código do aluno</h4>
-                      <p style={{ color:"#776798", fontSize:11.5, margin:"4px 0 0" }}>{studentCodeDraft ? "Edite abaixo e salve diretamente no perfil do aluno." : "Visualização protegida. Entre no modo de edição somente quando precisar corrigir algo."}</p>
+                      <h4 style={{ color:"var(--roxo)", margin:0 }}>💻 Código do aluno</h4>
+                      <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"4px 0 0" }}>{studentCodeDraft ? "Edite abaixo e salve diretamente no perfil do aluno." : "Visualização protegida. Entre no modo de edição somente quando precisar corrigir algo."}</p>
                     </div>
                     {!studentCodeDraft && <button onClick={()=>beginStudentCodeEdit(sel)} style={{ ...styles.btn("#22d3ee"), padding:"7px 14px", fontSize:12.5 }}>✏️ Editar código</button>}
                   </div>
@@ -8404,7 +8404,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                       <VSEditor value={studentCodeDraft[studentCodeActive]?.code || ""} filename={studentCodeDraft[studentCodeActive]?.name || "Program.cs"} autoFocus onChange={newCode=>setStudentCodeDraft(current=>current.map((f,i)=>i===studentCodeActive?{...f,code:newCode}:f))} />
                       {studentCodeConflict && <div role="alert" style={{ marginTop:10, border:"1px solid #fbbf24", background:"#fbbf2410", borderRadius:8, padding:10 }}>
                         <strong style={{ color:"#fbbf24", fontSize:12.5 }}>⚠️ O código mudou enquanto você editava.</strong>
-                        <p style={{ color:"#d6c9ec", fontSize:11.5, margin:"4px 0 8px" }}>O aluno ou outra sessão salvou uma versão mais nova. Recarregue para não perder essa mudança, ou substitua somente se tiver certeza.</p>
+                        <p style={{ color:"var(--texto-2)", fontSize:11.5, margin:"4px 0 8px" }}>O aluno ou outra sessão salvou uma versão mais nova. Recarregue para não perder essa mudança, ou substitua somente se tiver certeza.</p>
                         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                           <button onClick={()=>beginStudentCodeEdit(sel)} style={{ ...styles.btnGhost, padding:"6px 12px", fontSize:11.5 }}>↻ Recarregar versão atual</button>
                           <button onClick={()=>saveStudentCodeEdit(sel,true)} disabled={studentCodeSaving} style={{ ...styles.btn("#fbbf24"), padding:"6px 12px", fontSize:11.5 }}>Substituir mesmo assim</button>
@@ -8417,7 +8417,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                     </>
                   ) : codeFilesOf(sel).map((f,i)=>(
                     <div key={`${f.name}-${i}`} style={{ marginTop:i?12:0 }}>
-                      <h5 style={{ color:"#c084fc", margin:"0 0 7px" }}>📄 {f.name}</h5>
+                      <h5 style={{ color:"var(--roxo)", margin:"0 0 7px" }}>📄 {f.name}</h5>
                       <CodeBlock code={f.code || "(vazio)"} filename={f.name || "Program.cs"} compact wrap />
                     </div>
                   ))}
@@ -8425,17 +8425,17 @@ function TeacherView({ onLogout, teacherAuth }) {
                 </section>
                 {sel.scoreHistory && Object.keys(sel.scoreHistory).length > 0 && (
                   <div className="cardfx" style={styles.card}>
-                    <h4 style={{ color:"#c084fc", marginBottom:12 }}>📈 Histórico de notas (atividades)</h4>
+                    <h4 style={{ color:"var(--roxo)", marginBottom:12 }}>📈 Histórico de notas (atividades)</h4>
                     <PerformanceChart entries={Object.entries(sel.scoreHistory).sort(([a],[b])=>a.localeCompare(b))} />
                   </div>
                 )}
-                {sel.feedback && <div className="cardfx" style={styles.card}><h4 style={{ color:"#c084fc", marginBottom:6 }}>🤖 Nyx (último aviso)</h4><p style={{ color:sel.feedback.ok?"#34d399":"#f87171", fontSize:13 }}>{sel.feedback.ok?"✅":"⚠"} {sel.feedback.message}</p></div>}
+                {sel.feedback && <div className="cardfx" style={styles.card}><h4 style={{ color:"var(--roxo)", marginBottom:6 }}>🤖 Nyx (último aviso)</h4><p style={{ color:sel.feedback.ok?"#34d399":"#f87171", fontSize:13 }}>{sel.feedback.ok?"✅":"⚠"} {sel.feedback.message}</p></div>}
                 {sel.answers && sel.dynamicActivity && (
                   <div className="cardfx" style={styles.card}>
-                    <h4 style={{ color:"#c084fc", marginBottom:10 }}>📝 Atividade</h4>
+                    <h4 style={{ color:"var(--roxo)", marginBottom:10 }}>📝 Atividade</h4>
                     {sel.dynamicActivity.map((q,i)=>(
-                      <div key={i} style={{ marginBottom:10, background:"#171026", borderRadius:8, padding:"8px 12px" }}>
-                        <p style={{ fontSize:13, color:"#a99ac9", marginBottom:4 }}>{i+1}. {q.q}</p>
+                      <div key={i} style={{ marginBottom:10, background:"var(--superficie)", borderRadius:8, padding:"8px 12px" }}>
+                        <p style={{ fontSize:13, color:"var(--texto-3)", marginBottom:4 }}>{i+1}. {q.q}</p>
                         <span style={styles.badge(sel.answers[i]===q.correct?"#34d399":"#f87171")}>{sel.answers[i]===q.correct?"✅ Correto":"❌ Errado"}</span>
                       </div>
                     ))}
@@ -8445,13 +8445,13 @@ function TeacherView({ onLogout, teacherAuth }) {
                   const fb = sel.finalFeedback;
                   const st = fb && typeof fb === "object" && Array.isArray(fb.secoes);
                   const text = st ? [fb.intro, ...fb.secoes.map(s=>`${s.titulo}: ${s.explicacao}`), fb.dica ? `Dica: ${fb.dica}` : ""].filter(Boolean).join("\n") : (typeof fb === "string" ? fb : "");
-                  return text ? <div className="cardfx" style={styles.card}><h4 style={{ color:"#c084fc", marginBottom:8 }}>🤖 Feedback do Nyx ao aluno</h4><p style={{ color:"#d6c9ec", fontSize:13, lineHeight:1.7, whiteSpace:"pre-wrap" }}>{text}</p></div> : null;
+                  return text ? <div className="cardfx" style={styles.card}><h4 style={{ color:"var(--roxo)", marginBottom:8 }}>🤖 Feedback do Nyx ao aluno</h4><p style={{ color:"var(--texto-2)", fontSize:13, lineHeight:1.7, whiteSpace:"pre-wrap" }}>{text}</p></div> : null;
                 })()}
               </>
             ) : (
               <div className="cardfx" style={{ ...styles.card, textAlign:"center", padding:40 }}>
                 <div style={{ fontSize:36 }}>👆</div>
-                <p style={{ color:"#776798" }}>Clique em um aluno no monitoramento para ver o código, a atividade e os detalhes.</p>
+                <p style={{ color:"var(--texto-4)" }}>Clique em um aluno no monitoramento para ver o código, a atividade e os detalhes.</p>
               </div>
             )}
           </div>
@@ -8498,8 +8498,8 @@ function TeacherView({ onLogout, teacherAuth }) {
             <div data-tour-prof="code-info" className="cardfx" style={{ ...styles.card, padding:12, margin:"6px 0" }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap" }}>
                 <div style={{ flex:"1 1 260px" }}>
-                  <h3 style={{ color:"#fbbf24", margin:0, fontSize:15 }}>👨‍💻 Meu código</h3>
-                  <p style={{ color:"#a99ac9", fontSize:12.5, margin:"3px 0 0", lineHeight:1.5 }}>Cada turma tem seu próprio exemplo. Programe aqui e gere o nome do conteúdo a partir dele — é isso que aparece no calendário.</p>
+                  <h3 style={{ color:"var(--ouro-claro)", margin:0, fontSize:15 }}>👨‍💻 Meu código</h3>
+                  <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"3px 0 0", lineHeight:1.5 }}>Cada turma tem seu próprio exemplo. Programe aqui e gere o nome do conteúdo a partir dele — é isso que aparece no calendário.</p>
                 </div>
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   <button style={{ ...styles.btn("#34d399"), padding:"7px 12px", fontSize:12.5 }} onClick={()=>setShowLessons(true)} title="Sua biblioteca de aulas: salve o código atual com um nome e reutilize quando quiser">📚 Minhas aulas</button>
@@ -8518,10 +8518,10 @@ function TeacherView({ onLogout, teacherAuth }) {
             <button style={styles.btnGhost} onClick={()=>setTab("materials")}>📚 Abrir resumos, atividades e provas</button>
 
             <div data-tour-prof="analise-nyx" className="cardfx" style={{ ...styles.card, padding:12, margin:"6px 0" }}>
-              <h3 style={{ color:"#fbbf24", margin:0, fontSize:15 }}>✨ Análise de código do Nyx</h3>
-              <p style={{ color:"#a99ac9", fontSize:12.5, margin:"4px 0 10px", lineHeight:1.5 }}>Enquanto o Nyx analisa o código de um aluno, o editor pode ficar travado até a resposta chegar, ou continuar liberado pra ele seguir digitando.</p>
-              <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:12.5, color:"#a99ac9", cursor:"pointer" }}>
-                <input type="checkbox" checked={meta.lockDuringAnalysis === false} onChange={toggleLockDuringAnalysis} style={{ width:16, height:16, accentColor:"#c084fc" }} />
+              <h3 style={{ color:"var(--ouro-claro)", margin:0, fontSize:15 }}>✨ Análise de código do Nyx</h3>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"4px 0 10px", lineHeight:1.5 }}>Enquanto o Nyx analisa o código de um aluno, o editor pode ficar travado até a resposta chegar, ou continuar liberado pra ele seguir digitando.</p>
+              <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:12.5, color:"var(--texto-3)", cursor:"pointer" }}>
+                <input type="checkbox" checked={meta.lockDuringAnalysis === false} onChange={toggleLockDuringAnalysis} style={{ width:16, height:16, accentColor:"var(--roxo)" }} />
                 Deixar o aluno continuar escrevendo enquanto o Nyx analisa (por padrão, o editor trava até terminar)
               </label>
             </div>
@@ -8538,20 +8538,20 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div style={{ display:"flex", gap:14, padding:14, maxWidth:900, margin:"0 auto", alignItems:"flex-start", flexWrap:"wrap" }}>
           <div data-tour-prof="calendar-body" className="cardfx" style={{ ...styles.card, flex:"1 1 380px" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8, marginBottom:12 }}>
-              <h3 style={{ color:"#fbbf24", margin:0 }}>🗓️ Calendário de aulas</h3>
+              <h3 style={{ color:"var(--ouro-claro)", margin:0 }}>🗓️ Calendário de aulas</h3>
               <div style={{ display:"flex", gap:8 }}>
                 {activeTurmas.map(sh => (
                   <button key={sh.id} onClick={()=>setCodeShift(sh.id)} style={styles.tab(codeShift===sh.id)}>{sh.emoji} {sh.label}</button>
                 ))}
               </div>
             </div>
-            <p style={{ color:"#a99ac9", fontSize:13, marginBottom:12 }}>Os dias com aula ficam em verde (são marcados sozinhos quando há alunos online, e você também pode clicar para marcar/desmarcar). O 📖 indica os dias que já têm conteúdo gerado para a turma {shiftMeta(codeShift, turmas).label} — passe o mouse para ver o tema.</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13, marginBottom:12 }}>Os dias com aula ficam em verde (são marcados sozinhos quando há alunos online, e você também pode clicar para marcar/desmarcar). O 📖 indica os dias que já têm conteúdo gerado para a turma {shiftMeta(codeShift, turmas).label} — passe o mouse para ver o tema.</p>
             <Calendar classDays={turmaCalendar(meta, codeShift).classDays} contentNames={calContentNames} onToggle={toggleClassDay} />
           </div>
           <div data-tour-prof="cidade" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:12 }}>📍 Cidade no DF da turma {shiftMeta(codeShift, turmas).label}</h3>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:12 }}>📍 Cidade no DF da turma {shiftMeta(codeShift, turmas).label}</h3>
             <input list="df-cities" value={cityInput} onChange={e=>setCityInput(e.target.value)} onBlur={saveCity} placeholder="Ex: Ceilândia"
-              style={{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:10, padding:"10px 12px", color:"#f0e9fb", fontSize:15, boxSizing:"border-box" }} />
+              style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, padding:"10px 12px", color:"var(--texto)", fontSize:15, boxSizing:"border-box" }} />
             <datalist id="df-cities">{DF_CITIES.map(c=><option key={c} value={c} />)}</datalist>
             <button style={{ ...styles.btn("#c084fc"), marginTop:10 }} onClick={saveCity}>Salvar cidade</button>
             {(() => { const cal = turmaCalendar(meta, codeShift); return (<>
@@ -8559,13 +8559,13 @@ function TeacherView({ onLogout, teacherAuth }) {
             {cal.cityClosed && (
               <p style={{ color:"#fbbf24", fontSize:13, marginTop:10, lineHeight:1.6 }}>⏸ {cal.city} foi encerrada. A contagem de dias de aula está pausada — digite a próxima cidade acima para retomar.</p>
             )}
-            <hr style={{ borderColor:"#3b2a58", margin:"14px 0" }}/>
-            <p style={{ color:"#a99ac9", fontSize:13 }}>Total de dias de aula registrados: <b style={{ color:"#f0e9fb" }}>{cal.classDays.length}</b></p>
-            <hr style={{ borderColor:"#3b2a58", margin:"14px 0" }}/>
+            <hr style={{ borderColor:"var(--borda)", margin:"14px 0" }}/>
+            <p style={{ color:"var(--texto-3)", fontSize:13 }}>Total de dias de aula registrados: <b style={{ color:"var(--texto)" }}>{cal.classDays.length}</b></p>
+            <hr style={{ borderColor:"var(--borda)", margin:"14px 0" }}/>
             <p style={{ color:"#fbbf24", fontWeight:700, fontSize:13, marginBottom:6 }}>🏆 Hall da Fama</p>
-            <p style={{ color:"#a99ac9", fontSize:12.5, lineHeight:1.6, margin:"0 0 10px" }}>Quando a carreta for mudar de cidade, encerre aqui: guarda uma placa com quem mais se destacou, pros alunos da próxima cidade verem, e baixa um relatório de despedida em PDF pra você guardar. Não apaga nada da turma atual — exceto a data de nascimento de todos, que some pra sempre.</p>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.6, margin:"0 0 10px" }}>Quando a carreta for mudar de cidade, encerre aqui: guarda uma placa com quem mais se destacou, pros alunos da próxima cidade verem, e baixa um relatório de despedida em PDF pra você guardar. Não apaga nada da turma atual — exceto a data de nascimento de todos, que some pra sempre.</p>
             {cal.cityClosed ? (
-              <p style={{ color:"#776798", fontSize:12.5, lineHeight:1.6 }}>🏆 {cal.city} já foi encerrada — defina a próxima cidade acima antes de encerrar de novo.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:12.5, lineHeight:1.6 }}>🏆 {cal.city} já foi encerrada — defina a próxima cidade acima antes de encerrar de novo.</p>
             ) : confirmCloseCity ? (
               <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                 <button style={{ ...styles.btn("#fbbf24"), opacity:farewellBusy?0.6:1 }} onClick={doCloseCity} disabled={farewellBusy}>{farewellBusy ? "Gerando relatório..." : `Sim, encerrar ${cal.city || "a cidade"}`}</button>
@@ -8579,18 +8579,18 @@ function TeacherView({ onLogout, teacherAuth }) {
             <button style={{ ...styles.btn("#06b6d4"), width:"100%", marginTop:10 }} onClick={()=>{ getHallOfFame(codeShift).then(setTripHallEntries); setShowTripOverview(true); }}>📊 Visão da Viagem ({shiftMeta(codeShift, turmas).label})</button>
           </div>
           <div data-tour-prof="backup" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:4 }}>💾 Backup automático</h3>
-            <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Todo dia de madrugada o Nyx guarda uma cópia de segurança de tudo sozinho, sem precisar fazer nada. Aqui você confere quando foi o último e pode forçar um agora se quiser.</p>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>💾 Backup automático</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Todo dia de madrugada o Nyx guarda uma cópia de segurança de tudo sozinho, sem precisar fazer nada. Aqui você confere quando foi o último e pode forçar um agora se quiser.</p>
             {autoBackupList === null ? (
               <button style={{ ...styles.btnGhost, width:"100%" }} onClick={loadAutoBackups}>Ver backups</button>
             ) : autoBackupList.length === 0 ? (
-              <p style={{ color:"#776798", fontSize:12.5 }}>Nenhum backup ainda — o primeiro roda sozinho na próxima madrugada, ou clique abaixo pra fazer um agora.</p>
+              <p style={{ color:"var(--texto-4)", fontSize:12.5 }}>Nenhum backup ainda — o primeiro roda sozinho na próxima madrugada, ou clique abaixo pra fazer um agora.</p>
             ) : (
               <div style={{ display:"flex", flexDirection:"column", gap:4, maxHeight:120, overflowY:"auto", marginBottom:10 }}>
                 {autoBackupList.slice(0,6).map(b => {
                   const dt = b.key.replace("backup:","");
                   const d = new Date(dt);
-                  return <span key={b.key} style={{ color:"#a99ac9", fontSize:11.5 }}>🗓️ {isNaN(d) ? dt : d.toLocaleString("pt-BR")} · {(b.size/1024).toFixed(0)}KB</span>;
+                  return <span key={b.key} style={{ color:"var(--texto-3)", fontSize:11.5 }}>🗓️ {isNaN(d) ? dt : d.toLocaleString("pt-BR")} · {(b.size/1024).toFixed(0)}KB</span>;
                 })}
               </div>
             )}
@@ -8598,26 +8598,26 @@ function TeacherView({ onLogout, teacherAuth }) {
             {autoBackupMsg && <p style={{ color: autoBackupMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:12.5, marginTop:8 }}>{autoBackupMsg}</p>}
           </div>
           <div data-tour-prof="relatorio" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:4 }}>📄 Relatório de Comprovação</h3>
-            <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Gera o relatório oficial com todos os alunos: nome, nota e fotos do código/notas/prova de cada um. Baixa como .docx — dá pra editar depois. Clique no fim do mês.</p>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>📄 Relatório de Comprovação</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Gera o relatório oficial com todos os alunos: nome, nota e fotos do código/notas/prova de cada um. Baixa como .docx — dá pra editar depois. Clique no fim do mês.</p>
             <button style={{ ...styles.btn("#fbbf24"), width:"100%", opacity:relatorioBusy?0.6:1 }} onClick={doGerarRelatorio} disabled={relatorioBusy}>{relatorioBusy ? "Gerando relatório..." : "📄 Gerar Relatório de Comprovação"}</button>
             {relatorioMsg && <p style={{ color: relatorioMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:12.5, marginTop:8 }}>{relatorioMsg}</p>}
           </div>
           <div className="cardfx" style={{ ...styles.card, flex:"1 1 300px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:4 }}>🏫 Turmas</h3>
-            <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Tem mais de uma turma no mesmo turno (ex: duas de tarde)? Crie uma turma extra aqui — ela ganha lista de alunos, prova, calendário e monitoramento totalmente separados das outras.</p>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>🏫 Turmas</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Tem mais de uma turma no mesmo turno (ex: duas de tarde)? Crie uma turma extra aqui — ela ganha lista de alunos, prova, calendário e monitoramento totalmente separados das outras.</p>
             {turmas.map(t => (
               <div key={t.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"6px 0", opacity: t.archived ? 0.5 : 1 }}>
                 <span style={{ width:10, height:10, borderRadius:"50%", background:t.color, flexShrink:0 }} />
-                <span style={{ flex:1, fontSize:13, color:"#f0e9fb" }}>{t.emoji} {t.label}{t.archived ? " (arquivada)" : ""}</span>
-                <button onClick={()=>arquivarTurma(t.id, !t.archived)} style={{ background:"transparent", border:"1px solid #3b2a58", color:"#a99ac9", borderRadius:8, padding:"4px 10px", fontSize:11.5, cursor:"pointer" }}>
+                <span style={{ flex:1, fontSize:13, color:"var(--texto)" }}>{t.emoji} {t.label}{t.archived ? " (arquivada)" : ""}</span>
+                <button onClick={()=>arquivarTurma(t.id, !t.archived)} style={{ background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:8, padding:"4px 10px", fontSize:11.5, cursor:"pointer" }}>
                   {t.archived ? "Reativar" : "Arquivar"}
                 </button>
               </div>
             ))}
             <div style={{ display:"flex", gap:8, marginTop:12, flexWrap:"wrap", alignItems:"center" }}>
-              <input value={novaTurmaLabel} onChange={e=>setNovaTurmaLabel(e.target.value)} placeholder="Nome da turma (ex: Vespertino B)" style={{ flex:"1 1 160px", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
-              <select value={novaTurmaPeriod} onChange={e=>setNovaTurmaPeriod(e.target.value)} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13 }}>
+              <input value={novaTurmaLabel} onChange={e=>setNovaTurmaLabel(e.target.value)} placeholder="Nome da turma (ex: Vespertino B)" style={{ flex:"1 1 160px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13, outline:"none" }} />
+              <select value={novaTurmaPeriod} onChange={e=>setNovaTurmaPeriod(e.target.value)} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13 }}>
                 <option value="matutino">☀️ Manhã</option>
                 <option value="vespertino">🌙 Tarde</option>
               </select>
@@ -8626,8 +8626,8 @@ function TeacherView({ onLogout, teacherAuth }) {
             {turmaMsg && <p style={{ color: turmaMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:12.5, marginTop:8 }}>{turmaMsg}</p>}
           </div>
           <div data-tour-prof="horario" className="cardfx" style={{ ...styles.card, flex:"1 1 300px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:4 }}>🕐 Horário da turma ({shiftMeta(codeShift, turmas).label})</h3>
-            <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Defina o horário e o Nyx libera/bloqueia o perfil dos alunos sozinho. Deixe em branco pra não restringir nada.</p>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>🕐 Horário da turma ({shiftMeta(codeShift, turmas).label})</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Defina o horário e o Nyx libera/bloqueia o perfil dos alunos sozinho. Deixe em branco pra não restringir nada.</p>
             {(() => {
               const sc = schedule[codeShift] || {};
               const setSc = (patch) => setSchedule(prev => ({ ...prev, [codeShift]: { ...(prev[codeShift]||{}), ...patch } }));
@@ -8635,28 +8635,28 @@ function TeacherView({ onLogout, teacherAuth }) {
               return (
                 <>
                   <div className="mobile-grid-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:8 }}>
-                    <label style={{ fontSize:11.5, color:"#a99ac9" }}>Início da aula
-                      <input type="time" value={sc.start||""} onChange={e=>setSc({start:e.target.value})} style={{ width:"100%", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 8px", color:"#f0e9fb", fontSize:13, marginTop:3 }} />
+                    <label style={{ fontSize:11.5, color:"var(--texto-3)" }}>Início da aula
+                      <input type="time" value={sc.start||""} onChange={e=>setSc({start:e.target.value})} style={{ width:"100%", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 8px", color:"var(--texto)", fontSize:13, marginTop:3 }} />
                     </label>
-                    <label style={{ fontSize:11.5, color:"#a99ac9" }}>Fim da aula
-                      <input type="time" value={sc.end||""} onChange={e=>setSc({end:e.target.value})} style={{ width:"100%", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 8px", color:"#f0e9fb", fontSize:13, marginTop:3 }} />
+                    <label style={{ fontSize:11.5, color:"var(--texto-3)" }}>Fim da aula
+                      <input type="time" value={sc.end||""} onChange={e=>setSc({end:e.target.value})} style={{ width:"100%", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 8px", color:"var(--texto)", fontSize:13, marginTop:3 }} />
                     </label>
                   </div>
                   <div className="mobile-grid-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
-                    <label style={{ fontSize:11.5, color:"#a99ac9" }}>Início do intervalo
-                      <input type="time" value={sc.breakStart||""} onChange={e=>setSc({breakStart:e.target.value})} style={{ width:"100%", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 8px", color:"#f0e9fb", fontSize:13, marginTop:3 }} />
+                    <label style={{ fontSize:11.5, color:"var(--texto-3)" }}>Início do intervalo
+                      <input type="time" value={sc.breakStart||""} onChange={e=>setSc({breakStart:e.target.value})} style={{ width:"100%", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 8px", color:"var(--texto)", fontSize:13, marginTop:3 }} />
                     </label>
-                    <label style={{ fontSize:11.5, color:"#a99ac9" }}>Duração (min)
-                      <input type="number" min={0} value={sc.breakMin||""} onChange={e=>setSc({breakMin:e.target.value})} placeholder="ex: 15" style={{ width:"100%", background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 8px", color:"#f0e9fb", fontSize:13, marginTop:3, boxSizing:"border-box" }} />
+                    <label style={{ fontSize:11.5, color:"var(--texto-3)" }}>Duração (min)
+                      <input type="number" min={0} value={sc.breakMin||""} onChange={e=>setSc({breakMin:e.target.value})} placeholder="ex: 15" style={{ width:"100%", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 8px", color:"var(--texto)", fontSize:13, marginTop:3, boxSizing:"border-box" }} />
                     </label>
                   </div>
                   <button style={{ ...styles.btn("#c084fc"), width:"100%", padding:"8px 0", fontSize:13 }} onClick={saveSchedule}>💾 Salvar horário</button>
                   {scheduleMsg && <p style={{ color:"#34d399", fontSize:12, margin:"8px 0 0" }}>{scheduleMsg}</p>}
-                  <label style={{ display:"flex", alignItems:"center", gap:8, marginTop:12, fontSize:12.5, color:"#a99ac9", cursor:"pointer" }}>
-                    <input type="checkbox" checked={!!meta.allowWeekend} onChange={toggleAllowWeekend} style={{ width:16, height:16, accentColor:"#c084fc" }} />
+                  <label style={{ display:"flex", alignItems:"center", gap:8, marginTop:12, fontSize:12.5, color:"var(--texto-3)", cursor:"pointer" }}>
+                    <input type="checkbox" checked={!!meta.allowWeekend} onChange={toggleAllowWeekend} style={{ width:16, height:16, accentColor:"var(--roxo)" }} />
                     Permitir aulas no fim de semana (por padrão, sábado e domingo ficam fechados)
                   </label>
-                  <p style={{ fontSize:12, margin:"10px 0 0", fontWeight:700, color: !status.configured ? "#776798" : status.isWeekend ? "#818cf8" : status.open ? (status.inBreak ? "#22d3ee" : "#34d399") : "#f87171" }}>
+                  <p style={{ fontSize:12, margin:"10px 0 0", fontWeight:700, color: !status.configured ? "var(--texto-4)" : status.isWeekend ? "#818cf8" : status.open ? (status.inBreak ? "#22d3ee" : "#34d399") : "#f87171" }}>
                     {!status.configured ? "⚪ Sem restrição — aberto o dia todo" : status.isWeekend ? "🌙 Fechado — fim de semana" : status.inBreak ? `🍎 Em intervalo agora (volta em ${status.minutesToBreakEnd}min)` : status.open ? "🟢 Aula liberada agora" : status.before ? `🔴 Fechado — abre às ${sc.start}` : "🔴 Fechado — aula já encerrou hoje"}
                   </p>
                 </>
@@ -8664,10 +8664,10 @@ function TeacherView({ onLogout, teacherAuth }) {
             })()}
           </div>
           <div className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"#fbbf24", marginBottom:8 }}>📖 Conteúdo de hoje ({shiftMeta(codeShift, turmas).label})</h3>
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:8 }}>📖 Conteúdo de hoje ({shiftMeta(codeShift, turmas).label})</h3>
             {contentFor(codeShift)
               ? <p style={{ color:"#34d399", fontSize:16, fontWeight:600, lineHeight:1.5, margin:"4px 0 12px" }}>{contentFor(codeShift)}</p>
-              : <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"4px 0 12px" }}>Ainda não gerado. Programe o exemplo do dia na aba <b>Meu código</b> e clique abaixo para criar um nome automático.</p>}
+              : <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"4px 0 12px" }}>Ainda não gerado. Programe o exemplo do dia na aba <b>Meu código</b> e clique abaixo para criar um nome automático.</p>}
             <button style={{ ...styles.btn("#c084fc"), width:"100%", opacity:genName?0.6:1 }} onClick={()=>generateContentName(codeShift)} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo de hoje"}</button>
             {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:10, lineHeight:1.5 }}>{nameMsg}</p>}
           </div>
@@ -8678,19 +8678,19 @@ function TeacherView({ onLogout, teacherAuth }) {
       {tab==="feedback" && (
         <div style={{ padding:14, maxWidth:760, margin:"0 auto" }}>
           <div data-tour-prof="feedback-body" className="cardfx" style={styles.card}>
-            <h3 style={{ color:"#fbbf24", marginBottom:12 }}>💬 Feedback dos alunos sobre as aulas</h3>
-            <p style={{ color:"#a99ac9", fontSize:12.5, margin:"-4px 0 12px" }}>Do mais recente para o mais antigo, com a turma de cada aluno.</p>
-            {feedbacks.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum aluno enviou feedback ainda. Eles podem avaliar ao terminar a aula.</p> : (
+            <h3 style={{ color:"var(--ouro-claro)", marginBottom:12 }}>💬 Feedback dos alunos sobre as aulas</h3>
+            <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"-4px 0 12px" }}>Do mais recente para o mais antigo, com a turma de cada aluno.</p>
+            {feedbacks.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno enviou feedback ainda. Eles podem avaliar ao terminar a aula.</p> : (
               feedbacks.map(s=>(
-                <div key={s.name} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:10, padding:14, marginBottom:10 }}>
+                <div key={s.name} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:10, padding:14, marginBottom:10 }}>
                   <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:6, flexWrap:"wrap" }}>
                     <Avatar cfg={s.avatar} size={30} />
                     <b>{s.name}</b>
                     <span style={{ ...styles.badge(s.shift===TEST_SHIFT.id?"#a855f7":"#c084fc"), fontWeight:700 }}>{shiftLabel(s.shift, turmas)}</span>
                     <span style={{ color:"#fbbf24" }}>{"★".repeat(s.classFeedback.rating||0)}{"☆".repeat(5-(s.classFeedback.rating||0))}</span>
-                    <span style={{ color:"#776798", fontSize:11, marginLeft:"auto", whiteSpace:"nowrap" }}>🕒 {dataHora(s.classFeedback.at)}</span>
+                    <span style={{ color:"var(--texto-4)", fontSize:11, marginLeft:"auto", whiteSpace:"nowrap" }}>🕒 {dataHora(s.classFeedback.at)}</span>
                   </div>
-                  {(s.classFeedback.text||"").trim() ? <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.6 }}>{s.classFeedback.text}</p> : <p style={{ color:"#776798", fontSize:13 }}>(sem comentário escrito)</p>}
+                  {(s.classFeedback.text||"").trim() ? <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.6 }}>{s.classFeedback.text}</p> : <p style={{ color:"var(--texto-4)", fontSize:13 }}>(sem comentário escrito)</p>}
                 </div>
               ))
             )}
@@ -8707,27 +8707,27 @@ function TeacherView({ onLogout, teacherAuth }) {
         // ── sem sala aberta: lista de temas + editor de tema ──
         if (!room) return (
           <div style={{ padding:14, maxWidth:900, margin:"0 auto" }}>
-            <div data-tour-prof="quiz-body" className="cardfx" style={{ ...styles.card, borderColor:"#c084fc" }}>
-              <h3 style={{ color:"#c084fc", marginBottom:6 }}>🎉 Quiz da Turma {shiftMeta(codeShift, turmas).label} (estilo Kahoot)</h3>
-              <p style={{ color:"#a99ac9", fontSize:13, lineHeight:1.6, margin:"0 0 14px" }}>Escolha um tema e crie uma sala: um código aparece na sua tela, e na tela dos alunos acende um botão pra entrar com esse código. Cada pergunta vale até 1000 pontos — quanto mais rápido responder, mais pontos (difíceis valem em dobro). Cada turma tem sua própria sala — dá pra ter um quiz rodando em cada uma ao mesmo tempo.</p>
+            <div data-tour-prof="quiz-body" className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
+              <h3 style={{ color:"var(--roxo)", marginBottom:6 }}>🎉 Quiz da Turma {shiftMeta(codeShift, turmas).label} (estilo Kahoot)</h3>
+              <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"0 0 14px" }}>Escolha um tema e crie uma sala: um código aparece na sua tela, e na tela dos alunos acende um botão pra entrar com esse código. Cada pergunta vale até 1000 pontos — quanto mais rápido responder, mais pontos (difíceis valem em dobro). Cada turma tem sua própria sala — dá pra ter um quiz rodando em cada uma ao mesmo tempo.</p>
               <div style={{ display:"flex", gap:8, marginBottom:14, flexWrap:"wrap" }}>
                 {activeTurmas.map(sh => (
                   <button key={sh.id} onClick={()=>setCodeShift(sh.id)} style={styles.tab(codeShift===sh.id)}>{sh.emoji} {sh.label}</button>
                 ))}
               </div>
               <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginBottom:14 }}>
-                <span style={{ color:"#a99ac9", fontSize:13 }}>⏱ Tempo por pergunta:</span>
+                <span style={{ color:"var(--texto-3)", fontSize:13 }}>⏱ Tempo por pergunta:</span>
                 {QUIZ_TIMER_OPTIONS.map(s => (
                   <button key={s} onClick={()=>setQuizSecs(s)}
-                    style={{ background: quizSecs===s ? "linear-gradient(135deg,#c084fc,#9333ea)" : "#171026", color: quizSecs===s ? "#fff" : "#a99ac9", border:`2px solid ${quizSecs===s?"#c084fc":"#3b2a58"}`, borderRadius:10, padding:"5px 12px", fontSize:13, fontWeight:800, cursor:"pointer" }}>
+                    style={{ background: quizSecs===s ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)", color: quizSecs===s ? "#fff" : "var(--texto-3)", border:`2px solid ${quizSecs===s?"var(--roxo)":"var(--borda)"}`, borderRadius:10, padding:"5px 12px", fontSize:13, fontWeight:800, cursor:"pointer" }}>
                     {s}s
                   </button>
                 ))}
               </div>
               <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
                 {allThemes.map(t => (
-                  <div key={t.id} style={{ display:"flex", alignItems:"center", gap:10, background:"#171026", border:"1px solid #3b2a58", borderRadius:10, padding:"10px 14px", flexWrap:"wrap" }}>
-                    <span style={{ color:"#f0e9fb", fontWeight:700, flex:"1 1 200px" }}>{t.title}</span>
+                  <div key={t.id} style={{ display:"flex", alignItems:"center", gap:10, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:10, padding:"10px 14px", flexWrap:"wrap" }}>
+                    <span style={{ color:"var(--texto)", fontWeight:700, flex:"1 1 200px" }}>{t.title}</span>
                     <span style={{ ...styles.badge("#a99ac9"), fontSize:11 }}>{t.questions.length} perguntas</span>
                     {t.builtin && <span style={{ ...styles.badge("#22d3ee"), fontSize:11 }}>pronto de fábrica</span>}
                     <button onClick={()=>startQuizRoom(t)} style={{ ...styles.btn("#c084fc"), padding:"7px 16px", fontSize:13 }}>▶ Criar sala</button>
@@ -8744,29 +8744,29 @@ function TeacherView({ onLogout, teacherAuth }) {
               <div className="cardfx" style={{ ...styles.card, borderColor:"#34d399" }}>
                 <h4 style={{ color:"#34d399", marginBottom:10 }}>{quizEditingTheme.id ? "✏️ Editando tema" : "➕ Novo tema"}</h4>
                 <input value={quizEditingTheme.title} onChange={e=>setQuizEditingTheme(t=>({ ...t, title:e.target.value }))} placeholder="Nome do tema (ex: Sistema Solar)"
-                  style={{ width:"100%", background:"#171026", border:"2px solid #3b2a58", borderRadius:10, padding:"10px 12px", color:"#f0e9fb", fontSize:14, outline:"none", boxSizing:"border-box" }} />
+                  style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, padding:"10px 12px", color:"var(--texto)", fontSize:14, outline:"none", boxSizing:"border-box" }} />
                 {quizEditingTheme.questions.length > 0 && (
                   <div style={{ display:"flex", flexDirection:"column", gap:6, marginTop:12 }}>
                     {quizEditingTheme.questions.map((q,i) => (
-                      <div key={i} style={{ display:"flex", alignItems:"center", gap:8, background:"#171026", border:"1px solid #3b2a58", borderRadius:8, padding:"6px 10px" }}>
-                        <span style={{ color:"#d6c9ec", fontSize:12.5, flex:1 }}>{i+1}. {q.q} {q.hard && "⭐"}</span>
+                      <div key={i} style={{ display:"flex", alignItems:"center", gap:8, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
+                        <span style={{ color:"var(--texto-2)", fontSize:12.5, flex:1 }}>{i+1}. {q.q} {q.hard && "⭐"}</span>
                         <span style={{ color:"#34d399", fontSize:11.5 }}>✓ {q.opts[q.correct]}</span>
                         <button onClick={()=>setQuizEditingTheme(t=>({ ...t, questions:t.questions.filter((_,j)=>j!==i) }))} style={{ background:"transparent", border:"none", color:"#f87171", cursor:"pointer", fontSize:14 }}>✕</button>
                       </div>
                     ))}
                   </div>
                 )}
-                <div style={{ background:"#171026", border:"1px dashed #3b2a58", borderRadius:12, padding:14, marginTop:12 }}>
+                <div style={{ background:"var(--superficie)", border:"1px dashed var(--borda)", borderRadius:12, padding:14, marginTop:12 }}>
                   <input value={quizQDraft.q} onChange={e=>setQuizQDraft(d=>({ ...d, q:e.target.value }))} placeholder="Pergunta"
-                    style={{ width:"100%", background:"#1e1430", border:"2px solid #3b2a58", borderRadius:8, padding:"9px 12px", color:"#f0e9fb", fontSize:13.5, outline:"none", boxSizing:"border-box" }} />
-                  <p style={{ color:"#776798", fontSize:11.5, margin:"10px 0 6px" }}>Alternativas (deixe as duas últimas em branco pra fazer Verdadeiro/Falso) — clique na forma pra marcar a certa:</p>
+                    style={{ width:"100%", background:"var(--superficie-2)", border:"2px solid var(--borda)", borderRadius:8, padding:"9px 12px", color:"var(--texto)", fontSize:13.5, outline:"none", boxSizing:"border-box" }} />
+                  <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"10px 0 6px" }}>Alternativas (deixe as duas últimas em branco pra fazer Verdadeiro/Falso) — clique na forma pra marcar a certa:</p>
                   <div className="mobile-grid-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                     {quizQDraft.opts.map((opt,i) => (
                       <div key={i} style={{ display:"flex", alignItems:"center", gap:6 }}>
                         <button onClick={()=>setQuizQDraft(d=>({ ...d, correct:i }))} title="Marcar como correta"
                           style={{ background:QUIZ_COLORS[i].bg, opacity:quizQDraft.correct===i?1:0.35, border:quizQDraft.correct===i?"2px solid #fff":"2px solid transparent", borderRadius:8, width:34, height:34, color:"#fff", fontWeight:900, cursor:"pointer", flexShrink:0 }}>{quizQDraft.correct===i?"✓":QUIZ_COLORS[i].shape}</button>
                         <input value={opt} onChange={e=>setQuizQDraft(d=>({ ...d, opts:d.opts.map((o,j)=>j===i?e.target.value:o) }))} placeholder={`Alternativa ${i+1}${i>=2?" (opcional)":""}`}
-                          style={{ flex:1, background:"#1e1430", border:"2px solid #3b2a58", borderRadius:8, padding:"8px 10px", color:"#f0e9fb", fontSize:12.5, outline:"none", minWidth:0 }} />
+                          style={{ flex:1, background:"var(--superficie-2)", border:"2px solid var(--borda)", borderRadius:8, padding:"8px 10px", color:"var(--texto)", fontSize:12.5, outline:"none", minWidth:0 }} />
                       </div>
                     ))}
                   </div>
@@ -8794,16 +8794,16 @@ function TeacherView({ onLogout, teacherAuth }) {
         // ── lobby: código gigante + jogadores entrando ──
         if (room.status === "lobby") return (
           <div style={{ padding:14, maxWidth:760, margin:"0 auto" }}>
-            <div className="cardfx" style={{ ...styles.card, borderColor:"#c084fc", textAlign:"center" }}>
-              <p style={{ color:"#a99ac9", fontSize:14, margin:"6px 0 0" }}>{room.themeTitle} · {room.questions.length} perguntas · ⏱ {quizSecsOf(room)}s por pergunta</p>
-              <p style={{ color:"#a99ac9", fontSize:13, margin:"14px 0 4px" }}>Código da sala — fale pra turma digitar:</p>
-              <div style={{ fontSize:"clamp(44px, 10vw, 72px)", fontWeight:900, letterSpacing:10, color:"#c084fc", textShadow:"0 0 30px #c084fc66" }}>{room.code}</div>
+            <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)", textAlign:"center" }}>
+              <p style={{ color:"var(--texto-3)", fontSize:14, margin:"6px 0 0" }}>{room.themeTitle} · {room.questions.length} perguntas · ⏱ {quizSecsOf(room)}s por pergunta</p>
+              <p style={{ color:"var(--texto-3)", fontSize:13, margin:"14px 0 4px" }}>Código da sala — fale pra turma digitar:</p>
+              <div style={{ fontSize:"clamp(44px, 10vw, 72px)", fontWeight:900, letterSpacing:10, color:"var(--roxo)", textShadow:"0 0 30px #c084fc66" }}>{room.code}</div>
               <div style={{ marginTop:16 }}>
-                <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:15, marginBottom:10 }}>👥 Na sala ({players.length})</p>
+                <p style={{ color:"var(--texto)", fontWeight:800, fontSize:15, marginBottom:10 }}>👥 Na sala ({players.length})</p>
                 <div style={{ display:"flex", gap:10, flexWrap:"wrap", justifyContent:"center", minHeight:44 }}>
-                  {players.length===0 && <span style={{ color:"#776798", fontSize:13 }}>Esperando a galera entrar...</span>}
+                  {players.length===0 && <span style={{ color:"var(--texto-4)", fontSize:13 }}>Esperando a galera entrar...</span>}
                   {players.map(p => (
-                    <span key={p.name} className="pop" style={{ display:"flex", alignItems:"center", gap:6, background:"#171026", border:"1px solid #c084fc55", borderRadius:20, padding:"5px 12px" }}>
+                    <span key={p.name} className="pop" style={{ display:"flex", alignItems:"center", gap:6, background:"var(--superficie)", border:"1px solid #c084fc55", borderRadius:20, padding:"5px 12px" }}>
                       <Avatar cfg={p.avatar} size={22} /><span style={{ fontSize:13, fontWeight:700 }}>{String(p.name).split(" ")[0]}</span>
                     </span>
                   ))}
@@ -8822,12 +8822,12 @@ function TeacherView({ onLogout, teacherAuth }) {
           return (
             <div style={{ padding:14, maxWidth:760, margin:"0 auto" }}>
               <div className="cardfx" style={{ ...styles.card, borderColor:"#fbbf24", textAlign:"center" }}>
-                <h3 style={{ color:"#fbbf24", fontSize:24, marginBottom:4 }}>🏆 Pódio — {room.themeTitle}</h3>
+                <h3 style={{ color:"var(--ouro-claro)", fontSize:24, marginBottom:4 }}>🏆 Pódio — {room.themeTitle}</h3>
                 <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:14 }}>
-                  {board.length===0 && <p style={{ color:"#776798" }}>Ninguém pontuou.</p>}
+                  {board.length===0 && <p style={{ color:"var(--texto-4)" }}>Ninguém pontuou.</p>}
                   {board.map((p,i) => (
-                    <div key={p.name} style={{ display:"flex", alignItems:"center", gap:10, background:i<3?"#fbbf2415":"#171026", border:`1px solid ${i<3?"#fbbf24":"#3b2a58"}`, borderRadius:10, padding:"9px 14px" }}>
-                      <span style={{ fontSize:i<3?24:14, width:40, fontWeight:800, color:"#a99ac9" }}>{medal(i)}</span>
+                    <div key={p.name} style={{ display:"flex", alignItems:"center", gap:10, background:i<3?"#fbbf2415":"var(--superficie)", border:`1px solid ${i<3?"#fbbf24":"var(--borda)"}`, borderRadius:10, padding:"9px 14px" }}>
+                      <span style={{ fontSize:i<3?24:14, width:40, fontWeight:800, color:"var(--texto-3)" }}>{medal(i)}</span>
                       <Avatar cfg={p.avatar} size={30} />
                       <span style={{ flex:1, textAlign:"left", fontWeight:800, fontSize:15 }}>{p.name}</span>
                       <span style={{ color:"#fbbf24", fontWeight:900, fontSize:16 }}>{p.total} pts</span>
@@ -8848,7 +8848,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         const board = quizLeaderboard(room, students).slice(0, 5);
         return (
           <div style={{ padding:14, maxWidth:860, margin:"0 auto" }}>
-            <div className="cardfx" style={{ ...styles.card, borderColor:"#c084fc" }}>
+            <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8 }}>
                 <span style={{ ...styles.badge("#c084fc") }}>Pergunta {room.qIndex+1} / {room.questions.length}</span>
                 {q.hard && <span style={{ ...styles.badge("#fbbf24") }}>⭐ Vale em dobro</span>}
@@ -8856,7 +8856,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                   ? <span style={{ fontSize:30, fontWeight:900, color: remaining<=5 ? "#f87171" : "#34d399", fontVariantNumeric:"tabular-nums" }}>⏱ {remaining}s</span>
                   : <span style={{ ...styles.badge("#34d399") }}>Resposta revelada</span>}
               </div>
-              <h3 style={{ color:"#f0e9fb", fontSize:"clamp(18px, 3.4vw, 26px)", lineHeight:1.4, margin:"14px 0" }}>{q.q}</h3>
+              <h3 style={{ color:"var(--texto)", fontSize:"clamp(18px, 3.4vw, 26px)", lineHeight:1.4, margin:"14px 0" }}>{q.q}</h3>
               <div className="mobile-grid-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                 {q.opts.map((opt,i) => {
                   const isCorrect = i === q.correct;
@@ -8872,7 +8872,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                 })}
               </div>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:14, flexWrap:"wrap", gap:10 }}>
-                <span style={{ color:"#a99ac9", fontSize:14 }}>✋ {answeredCount} de {players.length} responderam</span>
+                <span style={{ color:"var(--texto-3)", fontSize:14 }}>✋ {answeredCount} de {players.length} responderam</span>
                 {room.status==="question"
                   ? <button onClick={quizReveal} style={{ ...styles.btn("#fbbf24"), padding:"10px 22px", fontSize:14 }}>⏹ Encerrar pergunta</button>
                   : <button onClick={quizNextQuestion} style={{ ...styles.btn("#34d399"), padding:"10px 22px", fontSize:14 }}>{room.qIndex+1 < room.questions.length ? "Próxima ▶" : "🏆 Ver pódio"}</button>}
@@ -8883,7 +8883,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                 <h4 style={{ color:"#fbbf24", marginBottom:10 }}>🏆 Placar parcial</h4>
                 {board.map((p,i) => (
                   <div key={p.name} style={{ display:"flex", alignItems:"center", gap:10, padding:"5px 0", borderBottom:"1px solid #241f38" }}>
-                    <span style={{ width:34, fontWeight:800, color:"#a99ac9" }}>{medal(i)}</span>
+                    <span style={{ width:34, fontWeight:800, color:"var(--texto-3)" }}>{medal(i)}</span>
                     <span style={{ flex:1, fontWeight:700, fontSize:14 }}>{p.name}</span>
                     <span style={{ color:"#fbbf24", fontWeight:900 }}>{p.total} pts</span>
                   </div>
@@ -8906,7 +8906,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         const medal = (i) => i===0?"🥇":i===1?"🥈":i===2?"🥉":"";
         return (
           <div className="teacher-exam-shell">
-            <p style={{ color:"#776798", fontSize:11.5, margin:"-4px 0 14px" }}>💡 Cada turma (filtro "Turma" lá em cima) tem sua própria prova, independente das outras — pode ter uma em andamento pra manhã e criar outra diferente pra tarde ao mesmo tempo.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"-4px 0 14px" }}>💡 Cada turma (filtro "Turma" lá em cima) tem sua própria prova, independente das outras — pode ter uma em andamento pra manhã e criar outra diferente pra tarde ao mesmo tempo.</p>
             <ol className="teacher-exam-progress" aria-label="Etapas da prova">
               {[['Preparar','✍️'],['Revisão','📖'],['Em andamento','▶'],['Resultados','🏆']].map(([label,icon],index)=><li key={label} className={index===examStageIndex?'active':index<examStageIndex?'done':''} aria-current={index===examStageIndex?'step':undefined}><span>{index<examStageIndex?'✓':icon}</span><strong>{label}</strong></li>)}
             </ol>
@@ -8914,10 +8914,10 @@ function TeacherView({ onLogout, teacherAuth }) {
             {/* confirmação de encerrar */}
             {confirmEndExam && (
               <div style={{ position:"fixed", inset:0, background:"#000000aa", display:"flex", alignItems:"center", justifyContent:"center", zIndex:999, padding:16 }}>
-                <div style={{ background:"#1e1430", border:"2px solid #fbbf24", borderRadius:16, padding:24, maxWidth:400, width:"100%" }}>
+                <div style={{ background:"var(--superficie-2)", border:"2px solid #fbbf24", borderRadius:16, padding:24, maxWidth:400, width:"100%" }}>
                   <div style={{ fontSize:40, textAlign:"center" }}>⚠️</div>
-                  <h3 style={{ color:"#fbbf24", textAlign:"center", margin:"8px 0" }}>Encerrar a prova agora?</h3>
-                  <p style={{ color:"#d6c9ec", fontSize:14, textAlign:"center", lineHeight:1.6 }}>Os alunos que ainda não terminaram terão a pontuação parcial registrada.</p>
+                  <h3 style={{ color:"var(--ouro-claro)", textAlign:"center", margin:"8px 0" }}>Encerrar a prova agora?</h3>
+                  <p style={{ color:"var(--texto-2)", fontSize:14, textAlign:"center", lineHeight:1.6 }}>Os alunos que ainda não terminaram terão a pontuação parcial registrada.</p>
                   <div style={{ display:"flex", gap:10, marginTop:18 }}>
                     <button onClick={()=>setConfirmEndExam(false)} style={{ ...styles.btnGhost, flex:1 }}>Cancelar</button>
                     <button onClick={endExam} style={{ ...styles.btn("#f87171"), flex:1 }}>Encerrar</button>
@@ -8953,8 +8953,8 @@ function TeacherView({ onLogout, teacherAuth }) {
               <div className="cardfx" style={styles.card}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10 }}>
                   <div>
-                    <h3 style={{ color:"#c084fc", margin:"0 0 4px" }}>📄 Rascunho pronto para revisão</h3>
-                    <p style={{ color:"#a99ac9", fontSize:13 }}>{qLen} questão{qLen===1?"":"ões"} preparada{qLen===1?"":"s"}{examConfig.manual?" (escritas manualmente)":" pelo Nyx"}. A turma <strong>ainda não vê nada</strong> — revise e envie quando estiver pronto.</p>
+                    <h3 style={{ color:"var(--roxo)", margin:"0 0 4px" }}>📄 Rascunho pronto para revisão</h3>
+                    <p style={{ color:"var(--texto-3)", fontSize:13 }}>{qLen} questão{qLen===1?"":"ões"} preparada{qLen===1?"":"s"}{examConfig.manual?" (escritas manualmente)":" pelo Nyx"}. A turma <strong>ainda não vê nada</strong> — revise e envie quando estiver pronto.</p>
                   </div>
                   <div style={{ display:"flex", gap:8 }}>
                     <button onClick={enviarProvaParaTurma} disabled={examGenerating} style={{ ...styles.btn("#22d3ee"), opacity:examGenerating?0.6:1 }}>{examGenerating ? "Enviando…" : `📤 Enviar para ${shiftMeta(examConfig.shift||shiftFilter, turmas).label}`}</button>
@@ -8962,7 +8962,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                   </div>
                 </div>
                 {examMsg && <p style={{ color:"#34d399", fontSize:13, marginTop:10 }}>{examMsg}</p>}
-                <div style={{ color:"#d6c9ec", fontSize:13, lineHeight:1.8, whiteSpace:"pre-wrap", marginTop:14, background:"#171026", border:"1px solid #3b2a58", borderRadius:10, padding:12, maxHeight:220, overflowY:"auto" }}>{examConfig.summary || "Sem resumo de revisão."}</div>
+                <div style={{ color:"var(--texto-2)", fontSize:13, lineHeight:1.8, whiteSpace:"pre-wrap", marginTop:14, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:10, padding:12, maxHeight:220, overflowY:"auto" }}>{examConfig.summary || "Sem resumo de revisão."}</div>
               </div>
             )}
 
@@ -8972,10 +8972,10 @@ function TeacherView({ onLogout, teacherAuth }) {
                 <div className="cardfx" style={styles.card}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10 }}>
                     <div>
-                      <h3 style={{ color:"#fbbf24", margin:"0 0 4px" }}>📝 Fase de Revisão</h3>
-                      <p style={{ color:"#a99ac9", fontSize:13 }}>Os alunos estão revisando o conteúdo. Quando estiverem prontos, iniciam a prova.</p>
+                      <h3 style={{ color:"var(--ouro-claro)", margin:"0 0 4px" }}>📝 Fase de Revisão</h3>
+                      <p style={{ color:"var(--texto-3)", fontSize:13 }}>Os alunos estão revisando o conteúdo. Quando estiverem prontos, iniciam a prova.</p>
                       {examConfig.studyUntil && examNow < examConfig.studyUntil && (
-                        <p style={{ color:"#c084fc", fontSize:12.5, marginTop:4, fontWeight:700 }}>
+                        <p style={{ color:"var(--roxo)", fontSize:12.5, marginTop:4, fontWeight:700 }}>
                           ⏳ Ainda tem {Math.ceil((examConfig.studyUntil - examNow) / 60000)} min de estudo — pode iniciar antes se a turma já estiver pronta.
                         </p>
                       )}
@@ -8991,7 +8991,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                   <h4 style={{ color:"#fbbf24", marginBottom:10 }}>Alunos prontos ({readyStudents.length}/{examStudents.length})</h4>
                   <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                     {examStudents.map(s=>(
-                      <div key={s.name} style={{ display:"flex", alignItems:"center", gap:8, background:"#171026", border:`1px solid ${s.examReady?"#34d399":"#3b2a58"}`, borderRadius:10, padding:"8px 12px" }}>
+                      <div key={s.name} style={{ display:"flex", alignItems:"center", gap:8, background:"var(--superficie)", border:`1px solid ${s.examReady?"#34d399":"var(--borda)"}`, borderRadius:10, padding:"8px 12px" }}>
                         <Avatar cfg={s.avatar} size={26} />
                         <span style={{ fontSize:13 }}>{s.name}</span>
                         <span style={{ fontSize:14 }}>{s.examReady?"✅":"⏳"}</span>
@@ -9008,8 +9008,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                 <div className="cardfx" style={styles.card}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10 }}>
                     <div>
-                      <h3 style={{ color:"#fbbf24", margin:"0 0 4px" }}>🏆 Prova em andamento</h3>
-                      <p style={{ color:"#a99ac9", fontSize:13 }}>{doneStudents.length}/{examStudents.length} alunos concluíram · {qLen} questões · {qLen*10} pts no máximo</p>
+                      <h3 style={{ color:"var(--ouro-claro)", margin:"0 0 4px" }}>🏆 Prova em andamento</h3>
+                      <p style={{ color:"var(--texto-3)", fontSize:13 }}>{doneStudents.length}/{examStudents.length} alunos concluíram · {qLen} questões · {qLen*10} pts no máximo</p>
                     </div>
                     <button onClick={()=>setConfirmEndExam(true)} style={styles.btn("#f87171")}>⏹ Encerrar Prova</button>
                   </div>
@@ -9017,9 +9017,9 @@ function TeacherView({ onLogout, teacherAuth }) {
                 </div>
                 <div className="cardfx" style={styles.card}>
                   <h4 style={{ color:"#fbbf24", marginBottom:12 }}>📊 Ranking ao vivo</h4>
-                  {ranking.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Aguardando alunos terminarem...</p> : (
+                  {ranking.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Aguardando alunos terminarem...</p> : (
                     ranking.map((s,i)=>(
-                      <div key={s.name} style={{ background:"#171026", border:`1px solid ${i===0?"#fbbf24":"#3b2a58"}`, borderRadius:10, padding:"10px 14px", marginBottom:8 }}>
+                      <div key={s.name} style={{ background:"var(--superficie)", border:`1px solid ${i===0?"#fbbf24":"var(--borda)"}`, borderRadius:10, padding:"10px 14px", marginBottom:8 }}>
                         <div style={{ display:"flex", alignItems:"center", gap:12 }}>
                           <span style={{ fontSize:22, width:28 }}>{medal(i)||`#${i+1}`}</span>
                           <Avatar cfg={s.avatar} size={28} />
@@ -9044,37 +9044,37 @@ function TeacherView({ onLogout, teacherAuth }) {
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10 }}>
                     <div>
                       <h3 style={{ color:"#34d399", margin:"0 0 4px" }}>✅ Prova Encerrada</h3>
-                      <p style={{ color:"#a99ac9", fontSize:13 }}>Resultado final · {doneStudents.length}/{examStudents.length} alunos concluíram</p>
+                      <p style={{ color:"var(--texto-3)", fontSize:13 }}>Resultado final · {doneStudents.length}/{examStudents.length} alunos concluíram</p>
                     </div>
                     <button onClick={resetExam} style={styles.btnGhost}>🔄 Nova Prova</button>
                   </div>
                 </div>
-                <div className="cardfx" style={{ ...styles.card, borderColor:"#c084fc" }}>
+                <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:10 }}>
                       <NyxRobot state="thinking" size={44} showName={false} />
                       <div>
-                        <h4 style={{ color:"#c084fc", margin:0 }}>Análise do Nyx — período + prova</h4>
-                        <p style={{ color:"#a99ac9", fontSize:12, margin:"2px 0 0" }}>Quem foi bem nas aulas e na prova, e quem precisa de atenção — com o porquê.</p>
+                        <h4 style={{ color:"var(--roxo)", margin:0 }}>Análise do Nyx — período + prova</h4>
+                        <p style={{ color:"var(--texto-3)", fontSize:12, margin:"2px 0 0" }}>Quem foi bem nas aulas e na prova, e quem precisa de atenção — com o porquê.</p>
                       </div>
                     </div>
                     <button onClick={nyxExamAnalysis} disabled={analyzingExam} style={{ ...styles.btn("#c084fc"), fontSize:13, opacity:analyzingExam?0.6:1 }}>
                       {analyzingExam ? "Analisando..." : examAnalysis ? "↻ Refazer análise" : "✨ Pedir análise"}
                     </button>
                   </div>
-                  {examAnalysis && <p style={{ color:"#d6c9ec", fontSize:14, lineHeight:1.8, whiteSpace:"pre-wrap", margin:"12px 0 0" }}>{examAnalysis}</p>}
+                  {examAnalysis && <p style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.8, whiteSpace:"pre-wrap", margin:"12px 0 0" }}>{examAnalysis}</p>}
                 </div>
                 <div className="cardfx" style={styles.card}>
                   <h4 style={{ color:"#fbbf24", marginBottom:12 }}>🏆 Ranking Final</h4>
-                  {ranking.length===0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum aluno respondeu.</p> : (
+                  {ranking.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno respondeu.</p> : (
                     ranking.map((s,i)=>(
-                      <div key={s.name} style={{ background:i===0?"#fbbf2422":"#171026", border:`2px solid ${i===0?"#fbbf24":i===1?"#a99ac9":i===2?"#c2410c":"#3b2a58"}`, borderRadius:12, padding:"12px 16px", marginBottom:8 }}>
+                      <div key={s.name} style={{ background:i===0?"#fbbf2422":"var(--superficie)", border:`2px solid ${i===0?"#fbbf24":i===1?"var(--texto-3)":i===2?"#c2410c":"var(--borda)"}`, borderRadius:12, padding:"12px 16px", marginBottom:8 }}>
                         <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-                          <span style={{ fontSize:26, width:32 }}>{medal(i)||<span style={{color:"#776798",fontSize:16}}>#{i+1}</span>}</span>
+                          <span style={{ fontSize:26, width:32 }}>{medal(i)||<span style={{color:"var(--texto-4)",fontSize:16}}>#{i+1}</span>}</span>
                           <Avatar cfg={s.avatar} size={32} />
                           <span style={{ flex:1, fontWeight:700, fontSize:15 }}>{s.name}</span>
                           <span style={{ color:"#34d399", fontWeight:800, fontSize:20 }}>{s.examScore ?? 0}</span>
-                          <span style={{ color:"#a99ac9", fontSize:12 }}>/{qLen*10}</span>
+                          <span style={{ color:"var(--texto-3)", fontSize:12 }}>/{qLen*10}</span>
                         </div>
                         {(s.examExits||0) > 0 && (
                           <div style={{ margin:"8px 0 0 44px", padding:"8px 12px", background:"#f8717112", border:"1px solid #f8717155", borderRadius:8 }}>
@@ -9089,7 +9089,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                               </div>
                             )}
                             {s.examAppeal?.status === "accepted" && <p style={{ color:"#34d399", fontSize:12, margin:"6px 0 0", fontWeight:700 }}>✅ Defesa aceita — pontos devolvidos.</p>}
-                            {s.examAppeal?.status === "rejected" && <p style={{ color:"#a99ac9", fontSize:12, margin:"6px 0 0", fontWeight:700 }}>Defesa recusada — desconto mantido.</p>}
+                            {s.examAppeal?.status === "rejected" && <p style={{ color:"var(--texto-3)", fontSize:12, margin:"6px 0 0", fontWeight:700 }}>Defesa recusada — desconto mantido.</p>}
                           </div>
                         )}
                       </div>
@@ -9097,10 +9097,10 @@ function TeacherView({ onLogout, teacherAuth }) {
                   )}
                   {examStudents.filter(s=>!s.examDone && s.examScore==null).length > 0 && (
                     <div style={{ marginTop:12, padding:"10px 14px", background:"#171c33", borderRadius:8 }}>
-                      <p style={{ color:"#a99ac9", fontSize:12, marginBottom:6 }}>Não concluíram:</p>
+                      <p style={{ color:"var(--texto-3)", fontSize:12, marginBottom:6 }}>Não concluíram:</p>
                       <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                         {examStudents.filter(s=>!s.examDone && s.examScore==null).map(s=>(
-                          <span key={s.name} style={{ background:"#3b2a58", color:"#a99ac9", borderRadius:8, padding:"4px 10px", fontSize:12 }}>{s.name}</span>
+                          <span key={s.name} style={{ background:"var(--borda)", color:"var(--texto-3)", borderRadius:8, padding:"4px 10px", fontSize:12 }}>{s.name}</span>
                         ))}
                       </div>
                     </div>

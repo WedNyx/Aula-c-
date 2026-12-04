@@ -61,30 +61,30 @@ Se o professor perguntar como chamar a atenção da turma ou controlar os duelos
         {!open && <span style={{ position:"absolute", top:-4, right:-2, background:"#34d399", borderRadius:10, fontSize:9, fontWeight:900, color:"#03301f", padding:"2px 6px" }}>NYX</span>}
       </button>
       {open && (
-        <div className="pop" style={{ position:"fixed", right:18, bottom:88, zIndex:900, width:"min(370px, calc(100vw - 36px))", height:"min(460px, calc(100vh - 120px))", background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:18, boxShadow:"0 24px 60px rgba(0,0,0,.55)", display:"flex", flexDirection:"column", overflow:"hidden" }}>
-          <div style={{ padding:"8px 14px", borderBottom:"1px solid #3a2a55", display:"flex", alignItems:"center", gap:10, background:"#171026" }}>
+        <div className="pop" style={{ position:"fixed", right:18, bottom:88, zIndex:900, width:"min(370px, calc(100vw - 36px))", height:"min(460px, calc(100vh - 120px))", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:18, boxShadow:"0 24px 60px rgba(0,0,0,.55)", display:"flex", flexDirection:"column", overflow:"hidden" }}>
+          <div style={{ padding:"8px 14px", borderBottom:"1px solid var(--borda)", display:"flex", alignItems:"center", gap:10, background:"var(--superficie)" }}>
             <NyxRobot state="idle" size={30} showName={false} gear={gear} />
             <div>
               <div style={{ fontWeight:900, letterSpacing:2, fontSize:13, color:accent }}>NYX</div>
-              <div style={{ fontSize:11, color:"#a99ac9" }}>assistente do professor</div>
+              <div style={{ fontSize:11, color:"var(--texto-3)" }}>assistente do professor</div>
             </div>
           </div>
           <div ref={listRef} style={{ flex:1, overflowY:"auto", padding:12 }}>
             {msgs.length === 0 && (
-              <div style={{ background:"#171026", border:"1px solid #3a2a55", borderRadius:"12px 12px 12px 4px", padding:"10px 12px", fontSize:13, color:"#d6c9ec", lineHeight:1.6, maxWidth:"88%" }}>
+              <div style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:"12px 12px 12px 4px", padding:"10px 12px", fontSize:13, color:"var(--texto-2)", lineHeight:1.6, maxWidth:"88%" }}>
                 Olá, professor! Pergunte sobre a turma, peça sugestões de exercícios ou o que precisar. 👨‍🏫
               </div>
             )}
             {msgs.map((m,i)=>(
               <div key={i} style={{ display:"flex", justifyContent:m.from==="user"?"flex-end":"flex-start", marginTop:8, alignItems:"flex-end", gap:5 }}>
-                <div style={{ background:m.from==="user"?accent+"2e":"#171026", border:`1px solid ${m.from==="user"?accent+"66":"#3a2a55"}`, borderRadius:m.from==="user"?"12px 12px 4px 12px":"12px 12px 12px 4px", padding:"9px 12px", fontSize:13, color:"#f0e9fb", lineHeight:1.6, maxWidth:"88%", whiteSpace:"pre-wrap" }}>{m.text}</div>
+                <div style={{ background:m.from==="user"?accent+"2e":"var(--superficie)", border:`1px solid ${m.from==="user"?accent+"66":"var(--borda)"}`, borderRadius:m.from==="user"?"12px 12px 4px 12px":"12px 12px 12px 4px", padding:"9px 12px", fontSize:13, color:"var(--texto)", lineHeight:1.6, maxWidth:"88%", whiteSpace:"pre-wrap" }}>{m.text}</div>
               </div>
             ))}
-            {busy && <div style={{ color:"#a99ac9", fontSize:12, marginTop:8 }}>Nyx está digitando…</div>}
+            {busy && <div style={{ color:"var(--texto-3)", fontSize:12, marginTop:8 }}>Nyx está digitando…</div>}
           </div>
-          <div style={{ display:"flex", gap:8, padding:10, borderTop:"1px solid #3a2a55", background:"#171026" }}>
+          <div style={{ display:"flex", gap:8, padding:10, borderTop:"1px solid var(--borda)", background:"var(--superficie)" }}>
             <input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{ if (e.key==="Enter") send(); }} placeholder="Escreva para o Nyx..."
-              style={{ flex:1, background:"#1a1029", border:"1px solid #3b2a58", borderRadius:10, padding:"9px 12px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+              style={{ flex:1, background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:10, padding:"9px 12px", color:"var(--texto)", fontSize:13, outline:"none" }} />
             <button onClick={send} disabled={busy} style={{ background:`linear-gradient(135deg, ${accent}, ${shade(accent,-0.25)})`, border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"0 16px", cursor:"pointer", opacity:busy?0.6:1 }}>➤</button>
           </div>
         </div>

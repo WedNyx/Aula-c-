@@ -28,21 +28,21 @@ export function BossStudyModal({ studyUntil, clockNow, files, summaryHistory, de
             <span style={{ color:"#e9d5ff", fontWeight:900, fontSize:20, fontVariantNumeric:"tabular-nums" }}>{String(mm).padStart(2,"0")}:{String(ss).padStart(2,"0")}</span>
           </div>
         </div>
-        <div className="cardfx" style={{ background:"#1a1029", border:"1px solid #3e2d5e", borderRadius:16, padding:18, marginBottom:16 }}>
+        <div className="cardfx" style={{ background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:16, padding:18, marginBottom:16 }}>
           <h3 style={{ color:"#22d3ee", margin:"0 0 10px", fontSize:15 }}>💻 Seu código até agora</h3>
           {codedFiles.length === 0 ? (
-            <p style={{ color:"#776798", fontSize:13 }}>Você ainda não escreveu nenhum código.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:13 }}>Você ainda não escreveu nenhum código.</p>
           ) : codedFiles.map((f, i) => (
             <div key={i} style={{ marginBottom:10 }}>
-              <p style={{ color:"#a99ac9", fontSize:12, fontWeight:700, margin:"0 0 4px" }}>📄 {f.name}</p>
-              <pre style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:10, padding:12, color:"#a5f3fc", fontFamily:"'Courier New',monospace", fontSize:13, overflowX:"auto", whiteSpace:"pre-wrap", margin:0 }}>{f.code}</pre>
+              <p style={{ color:"var(--texto-3)", fontSize:12, fontWeight:700, margin:"0 0 4px" }}>📄 {f.name}</p>
+              <pre style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:10, padding:12, color:"#a5f3fc", fontFamily:"'Courier New',monospace", fontSize:13, overflowX:"auto", whiteSpace:"pre-wrap", margin:0 }}>{f.code}</pre>
             </div>
           ))}
         </div>
-        <div className="cardfx" style={{ background:"#1a1029", border:"1px solid #3e2d5e", borderRadius:16, padding:18 }}>
+        <div className="cardfx" style={{ background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:16, padding:18 }}>
           <h3 style={{ color:"#22d3ee", margin:"0 0 10px", fontSize:15 }}>📚 O que você já aprendeu</h3>
           {dates.length === 0 ? (
-            <p style={{ color:"#776798", fontSize:13 }}>Ainda não tem resumo de aula guardado — estude pelo código acima mesmo!</p>
+            <p style={{ color:"var(--texto-4)", fontSize:13 }}>Ainda não tem resumo de aula guardado — estude pelo código acima mesmo!</p>
           ) : dates.map(d => {
             const [, m, dd] = d.split("-");
             const sum = (detailedSummaryHistory && detailedSummaryHistory[d]) || summaryHistory[d];
@@ -69,30 +69,30 @@ export function LearningTrailModal({ history, onClose }) {
   const totalConceitos = dates.reduce((n,d) => n + ((history[d]?.secoes||[]).length), 0);
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#c084fc,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🗺️ Trilha de aprendizado</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🗺️ Trilha de aprendizado</h2>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 18px" }}>{dates.length === 0 ? "Sua trilha começa na sua primeira aula salva!" : `${dates.length} aula${dates.length===1?"":"s"} · ${totalConceitos} conceito${totalConceitos===1?"":"s"} aprendido${totalConceitos===1?"":"s"} até aqui.`}</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 18px" }}>{dates.length === 0 ? "Sua trilha começa na sua primeira aula salva!" : `${dates.length} aula${dates.length===1?"":"s"} · ${totalConceitos} conceito${totalConceitos===1?"":"s"} aprendido${totalConceitos===1?"":"s"} até aqui.`}</p>
         {dates.length === 0 ? (
-          <p style={{ color:"#776798", fontSize:13 }}>Salve e finalize uma aula pra começar a ver seu caminho aqui.</p>
+          <p style={{ color:"var(--texto-4)", fontSize:13 }}>Salve e finalize uma aula pra começar a ver seu caminho aqui.</p>
         ) : (
           <div style={{ position:"relative", paddingLeft:28 }}>
-            <div style={{ position:"absolute", left:9, top:8, bottom:8, width:2, background:"linear-gradient(180deg,#3b2a58,#3b2a58 90%,transparent)" }} />
+            <div style={{ position:"absolute", left:9, top:8, bottom:8, width:2, background:"linear-gradient(180deg,var(--borda),var(--borda) 90%,transparent)" }} />
             {dates.map((d, i) => {
               const sum = history[d] || {};
               const secoes = sum.secoes || [];
               const color = TRAIL_NODE_COLORS[i % TRAIL_NODE_COLORS.length];
               return (
                 <div key={d} style={{ position:"relative", marginBottom:18 }}>
-                  <div style={{ position:"absolute", left:-28, top:2, width:20, height:20, borderRadius:"50%", background:color, border:"3px solid #1a1029", boxShadow:`0 0 0 2px ${color}66`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:900, color:"#1a1029" }}>{i+1}</div>
-                  <div style={{ background:"#171026", border:`1px solid ${color}44`, borderRadius:14, padding:"10px 14px" }}>
+                  <div style={{ position:"absolute", left:-28, top:2, width:20, height:20, borderRadius:"50%", background:color, border:"3px solid var(--superficie-2)", boxShadow:`0 0 0 2px ${color}66`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:900, color:"var(--superficie-2)" }}>{i+1}</div>
+                  <div style={{ background:"var(--superficie)", border:`1px solid ${color}44`, borderRadius:14, padding:"10px 14px" }}>
                     <div style={{ color, fontWeight:800, fontSize:12.5, marginBottom: secoes.length ? 8 : 0 }}>📅 {fmt(d)}</div>
                     {secoes.length > 0 && (
                       <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
                         {secoes.map((s,j) => (
-                          <span key={j} title={s.explicacao||""} style={{ background:`${color}18`, border:`1px solid ${color}55`, color:"#f0e9fb", borderRadius:999, padding:"3px 10px", fontSize:11.5 }}>{s.emoji||"✨"} {s.titulo}</span>
+                          <span key={j} title={s.explicacao||""} style={{ background:`${color}18`, border:`1px solid ${color}55`, color:"var(--texto)", borderRadius:999, padding:"3px 10px", fontSize:11.5 }}>{s.emoji||"✨"} {s.titulo}</span>
                         ))}
                       </div>
                     )}
@@ -101,8 +101,8 @@ export function LearningTrailModal({ history, onClose }) {
               );
             })}
             <div style={{ position:"relative" }}>
-              <div className="avatar-idle" style={{ position:"absolute", left:-28, top:2, width:20, height:20, borderRadius:"50%", background:"#3b2a58", border:"3px dashed #56407e", display:"flex", alignItems:"center", justifyContent:"center", fontSize:11 }}>🚀</div>
-              <p style={{ color:"#776798", fontSize:12.5, paddingTop:2 }}>Sua próxima aula continua a trilha daqui!</p>
+              <div className="avatar-idle" style={{ position:"absolute", left:-28, top:2, width:20, height:20, borderRadius:"50%", background:"var(--borda)", border:"3px dashed #56407e", display:"flex", alignItems:"center", justifyContent:"center", fontSize:11 }}>🚀</div>
+              <p style={{ color:"var(--texto-4)", fontSize:12.5, paddingTop:2 }}>Sua próxima aula continua a trilha daqui!</p>
             </div>
           </div>
         )}
@@ -134,21 +134,21 @@ const NEXT_STEPS_RESOURCES = [
 export function NextStepsModal({ onClose }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🚀 Próximos passos</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 18px" }}>A carreta segue viagem, mas seu aprendizado não precisa parar por aqui! Recursos gratuitos pra continuar evoluindo:</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 18px" }}>A carreta segue viagem, mas seu aprendizado não precisa parar por aqui! Recursos gratuitos pra continuar evoluindo:</p>
         {NEXT_STEPS_RESOURCES.map(group => (
           <div key={group.category} style={{ marginBottom:16 }}>
             <p style={{ color:"#fbbf24", fontWeight:800, fontSize:13, margin:"0 0 8px" }}>{group.category}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               {group.items.map(r => (
                 <a key={r.title} href={r.url} target="_blank" rel="noopener noreferrer"
-                  style={{ display:"block", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 14px", textDecoration:"none" }}>
-                  <div style={{ color:"#f0e9fb", fontWeight:800, fontSize:13.5 }}>{r.title} <span style={{ color:"#22d3ee", fontSize:12 }}>↗</span></div>
-                  <div style={{ color:"#a99ac9", fontSize:12, marginTop:2, lineHeight:1.5 }}>{r.desc}</div>
+                  style={{ display:"block", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 14px", textDecoration:"none" }}>
+                  <div style={{ color:"var(--texto)", fontWeight:800, fontSize:13.5 }}>{r.title} <span style={{ color:"#22d3ee", fontSize:12 }}>↗</span></div>
+                  <div style={{ color:"var(--texto-3)", fontSize:12, marginTop:2, lineHeight:1.5 }}>{r.desc}</div>
                 </a>
               ))}
             </div>
@@ -198,19 +198,19 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
   };
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📒 Meu caderno</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Resumos enviados pelo professor e suas próprias anotações, organizados no mesmo lugar.</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Resumos enviados pelo professor e suas próprias anotações, organizados no mesmo lugar.</p>
         <div style={{ display:"grid", gridTemplateColumns: examNotice ? "1fr 1fr 1fr" : "1fr 1fr", gap:8, marginBottom:16 }}>
-          <button onClick={()=>setTab("resumos")} style={{ background:tab==="resumos"?"#34d399":"#171026", color:tab==="resumos"?"#052e22":"#a99ac9", border:`1px solid ${tab==="resumos"?"#34d399":"#3b2a58"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>📚 Resumos do professor</button>
-          {examNotice && <button onClick={()=>setTab("prova")} style={{ background:tab==="prova"?"#fbbf24":"#171026", color:tab==="prova"?"#3b1d00":"#a99ac9", border:`1px solid ${tab==="prova"?"#fbbf24":"#3b2a58"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>🏆 Prova</button>}
-          <button onClick={()=>setTab("anotacoes")} style={{ background:tab==="anotacoes"?"#c084fc":"#171026", color:tab==="anotacoes"?"#fff":"#a99ac9", border:`1px solid ${tab==="anotacoes"?"#c084fc":"#3b2a58"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>✏️ Minhas anotações · {notes.length}</button>
+          <button onClick={()=>setTab("resumos")} style={{ background:tab==="resumos"?"#34d399":"var(--superficie)", color:tab==="resumos"?"#052e22":"var(--texto-3)", border:`1px solid ${tab==="resumos"?"#34d399":"var(--borda)"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>📚 Resumos do professor</button>
+          {examNotice && <button onClick={()=>setTab("prova")} style={{ background:tab==="prova"?"#fbbf24":"var(--superficie)", color:tab==="prova"?"#3b1d00":"var(--texto-3)", border:`1px solid ${tab==="prova"?"#fbbf24":"var(--borda)"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>🏆 Prova</button>}
+          <button onClick={()=>setTab("anotacoes")} style={{ background:tab==="anotacoes"?"var(--roxo)":"var(--superficie)", color:tab==="anotacoes"?"#fff":"var(--texto-3)", border:`1px solid ${tab==="anotacoes"?"var(--roxo)":"var(--borda)"}`, borderRadius:11, padding:"9px 12px", fontWeight:850, cursor:"pointer" }}>✏️ Minhas anotações · {notes.length}</button>
         </div>
         {tab === "prova" && examNotice && (
-          <div style={{ background:"linear-gradient(135deg,#c084fc,#8b5cf6)", borderRadius:16, padding:22, textAlign:"center" }}>
+          <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:16, padding:22, textAlign:"center" }}>
             <div style={{ fontSize:42 }}>🏆</div>
             <h3 style={{ color:"#fff", margin:"8px 0 4px", fontSize:18 }}>{examNotice.status === "review" ? "Hora da prova!" : "Prova em andamento"}</h3>
             <p style={{ color:"#e0e7ff", fontSize:13, lineHeight:1.6, margin:"0 0 4px" }}>
@@ -224,7 +224,7 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
           </div>
         )}
         {tab === "resumos" && (dates.length === 0 ? (
-          <p style={{ color:"#776798", fontSize:13 }}>Nenhum resumo guardado ainda — eles aparecem aqui quando você salva e finaliza uma aula.</p>
+          <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum resumo guardado ainda — eles aparecem aqui quando você salva e finaliza uma aula.</p>
         ) : (
           <>
             {onDeleteSummary && <button disabled={saving || !sel} onClick={removeSummary}>{saving ? 'Apagando…' : '🗑️ Apagar resumo selecionado'}</button>}
@@ -232,22 +232,22 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
             <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:14 }}>
               {dates.map(d => (
                 <button key={d} onClick={()=>{ setSel(d); setView("simples"); }}
-                  style={{ background: sel===d ? "#34d399" : "#171026", color: sel===d ? "#03301f" : "#a99ac9", border:`1px solid ${sel===d?"#34d399":"#3b2a58"}`, borderRadius:10, padding:"6px 12px", cursor:"pointer", fontWeight:800, fontSize:12.5 }}>
+                  style={{ background: sel===d ? "#34d399" : "var(--superficie)", color: sel===d ? "#03301f" : "var(--texto-3)", border:`1px solid ${sel===d?"#34d399":"var(--borda)"}`, borderRadius:10, padding:"6px 12px", cursor:"pointer", fontWeight:800, fontSize:12.5 }}>
                   📅 {fmt(d)}
                 </button>
               ))}
             </div>
             {hasDetailed && (
               <div style={{ display:"flex", gap:6, marginBottom:14 }}>
-                <button onClick={()=>setView("simples")} style={{ background: view==="simples" ? "#c084fc" : "#171026", color: view==="simples" ? "#fff" : "#a99ac9", border:`1px solid ${view==="simples"?"#c084fc":"#3b2a58"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>🌱 Simples</button>
-                <button onClick={()=>setView("detalhado")} style={{ background: view==="detalhado" ? "#c084fc" : "#171026", color: view==="detalhado" ? "#fff" : "#a99ac9", border:`1px solid ${view==="detalhado"?"#c084fc":"#3b2a58"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>📖 Detalhado</button>
+                <button onClick={()=>setView("simples")} style={{ background: view==="simples" ? "var(--roxo)" : "var(--superficie)", color: view==="simples" ? "#fff" : "var(--texto-3)", border:`1px solid ${view==="simples"?"var(--roxo)":"var(--borda)"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>🌱 Simples</button>
+                <button onClick={()=>setView("detalhado")} style={{ background: view==="detalhado" ? "var(--roxo)" : "var(--superficie)", color: view==="detalhado" ? "#fff" : "var(--texto-3)", border:`1px solid ${view==="detalhado"?"var(--roxo)":"var(--borda)"}`, borderRadius:20, padding:"5px 12px", cursor:"pointer", fontWeight:800, fontSize:11.5 }}>📖 Detalhado</button>
               </div>
             )}
             {sel && onDeleteSummary && (
               <section aria-label="Histórico de envios" style={{margin:"0 0 14px",background:"#22d3ee0b",border:"1px solid #22d3ee44",borderRadius:12,padding:12}}>
                 <h3 style={{color:"#22d3ee",fontSize:13.5,margin:"0 0 8px"}}>📨 Histórico de envios</h3>
-                {(history[sel]?.deliveryHistory||[]).length===0 ? <p style={{color:"#a99ac9",fontSize:12,margin:0}}>Rascunho — este resumo ainda não foi enviado.</p> :
-                  <div style={{display:"grid",gap:7}}>{[...(history[sel].deliveryHistory||[])].sort((a,b)=>b.deliveredAt-a.deliveredAt).map(delivery=><div key={delivery.id} style={{color:"#d6c9ec",fontSize:12,lineHeight:1.5}}><strong style={{color:"#34d399"}}>✓ {delivery.kind==="turma"?"Turma":"Aluno"}: {delivery.targetLabel}</strong><br/><span>{delivery.studentCount||1} aluno{(delivery.studentCount||1)===1?"":"s"} · {new Date(delivery.deliveredAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span></div>)}</div>}
+                {(history[sel]?.deliveryHistory||[]).length===0 ? <p style={{color:"var(--texto-3)",fontSize:12,margin:0}}>Rascunho — este resumo ainda não foi enviado.</p> :
+                  <div style={{display:"grid",gap:7}}>{[...(history[sel].deliveryHistory||[])].sort((a,b)=>b.deliveredAt-a.deliveredAt).map(delivery=><div key={delivery.id} style={{color:"var(--texto-2)",fontSize:12,lineHeight:1.5}}><strong style={{color:"#34d399"}}>✓ {delivery.kind==="turma"?"Turma":"Aluno"}: {delivery.targetLabel}</strong><br/><span>{delivery.studentCount||1} aluno{(delivery.studentCount||1)===1?"":"s"} · {new Date(delivery.deliveredAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span></div>)}</div>}
               </section>
             )}
             {sel && <SummaryPretty sum={(view==="detalhado" && hasDetailed) ? detailedHistory[sel] : history[sel]} />}
@@ -259,27 +259,27 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
         {tab === "anotacoes" && (
           <div>
             {editingId ? (
-              <div style={{ background:"#171026", border:"1px solid #c084fc", borderRadius:14, padding:14 }}>
+              <div style={{ background:"var(--superficie)", border:"1px solid var(--roxo)", borderRadius:14, padding:14 }}>
                 <input autoFocus value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))} placeholder="Título da anotação"
-                  style={{ width:"100%", boxSizing:"border-box", background:"#10091c", border:"1px solid #3b2a58", borderRadius:9, padding:"10px 12px", color:"#f0e9fb", fontWeight:800, marginBottom:8 }} />
+                  style={{ width:"100%", boxSizing:"border-box", background:"#10091c", border:"1px solid var(--borda)", borderRadius:9, padding:"10px 12px", color:"var(--texto)", fontWeight:800, marginBottom:8 }} />
                 <textarea value={draft.text} onChange={e=>setDraft(d=>({...d,text:e.target.value}))} placeholder="Escreva aqui o que não quer esquecer da aula..." rows={9}
-                  style={{ width:"100%", boxSizing:"border-box", resize:"vertical", background:"#10091c", border:"1px solid #3b2a58", borderRadius:9, padding:"11px 12px", color:"#f0e9fb", fontFamily:"inherit", lineHeight:1.6 }} />
+                  style={{ width:"100%", boxSizing:"border-box", resize:"vertical", background:"#10091c", border:"1px solid var(--borda)", borderRadius:9, padding:"11px 12px", color:"var(--texto)", fontFamily:"inherit", lineHeight:1.6 }} />
                 <div style={{ display:"flex", justifyContent:"flex-end", gap:8, marginTop:10 }}>
-                  <button onClick={()=>setEditingId(null)} disabled={saving} style={{ background:"transparent", border:"1px solid #3b2a58", color:"#a99ac9", borderRadius:9, padding:"8px 12px", cursor:"pointer" }}>Cancelar</button>
-                  <button onClick={saveNote} disabled={saving || (!draft.title.trim()&&!draft.text.trim())} style={{ background:"#c084fc", border:"1px solid #c084fc", color:"#fff", borderRadius:9, padding:"8px 14px", fontWeight:800, cursor:"pointer", opacity:saving?0.6:1 }}>{saving?"Salvando...":"Salvar anotação"}</button>
+                  <button onClick={()=>setEditingId(null)} disabled={saving} style={{ background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:9, padding:"8px 12px", cursor:"pointer" }}>Cancelar</button>
+                  <button onClick={saveNote} disabled={saving || (!draft.title.trim()&&!draft.text.trim())} style={{ background:"var(--roxo)", border:"1px solid var(--roxo)", color:"#fff", borderRadius:9, padding:"8px 14px", fontWeight:800, cursor:"pointer", opacity:saving?0.6:1 }}>{saving?"Salvando...":"Salvar anotação"}</button>
                 </div>
               </div>
             ) : (
               <>
-                <button onClick={startNew} style={{ width:"100%", background:"linear-gradient(135deg,#9333ea,#7c3aed)", border:"1px solid #c084fc", color:"#fff", borderRadius:11, padding:"10px 14px", fontWeight:850, cursor:"pointer", marginBottom:12 }}>＋ Nova anotação</button>
-                {sortedNotes.length === 0 ? <p style={{ color:"#776798", fontSize:13 }}>Você ainda não escreveu nenhuma anotação. Crie a primeira para guardar lembretes da aula.</p> : (
+                <button onClick={startNew} style={{ width:"100%", background:"linear-gradient(135deg,#9333ea,#7c3aed)", border:"1px solid var(--roxo)", color:"#fff", borderRadius:11, padding:"10px 14px", fontWeight:850, cursor:"pointer", marginBottom:12 }}>＋ Nova anotação</button>
+                {sortedNotes.length === 0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Você ainda não escreveu nenhuma anotação. Crie a primeira para guardar lembretes da aula.</p> : (
                   <div style={{ display:"grid", gap:9 }}>
-                    {sortedNotes.map(note=><article key={note.id} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"11px 13px" }}>
+                    {sortedNotes.map(note=><article key={note.id} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"11px 13px" }}>
                       <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:10 }}>
-                        <div><strong style={{ color:"#f0e9fb", fontSize:13.5 }}>{note.title}</strong><small style={{ display:"block", color:"#776798", marginTop:2 }}>{new Date(note.updatedAt||note.createdAt).toLocaleDateString("pt-BR")}</small></div>
-                        <div style={{ display:"flex", gap:5 }}><button onClick={()=>startEdit(note)} title="Editar" style={{ background:"transparent", border:"1px solid #3b2a58", borderRadius:7, color:"#c084fc", cursor:"pointer" }}>✎</button><button onClick={()=>removeNote(note.id)} title="Apagar" style={{ background:"transparent", border:"1px solid #3b2a58", borderRadius:7, color:"#f87171", cursor:"pointer" }}>✕</button></div>
+                        <div><strong style={{ color:"var(--texto)", fontSize:13.5 }}>{note.title}</strong><small style={{ display:"block", color:"var(--texto-4)", marginTop:2 }}>{new Date(note.updatedAt||note.createdAt).toLocaleDateString("pt-BR")}</small></div>
+                        <div style={{ display:"flex", gap:5 }}><button onClick={()=>startEdit(note)} title="Editar" style={{ background:"transparent", border:"1px solid var(--borda)", borderRadius:7, color:"var(--roxo)", cursor:"pointer" }}>✎</button><button onClick={()=>removeNote(note.id)} title="Apagar" style={{ background:"transparent", border:"1px solid var(--borda)", borderRadius:7, color:"#f87171", cursor:"pointer" }}>✕</button></div>
                       </div>
-                      {note.text && <p style={{ color:"#d6c9ec", fontSize:12.5, lineHeight:1.6, whiteSpace:"pre-wrap", margin:"8px 0 0" }}>{note.text}</p>}
+                      {note.text && <p style={{ color:"var(--texto-2)", fontSize:12.5, lineHeight:1.6, whiteSpace:"pre-wrap", margin:"8px 0 0" }}>{note.text}</p>}
                     </article>)}
                   </div>
                 )}
@@ -299,8 +299,8 @@ function activityTier(pct) {
   if (pct >= 100) return { emoji:"🏆", color:"#fbbf24", title:"Perfeito!", message:"Você acertou tudo! Mandou muito bem." };
   if (pct >= 80) return { emoji:"⭐", color:"#34d399", title:"Muito bem!", message:"Você mandou muito bem nessa atividade." };
   if (pct >= 60) return { emoji:"👍", color:"#22d3ee", title:"Bom trabalho!", message:"Você está no caminho certo — continue assim." };
-  if (pct >= 40) return { emoji:"💪", color:"#c084fc", title:"Continue praticando!", message:"Você já pegou o jeito de boa parte disso." };
-  return { emoji:"🌱", color:"#a99ac9", title:"Toda prática ajuda!", message:"Dá uma olhada de novo no resumo e tenta quando quiser." };
+  if (pct >= 40) return { emoji:"💪", color:"var(--roxo)", title:"Continue praticando!", message:"Você já pegou o jeito de boa parte disso." };
+  return { emoji:"🌱", color:"var(--texto-3)", title:"Toda prática ajuda!", message:"Dá uma olhada de novo no resumo e tenta quando quiser." };
 }
 
 // popup que aparece na hora em que o aluno TERMINA de responder — nota grande, confete já disparou
@@ -314,13 +314,13 @@ function ActivityResultPopup({ result, total, onClose }) {
   // relativo ao Caderno (não à tela), e rolava junto com o conteúdo em vez de ficar centralizado
   return createPortal(
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.88)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }} onClick={onClose}>
-      <div className="pop" onClick={e=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:`1px solid ${tier.color}66`, borderRadius:24, padding:"30px 26px", maxWidth:380, width:"100%", textAlign:"center", boxShadow:`0 24px 70px rgba(0,0,0,.55), 0 0 50px ${tier.color}22` }}>
+      <div className="pop" onClick={e=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:`1px solid ${tier.color}66`, borderRadius:24, padding:"30px 26px", maxWidth:380, width:"100%", textAlign:"center", boxShadow:`0 24px 70px rgba(0,0,0,.55), 0 0 50px ${tier.color}22` }}>
         <div style={{ fontSize:56, lineHeight:1, marginBottom:6 }}>{tier.emoji}</div>
         <h2 style={{ margin:"0 0 4px", fontSize:22, fontWeight:900, color:tier.color }}>{tier.title}</h2>
-        <p style={{ color:"#d6c9ec", fontSize:13.5, lineHeight:1.6, margin:"0 0 18px" }}>{tier.message}</p>
+        <p style={{ color:"var(--texto-2)", fontSize:13.5, lineHeight:1.6, margin:"0 0 18px" }}>{tier.message}</p>
         <div style={{ display:"inline-flex", alignItems:"baseline", gap:6, background:`${tier.color}14`, border:`1px solid ${tier.color}55`, borderRadius:16, padding:"10px 22px", marginBottom:20 }}>
           <span style={{ fontSize:30, fontWeight:900, color:tier.color }}>{result.correct}</span>
-          <span style={{ fontSize:15, color:"#a99ac9" }}>/ {total ?? result.correct} certas · {pct}%</span>
+          <span style={{ fontSize:15, color:"var(--texto-3)" }}>/ {total ?? result.correct} certas · {pct}%</span>
         </div>
         <button onClick={onClose} style={{ width:"100%", padding:12, border:0, borderRadius:12, background:tier.color, color:"#0b0614", fontWeight:900, fontSize:14.5, cursor:"pointer" }}>Continuar →</button>
       </div>
@@ -352,33 +352,33 @@ function NotebookActivity({ questions, dateKey, result, onSubmit }) {
   };
   const tier = graded ? activityTier(Math.round((score / ((result.total ?? questions.length) || 1)) * 100)) : null;
   return (
-    <section style={{ marginTop:18, paddingTop:16, borderTop:"1px solid #3b2a58" }}>
+    <section style={{ marginTop:18, paddingTop:16, borderTop:"1px solid var(--borda)" }}>
       {justResult && <ActivityResultPopup result={justResult} total={justResult.total ?? questions.length} onClose={()=>setJustResult(null)} />}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:10 }}>
-        <div><h3 style={{ color:"#22d3ee", fontSize:14.5, margin:0 }}>🎯 Atividade enviada pelo professor</h3><p style={{ color:"#776798", fontSize:11.5, margin:"3px 0 0" }}>{canSubmit ? "Responda usando o resumo acima como apoio — vale nota." : "Responda usando o resumo acima como apoio."}</p></div>
+        <div><h3 style={{ color:"#22d3ee", fontSize:14.5, margin:0 }}>🎯 Atividade enviada pelo professor</h3><p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"3px 0 0" }}>{canSubmit ? "Responda usando o resumo acima como apoio — vale nota." : "Responda usando o resumo acima como apoio."}</p></div>
         {graded && <span style={{ background:`${tier.color}18`, border:`1px solid ${tier.color}`, color:tier.color, borderRadius:999, padding:"4px 9px", fontSize:11.5, fontWeight:850 }}>{tier.emoji} {score}/{result.total ?? questions.length}</span>}
       </div>
       {graded && (
         <div style={{ background:`${tier.color}10`, border:`1px solid ${tier.color}44`, borderRadius:12, padding:"10px 13px", marginBottom:12, display:"flex", alignItems:"center", gap:10 }}>
           <span style={{ fontSize:22 }}>{tier.emoji}</span>
-          <div><strong style={{ color:tier.color, fontSize:13 }}>{tier.title}</strong><p style={{ color:"#d6c9ec", fontSize:12, margin:"2px 0 0" }}>{tier.message}</p></div>
+          <div><strong style={{ color:tier.color, fontSize:13 }}>{tier.title}</strong><p style={{ color:"var(--texto-2)", fontSize:12, margin:"2px 0 0" }}>{tier.message}</p></div>
         </div>
       )}
-      {questions.map((q,qi)=><div key={qi} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:12, marginBottom:9 }}>
-        <p style={{ color:"#f0e9fb", fontSize:13, fontWeight:800, margin:"0 0 8px" }}>{qi+1}. {q.q}</p>
+      {questions.map((q,qi)=><div key={qi} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:12, marginBottom:9 }}>
+        <p style={{ color:"var(--texto)", fontSize:13, fontWeight:800, margin:"0 0 8px" }}>{qi+1}. {q.q}</p>
         {(q.opts||[]).map((option,oi)=>{
           const chosen=gradedAnswers[qi]===oi;
           const correct=Number(q.correct)===oi;
           const color=graded?(correct?"#34d399":chosen?"#f87171":"#3b2a58"):(chosen?"#22d3ee":"#3b2a58");
           return <button key={oi} onClick={()=>!graded&&setAnswers(a=>({...a,[qi]:oi}))} disabled={graded}
-            style={{ display:"block", width:"100%", marginBottom:6, padding:"8px 10px", background:graded&&correct?"#34d39914":chosen?"#22d3ee12":"transparent", border:`1px solid ${color}`, borderRadius:9, color:"#d6c9ec", textAlign:"left", cursor:graded?"default":"pointer" }}>
+            style={{ display:"block", width:"100%", marginBottom:6, padding:"8px 10px", background:graded&&correct?"#34d39914":chosen?"#22d3ee12":"transparent", border:`1px solid ${color}`, borderRadius:9, color:"var(--texto-2)", textAlign:"left", cursor:graded?"default":"pointer" }}>
             <b style={{ color, marginRight:6 }}>{"ABCD"[oi]}.</b>{option}{graded&&correct?" ✓":""}
           </button>;
         })}
       </div>)}
       {!graded && (canSubmit
         ? <button onClick={submit} disabled={!allAnswered || sending} style={{ width:"100%", padding:10, border:0, borderRadius:10, background:"#22d3ee", color:"#082f49", fontWeight:900, cursor:(allAnswered&&!sending)?"pointer":"not-allowed", opacity:(allAnswered&&!sending)?1:.5 }}>{sending?"Enviando...":allAnswered?"Enviar respostas (vale nota)":"Responda todas as perguntas"}</button>
-        : <p style={{ color:"#776798", fontSize:11.5, margin:0 }}>Prévia do Caderno do professor — não é respondida aqui.</p>)}
+        : <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:0 }}>Prévia do Caderno do professor — não é respondida aqui.</p>)}
     </section>
   );
 }
@@ -405,13 +405,13 @@ export function CheckinModal({ shift, studentName, onDone }) {
   };
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"26px 24px", maxWidth:420, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)", textAlign:"center" }}>
-        <h2 style={{ margin:"0 0 6px", fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#c084fc,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Como você tá chegando hoje?</h2>
-        <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 18px" }}>Só o professor vê isso. Não vale nota, é rapidinho :)</p>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"26px 24px", maxWidth:420, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)", textAlign:"center" }}>
+        <h2 style={{ margin:"0 0 6px", fontSize:19, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Como você tá chegando hoje?</h2>
+        <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 18px" }}>Só o professor vê isso. Não vale nota, é rapidinho :)</p>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(76px,1fr))", gap:8 }}>
           {CHECKIN_MOODS.map(m => (
             <button key={m.id} onClick={()=>pick(m.id)} disabled={saving}
-              style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:14, padding:"12px 6px", cursor:saving?"default":"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:6, opacity:saving?0.6:1 }}
+              style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:14, padding:"12px 6px", cursor:saving?"default":"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:6, opacity:saving?0.6:1 }}
               onMouseEnter={e=>{ if(!saving) e.currentTarget.style.borderColor = "#c084fc"; }}
               onMouseLeave={e=>{ e.currentTarget.style.borderColor = "#3b2a58"; }}>
               <span style={{ fontSize:26 }}>{m.emoji}</span>
@@ -419,7 +419,7 @@ export function CheckinModal({ shift, studentName, onDone }) {
             </button>
           ))}
         </div>
-        <button onClick={onDone} disabled={saving} style={{ background:"transparent", border:"none", color:"#776798", fontSize:12, marginTop:16, cursor:"pointer", textDecoration:"underline" }}>Pular hoje</button>
+        <button onClick={onDone} disabled={saving} style={{ background:"transparent", border:"none", color:"var(--texto-4)", fontSize:12, marginTop:16, cursor:"pointer", textDecoration:"underline" }}>Pular hoje</button>
       </div>
     </div>
   );
@@ -441,38 +441,38 @@ export function PerformanceModal({ studentName, scoreHistory, achievements, duel
     : null;
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#06b6d4,#c084fc)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Meu Desempenho</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#06b6d4,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Meu Desempenho</h2>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap", margin:"10px 0 16px" }}>
-          <div style={{ flex:"1 1 100px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11 }}>Média geral</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:20 }}>{avg ?? "—"}</div>
+          <div style={{ flex:"1 1 100px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11 }}>Média geral</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:20 }}>{avg ?? "—"}</div>
           </div>
-          <div style={{ flex:"1 1 100px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11 }}>Atividades feitas</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:20 }}>{entries.length}</div>
+          <div style={{ flex:"1 1 100px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11 }}>Atividades feitas</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:20 }}>{entries.length}</div>
           </div>
-          <div style={{ flex:"1 1 100px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11 }}>Conquistas</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:20 }}>{achievements?.length || 0}</div>
+          <div style={{ flex:"1 1 100px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11 }}>Conquistas</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:20 }}>{achievements?.length || 0}</div>
           </div>
           {streakCount >= 2 && (
-            <div style={{ flex:"1 1 100px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
-              <div style={{ color:"#a99ac9", fontSize:11 }}>Sequência 🔥</div>
-              <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:20 }}>{streakCount}</div>
+            <div style={{ flex:"1 1 100px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", textAlign:"center" }}>
+              <div style={{ color:"var(--texto-3)", fontSize:11 }}>Sequência 🔥</div>
+              <div style={{ color:"var(--texto)", fontWeight:900, fontSize:20 }}>{streakCount}</div>
             </div>
           )}
         </div>
         {entries.length > 0 ? (
-          <div className="cardfx" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:14, padding:14, marginBottom:14 }}>
-            <p style={{ color:"#c084fc", fontWeight:700, fontSize:13, margin:"0 0 10px" }}>📈 Notas ao longo do tempo</p>
+          <div className="cardfx" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:14, padding:14, marginBottom:14 }}>
+            <p style={{ color:"var(--roxo)", fontWeight:700, fontSize:13, margin:"0 0 10px" }}>📈 Notas ao longo do tempo</p>
             <PerformanceChart entries={entries} />
           </div>
         ) : (
-          <p style={{ color:"#776798", fontSize:13, textAlign:"center", padding:"16px 0" }}>Ainda não tem nenhuma atividade concluída — assim que você terminar a primeira, o gráfico aparece aqui!</p>
+          <p style={{ color:"var(--texto-4)", fontSize:13, textAlign:"center", padding:"16px 0" }}>Ainda não tem nenhuma atividade concluída — assim que você terminar a primeira, o gráfico aparece aqui!</p>
         )}
         <div className="cardfx" style={{ background:"#34d39912", border:"1px solid #34d399", borderRadius:12, padding:"12px 14px", marginBottom:10 }}>
           <p style={{ color:"#34d399", fontWeight:800, fontSize:13, margin:"0 0 4px" }}>✨ Destaque</p>

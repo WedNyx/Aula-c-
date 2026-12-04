@@ -21,12 +21,12 @@ export function Calendar({ classDays, contentNames = {}, onToggle }) {
   return (
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
-        <button onClick={prev} style={{ background:"#171026", border:"1px solid #3b2a58", color:"#f0e9fb", borderRadius:8, padding:"4px 10px", cursor:"pointer" }}>‹</button>
-        <span style={{ color:"#f0e9fb", fontWeight:700, textTransform:"capitalize" }}>{monthName}</span>
-        <button onClick={next} style={{ background:"#171026", border:"1px solid #3b2a58", color:"#f0e9fb", borderRadius:8, padding:"4px 10px", cursor:"pointer" }}>›</button>
+        <button onClick={prev} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", color:"var(--texto)", borderRadius:8, padding:"4px 10px", cursor:"pointer" }}>‹</button>
+        <span style={{ color:"var(--texto)", fontWeight:700, textTransform:"capitalize" }}>{monthName}</span>
+        <button onClick={next} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", color:"var(--texto)", borderRadius:8, padding:"4px 10px", cursor:"pointer" }}>›</button>
       </div>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:4 }}>
-        {wd.map((d,i)=><div key={"h"+i} style={{ textAlign:"center", color:"#776798", fontSize:12, fontWeight:700 }}>{d}</div>)}
+        {wd.map((d,i)=><div key={"h"+i} style={{ textAlign:"center", color:"var(--texto-4)", fontSize:12, fontWeight:700 }}>{d}</div>)}
         {cells.map((d,i)=>{
           if (d===null) return <div key={"e"+i}/>;
           const k = keyFor(d);
@@ -37,15 +37,15 @@ export function Calendar({ classDays, contentNames = {}, onToggle }) {
           return (
             <button key={k} onClick={()=>onToggle(k)} title={title}
               style={{ position:"relative", aspectRatio:"1", borderRadius:8, cursor:"pointer", fontSize:13, fontWeight:isToday?700:400,
-                background:isClass?"#34d399":"#171026", color:isClass?"#062":"#a99ac9",
-                border:isToday?"2px solid #c084fc":"1px solid #3b2a58" }}>
+                background:isClass?"#34d399":"var(--superficie)", color:isClass?"#062":"var(--texto-3)",
+                border:isToday?"2px solid var(--roxo)":"1px solid var(--borda)" }}>
               {d}
               {cname && <span style={{ position:"absolute", bottom:3, left:0, right:0, fontSize:9, lineHeight:1 }}>📖</span>}
             </button>
           );
         })}
       </div>
-      <p style={{ color:"#776798", fontSize:12, marginTop:10 }}><span style={{ display:"inline-block", width:12, height:12, background:"#34d399", borderRadius:3, verticalAlign:"middle", marginRight:6 }}/>dias de aula &nbsp;·&nbsp; <span style={{ display:"inline-block", width:12, height:12, border:"2px solid #c084fc", borderRadius:3, verticalAlign:"middle", marginRight:6 }}/>hoje &nbsp;·&nbsp; 📖 tem conteúdo</p>
+      <p style={{ color:"var(--texto-4)", fontSize:12, marginTop:10 }}><span style={{ display:"inline-block", width:12, height:12, background:"#34d399", borderRadius:3, verticalAlign:"middle", marginRight:6 }}/>dias de aula &nbsp;·&nbsp; <span style={{ display:"inline-block", width:12, height:12, border:"2px solid var(--roxo)", borderRadius:3, verticalAlign:"middle", marginRight:6 }}/>hoje &nbsp;·&nbsp; 📖 tem conteúdo</p>
     </div>
   );
 }

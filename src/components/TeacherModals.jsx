@@ -24,11 +24,11 @@ export function QuickStatusModal({ students, onClose }) {
       <div style={{ color, fontWeight:800, fontSize:12.5, marginBottom:6, letterSpacing:.5 }}>{title} · {items.length}</div>
       <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
         {items.map(({ s, d }) => (
-          <div key={s.name} style={{ background:"#171026", border:`1px solid ${color}44`, borderRadius:10, padding:"7px 10px", display:"flex", alignItems:"center", gap:8 }}>
+          <div key={s.name} style={{ background:"var(--superficie)", border:`1px solid ${color}44`, borderRadius:10, padding:"7px 10px", display:"flex", alignItems:"center", gap:8 }}>
             <Avatar cfg={s.avatar} size={24} />
             <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:13, fontWeight:700, color:"#f0e9fb" }}>{s.name}</div>
-              <div style={{ fontSize:11.5, color:"#a99ac9", lineHeight:1.4 }}>{d.text}</div>
+              <div style={{ fontSize:13, fontWeight:700, color:"var(--texto)" }}>{s.name}</div>
+              <div style={{ fontSize:11.5, color:"var(--texto-3)", lineHeight:1.4 }}>{d.text}</div>
             </div>
           </div>
         ))}
@@ -37,12 +37,12 @@ export function QuickStatusModal({ students, onClose }) {
   );
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1400, padding:16 }} onClick={onClose}>
-      <div className="pop" onClick={e=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:20, padding:"20px 22px", maxWidth:420, width:"100%", maxHeight:"82vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" onClick={e=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:20, padding:"20px 22px", maxWidth:420, width:"100%", maxHeight:"82vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
           <h2 style={{ margin:0, fontSize:17, fontWeight:900, color:"#fbbf24" }}>👀 Situação da turma</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        {students.length === 0 ? <p style={{ color:"#776798", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
+        {students.length === 0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
           <>
             <Group title="⚠ Precisando de ajuda" color="#f87171" items={dif} />
             <Group title="✍️ Escrevendo" color="#fbbf24" items={neutro} />
@@ -275,9 +275,9 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
         <span className="shine" style={{ fontSize:"clamp(22px, 5vw, 32px)", fontWeight:900, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🖥️ Telão da Turma</span>
         <div style={{ display:"flex", gap:10, alignItems:"center", flexWrap:"wrap" }}>
           {turmaList.map(sh => (
-            <button key={sh.id} onClick={()=>setTelaoShift(sh.id)} style={{ background: telaoShift===sh.id ? "#fbbf24" : "#231636", color: telaoShift===sh.id ? "#1c1400" : "#a99ac9", border:`2px solid ${telaoShift===sh.id?"#fbbf24":"#3b2a58"}`, borderRadius:12, padding:"10px 20px", fontSize:16, fontWeight:800, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
+            <button key={sh.id} onClick={()=>setTelaoShift(sh.id)} style={{ background: telaoShift===sh.id ? "#fbbf24" : "var(--superficie-3)", color: telaoShift===sh.id ? "#1c1400" : "var(--texto-3)", border:`2px solid ${telaoShift===sh.id?"#fbbf24":"var(--borda)"}`, borderRadius:12, padding:"10px 20px", fontSize:16, fontWeight:800, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
           ))}
-          <button onClick={onClose} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:12, padding:"10px 18px", fontSize:16, cursor:"pointer", fontWeight:800 }}>✕ Sair (Esc)</button>
+          <button onClick={onClose} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:12, padding:"10px 18px", fontSize:16, cursor:"pointer", fontWeight:800 }}>✕ Sair (Esc)</button>
         </div>
       </div>
       {/* 👾 chefão da turma */}
@@ -293,7 +293,7 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
             </div>
             <div style={{ display:"flex", gap:8 }}>
               <button onClick={skipStudy} style={{ background:"#3b0764", color:"#e9d5ff", border:"1px solid #a855f7", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>⏭ Pular estudo</button>
-              <button onClick={endBoss} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>✕ Dispensar chefão</button>
+              <button onClick={endBoss} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>✕ Dispensar chefão</button>
             </div>
           </div>
         </div>
@@ -314,26 +314,26 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
                   💬 "{bossTaunt}"
                 </p>
               )}
-              <div className="bar-glow" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:20, height:24, overflow:"hidden" }}>
+              <div className="bar-glow" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:20, height:24, overflow:"hidden" }}>
                 <div style={{ width:`${boss.maxHp ? (bossHp / boss.maxHp) * 100 : 0}%`, height:"100%", background: bossDefeated ? "#14532d" : "linear-gradient(90deg,#ef4444,#a855f7)", transition:"width .8s ease" }} />
               </div>
-              <p style={{ margin:"6px 0 0", color:"#f0e9fb", fontWeight:900, fontSize:"clamp(13px, 3.5vw, 16px)" }}>❤️ {bossHp}/{boss.maxHp} · dano da turma: {Math.min(bossDamage, boss.maxHp)}</p>
+              <p style={{ margin:"6px 0 0", color:"var(--texto)", fontWeight:900, fontSize:"clamp(13px, 3.5vw, 16px)" }}>❤️ {bossHp}/{boss.maxHp} · dano da turma: {Math.min(bossDamage, boss.maxHp)}</p>
               {topContributors.length > 0 && (
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:10 }}>
                   {topContributors.map((c, i) => (
-                    <span key={c.name} style={{ background:"#ffffff14", border:"1px solid #ffffff28", borderRadius:20, padding:"4px 12px", fontSize:"clamp(11px, 2.4vw, 12.5px)", color:"#f0e9fb", fontWeight:700 }}>
+                    <span key={c.name} style={{ background:"#ffffff14", border:"1px solid #ffffff28", borderRadius:20, padding:"4px 12px", fontSize:"clamp(11px, 2.4vw, 12.5px)", color:"var(--texto)", fontWeight:700 }}>
                       {["🥇","🥈","🥉"][i] || "⚔️"} {c.name} · {c.dmg}
                     </span>
                   ))}
                 </div>
               )}
             </div>
-            <button onClick={endBoss} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>{bossDefeated ? "🏁 Encerrar festa" : "✕ Dispensar chefão"}</button>
+            <button onClick={endBoss} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>{bossDefeated ? "🏁 Encerrar festa" : "✕ Dispensar chefão"}</button>
           </div>
         </div>
       ) : (
         <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:20, flexWrap:"wrap" }}>
-          <span style={{ color:"#a99ac9", fontSize:14, fontWeight:800 }}>👾 Invocar chefão (a turma derrota ganhando pontos):</span>
+          <span style={{ color:"var(--texto-3)", fontSize:14, fontWeight:800 }}>👾 Invocar chefão (a turma derrota ganhando pontos):</span>
           {[["Fácil", 30], ["Médio", 60], ["Épico", 120]].map(([label, hp]) => (
             <button key={hp} onClick={()=>summonBoss(hp)} style={{ background:"#3b0764", color:"#e9d5ff", border:"1px solid #a855f7", borderRadius:12, padding:"8px 16px", fontSize:13, fontWeight:800, cursor:"pointer" }}>{label} · {hp} HP</button>
           ))}
@@ -347,17 +347,17 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
           <div style={{ fontSize:"clamp(44px, 9vw, 72px)" }}>🏆</div>
           <h2 style={{ margin:"4px 0", fontSize:"clamp(22px, 5vw, 34px)", color:"#fff" }}>{tourney.champion} é o CAMPEÃO do torneio!</h2>
           <p style={{ color:"#fde68a", fontSize:"clamp(13px, 3vw, 16px)", margin:"0 0 14px" }}>Palmas pra ele — e pra todo mundo que batalhou! 👏</p>
-          <button onClick={endTourney} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:12, padding:"10px 18px", fontSize:14, cursor:"pointer", fontWeight:800 }}>🏁 Encerrar torneio</button>
+          <button onClick={endTourney} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:12, padding:"10px 18px", fontSize:14, cursor:"pointer", fontWeight:800 }}>🏁 Encerrar torneio</button>
         </div>
       ) : tourney && tourney.status === "active" ? (
-        <div className="telao-card" style={{ background:"linear-gradient(135deg,#1d1436,#1a1029)", border:"2px solid #22d3ee", borderRadius:24, padding:"22px 28px", marginBottom:24 }}>
+        <div className="telao-card" style={{ background:"linear-gradient(135deg,#1d1436,var(--superficie-2))", border:"2px solid #22d3ee", borderRadius:24, padding:"22px 28px", marginBottom:24 }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:14 }}>
             <h2 style={{ margin:0, fontSize:"clamp(18px, 4.5vw, 26px)", color:"#a5f3fc" }}>🏟️ TORNEIO DA TURMA — Rodada {tourney.round}</h2>
             <div style={{ display:"flex", gap:8 }}>
-              <button onClick={advanceTourney} disabled={!allResolved || tourneyBusy} style={{ background: allResolved ? "#22d3ee" : "#2a1a42", color: allResolved ? "#062a30" : "#776798", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor: allResolved ? "pointer" : "default", fontWeight:800, opacity: tourneyBusy ? 0.6 : 1 }}>
+              <button onClick={advanceTourney} disabled={!allResolved || tourneyBusy} style={{ background: allResolved ? "#22d3ee" : "#2a1a42", color: allResolved ? "#062a30" : "var(--texto-4)", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor: allResolved ? "pointer" : "default", fontWeight:800, opacity: tourneyBusy ? 0.6 : 1 }}>
                 {tourneyBusy ? "..." : currentMatches.filter(m=>matchWinner(m)).length === 1 && currentMatches.length === 1 ? "👑 Coroar campeão" : "➡️ Avançar rodada"}
               </button>
-              <button onClick={endTourney} style={{ background:"#3b2a58", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>✕ Cancelar</button>
+              <button onClick={endTourney} style={{ background:"var(--borda)", color:"#fff", border:"none", borderRadius:12, padding:"10px 16px", fontSize:14, cursor:"pointer", fontWeight:800 }}>✕ Cancelar</button>
             </div>
           </div>
           <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:12 }}>
@@ -365,40 +365,40 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
               const aa = tourneyAnswerOf(m.a), bb = m.b ? tourneyAnswerOf(m.b) : null;
               const w = matchWinner(m);
               return (
-                <div key={i} style={{ background:"#171026", border:`2px solid ${w ? "#34d399" : "#3b2a58"}`, borderRadius:16, padding:"12px 16px" }}>
+                <div key={i} style={{ background:"var(--superficie)", border:`2px solid ${w ? "#34d399" : "var(--borda)"}`, borderRadius:16, padding:"12px 16px" }}>
                   {!m.b ? (
-                    <p style={{ margin:0, color:"#f0e9fb", fontSize:"clamp(13px, 3vw, 16px)", fontWeight:800 }}>🎟️ {m.a} <span style={{ color:"#776798", fontWeight:600 }}>passa direto dessa rodada</span></p>
+                    <p style={{ margin:0, color:"var(--texto)", fontSize:"clamp(13px, 3vw, 16px)", fontWeight:800 }}>🎟️ {m.a} <span style={{ color:"var(--texto-4)", fontWeight:600 }}>passa direto dessa rodada</span></p>
                   ) : (
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, fontSize:"clamp(13px, 3vw, 16px)" }}>
-                      <span style={{ fontWeight: w===m.a ? 900 : 600, color: w===m.a ? "#34d399" : "#f0e9fb", minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{w===m.a ? "👑 " : ""}{m.a}</span>
+                      <span style={{ fontWeight: w===m.a ? 900 : 600, color: w===m.a ? "#34d399" : "var(--texto)", minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{w===m.a ? "👑 " : ""}{m.a}</span>
                       <span style={{ color:"#fbbf24", fontWeight:900, whiteSpace:"nowrap" }}>{aa ? aa.score : "…"} × {bb ? bb.score : "…"}</span>
-                      <span style={{ fontWeight: w===m.b ? 900 : 600, color: w===m.b ? "#34d399" : "#f0e9fb", minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", textAlign:"right" }}>{w===m.b ? "👑 " : ""}{m.b}</span>
+                      <span style={{ fontWeight: w===m.b ? 900 : 600, color: w===m.b ? "#34d399" : "var(--texto)", minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", textAlign:"right" }}>{w===m.b ? "👑 " : ""}{m.b}</span>
                     </div>
                   )}
                 </div>
               );
             })}
           </div>
-          <p style={{ margin:"12px 0 0", color:"#776798", fontSize:"clamp(11px, 2.5vw, 13px)" }}>Cada dupla responde o mesmo mini-quiz na própria tela. Quando todos os placares saírem, avance a rodada. Empate: vence quem terminou primeiro.</p>
+          <p style={{ margin:"12px 0 0", color:"var(--texto-4)", fontSize:"clamp(11px, 2.5vw, 13px)" }}>Cada dupla responde o mesmo mini-quiz na própria tela. Quando todos os placares saírem, avance a rodada. Empate: vence quem terminou primeiro.</p>
         </div>
       ) : (
         <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:20, flexWrap:"wrap" }}>
-          <span style={{ color:"#a99ac9", fontSize:14, fontWeight:800 }}>🏟️ Torneio da turma (chaveamento de mini-quizzes entre os alunos online):</span>
+          <span style={{ color:"var(--texto-3)", fontSize:14, fontWeight:800 }}>🏟️ Torneio da turma (chaveamento de mini-quizzes entre os alunos online):</span>
           <button onClick={startTourney} disabled={tourneyBusy} style={{ background:"#0e7490", color:"#cffafe", border:"1px solid #22d3ee", borderRadius:12, padding:"8px 16px", fontSize:13, fontWeight:800, cursor:"pointer", opacity: tourneyBusy ? 0.6 : 1 }}>{tourneyBusy ? "Montando..." : `Iniciar torneio (${turmaList.find(sh=>sh.id===telaoShift)?.label || telaoShift})`}</button>
           {tourneyMsg && <span style={{ color:"#fbbf24", fontSize:13, fontWeight:700 }}>{tourneyMsg}</span>}
         </div>
       )}
 
       <div className="telao-grid" style={{ display:"grid", gridTemplateColumns: "1.3fr 1fr", gap:28, flex:1 }}>
-        <div className="telao-card" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:24, border:"1px solid #3e2d5e", padding:32 }}>
+        <div className="telao-card" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:24, border:"1px solid var(--borda)", padding:32 }}>
           <h2 style={{ margin:"0 0 20px", fontSize:"clamp(20px, 4.5vw, 26px)", color:"#22d3ee" }}>📊 Ranking ao vivo</h2>
-          {ranking.length===0 ? <p style={{ color:"#776798", fontSize:18 }}>Ninguém pontuou ainda nessa turma.</p> : (
+          {ranking.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:18 }}>Ninguém pontuou ainda nessa turma.</p> : (
             <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
               {ranking.map((s,i)=>(
-                <div key={s.name} style={{ display:"flex", alignItems:"center", gap:16, background:"#171026", border:"1px solid #3b2a58", borderRadius:16, padding:"14px 20px" }}>
+                <div key={s.name} style={{ display:"flex", alignItems:"center", gap:16, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:16, padding:"14px 20px" }}>
                   <span style={{ fontSize:30, width:44, textAlign:"center" }}>{medals[i]}</span>
                   <Avatar cfg={s.avatar} size={48} />
-                  <span style={{ flex:1, minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", fontWeight:800, fontSize:"clamp(15px, 3.5vw, 22px)", color:"#f0e9fb" }}>{s.name}</span>
+                  <span style={{ flex:1, minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", fontWeight:800, fontSize:"clamp(15px, 3.5vw, 22px)", color:"var(--texto)" }}>{s.name}</span>
                   <span style={{ color:"#fbbf24", fontWeight:900, fontSize:"clamp(16px, 4vw, 24px)", whiteSpace:"nowrap" }}>{s.nyxPoints||0} pts</span>
                 </div>
               ))}
@@ -406,28 +406,28 @@ export function TelaoModal({ students, shift, turmas, onClose, teacherAuth }) {
           )}
         </div>
         <div style={{ display:"flex", flexDirection:"column", gap:28 }}>
-          <div className="telao-card" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:24, border:"1px solid #3e2d5e", padding:32 }}>
-            <h2 style={{ margin:"0 0 16px", fontSize:"clamp(19px, 4.5vw, 24px)", color:"#c084fc" }}>🎯 Meta da turma</h2>
-            <div style={{ display:"flex", justifyContent:"space-between", fontSize:16, color:"#d6c9ec", marginBottom:8 }}>
+          <div className="telao-card" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:24, border:"1px solid var(--borda)", padding:32 }}>
+            <h2 style={{ margin:"0 0 16px", fontSize:"clamp(19px, 4.5vw, 24px)", color:"var(--roxo)" }}>🎯 Meta da turma</h2>
+            <div style={{ display:"flex", justifyContent:"space-between", fontSize:16, color:"var(--texto-2)", marginBottom:8 }}>
               <span>Nível {g.level}</span>
               <span>{sum}{g.next?`/${g.next}`:""} pts</span>
             </div>
-            <div className="bar-glow" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:20, height:22, overflow:"hidden" }}>
-              <div style={{ width:`${g.pct}%`, height:"100%", background:"linear-gradient(90deg,#c084fc,#22d3ee)", transition:"width .6s ease" }} />
+            <div className="bar-glow" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:20, height:22, overflow:"hidden" }}>
+              <div style={{ width:`${g.pct}%`, height:"100%", background:"linear-gradient(90deg,var(--roxo),#22d3ee)", transition:"width .6s ease" }} />
             </div>
           </div>
-          <div className="telao-card" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", borderRadius:24, border:"1px solid #3e2d5e", padding:32, flex:1 }}>
+          <div className="telao-card" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:24, border:"1px solid var(--borda)", padding:32, flex:1 }}>
             <h2 style={{ margin:"0 0 16px", fontSize:"clamp(19px, 4.5vw, 24px)", color:"#fbbf24" }}>⚡ Combos da turma</h2>
-            {combo5.length===0 && combo8.length===0 ? <p style={{ color:"#776798", fontSize:16 }}>Ninguém acertou uma sequência de questões ainda.</p> : (
+            {combo5.length===0 && combo8.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:16 }}>Ninguém acertou uma sequência de questões ainda.</p> : (
               <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                 {combo8.map(s => (
                   <div key={"c8-"+s.name} style={{ display:"flex", alignItems:"center", gap:10, fontSize:"clamp(14px, 3.5vw, 18px)", flexWrap:"wrap" }}>
-                    <span style={{ fontSize:22 }}>🚀</span><b style={{ color:"#f0e9fb" }}>{s.name}</b><span style={{ color:"#a99ac9" }}>— Combo Insano (8 seguidas)</span>
+                    <span style={{ fontSize:22 }}>🚀</span><b style={{ color:"var(--texto)" }}>{s.name}</b><span style={{ color:"var(--texto-3)" }}>— Combo Insano (8 seguidas)</span>
                   </div>
                 ))}
                 {combo5.map(s => (
                   <div key={"c5-"+s.name} style={{ display:"flex", alignItems:"center", gap:10, fontSize:"clamp(14px, 3.5vw, 18px)", flexWrap:"wrap" }}>
-                    <span style={{ fontSize:22 }}>⚡</span><b style={{ color:"#f0e9fb" }}>{s.name}</b><span style={{ color:"#a99ac9" }}>— Combo Elétrico (5 seguidas)</span>
+                    <span style={{ fontSize:22 }}>⚡</span><b style={{ color:"var(--texto)" }}>{s.name}</b><span style={{ color:"var(--texto-3)" }}>— Combo Elétrico (5 seguidas)</span>
                   </div>
                 ))}
               </div>
@@ -455,30 +455,30 @@ export function JustifyModal({ absences, onSubmit, onClose }) {
   };
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>😔 Justificar falta</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Escreva o motivo — o professor vai ver e pode aprovar, virando "justificado" na chamada.</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Escreva o motivo — o professor vai ver e pode aprovar, virando "justificado" na chamada.</p>
         {frozenAbsences.slice(0, 5).map(d => {
           const [y, m, dd] = d.split("-");
           return (
-            <div key={d} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"10px 12px", marginBottom:10 }}>
-              <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:13, margin:"0 0 6px" }}>📅 {dd}/{m}/{y}</p>
+            <div key={d} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px", marginBottom:10 }}>
+              <p style={{ color:"var(--texto)", fontWeight:800, fontSize:13, margin:"0 0 6px" }}>📅 {dd}/{m}/{y}</p>
               {sent[d] ? (
                 <p style={{ color:"#34d399", fontSize:12.5, margin:0 }}>✅ Justificativa enviada — aguardando o professor.</p>
               ) : (
                 <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                   <input value={texts[d]||""} onChange={e=>setTexts(t=>({ ...t, [d]: e.target.value }))} onKeyDown={e=>e.key==="Enter"&&send(d)}
-                    placeholder="Ex: fui ao médico" style={{ flex:"1 1 180px", background:"#1a1029", border:"1px solid #3b2a58", borderRadius:8, padding:"7px 10px", color:"#f0e9fb", fontSize:13, outline:"none" }} />
+                    placeholder="Ex: fui ao médico" style={{ flex:"1 1 180px", background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:8, padding:"7px 10px", color:"var(--texto)", fontSize:13, outline:"none" }} />
                   <button onClick={()=>send(d)} disabled={!(texts[d]||"").trim()} style={{ background:"linear-gradient(135deg,#f87171,#dc2626)", border:"none", borderRadius:8, color:"#fff", fontWeight:800, padding:"7px 14px", fontSize:12.5, cursor:"pointer", opacity:(texts[d]||"").trim()?1:0.5 }}>Enviar</button>
                 </div>
               )}
             </div>
           );
         })}
-        {frozenAbsences.length > 5 && <p style={{ color:"#776798", fontSize:12 }}>+{frozenAbsences.length - 5} outra(s) falta(s) — justifique essas primeiro e depois abra de novo.</p>}
+        {frozenAbsences.length > 5 && <p style={{ color:"var(--texto-4)", fontSize:12 }}>+{frozenAbsences.length - 5} outra(s) falta(s) — justifique essas primeiro e depois abra de novo.</p>}
       </div>
     </div>
   );
@@ -502,12 +502,12 @@ export function RankingRevealModal({ turmaLabel, entries, onClose }) {
   return (
     <div data-testid="ranking-reveal-modal" style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.9)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1300, padding:16 }}>
       {allRevealed && <ConfettiParty banner={false} />}
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#c084fc)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏆 Turma {turmaLabel} terminou!</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏆 Turma {turmaLabel} terminou!</h2>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:12.5, margin:"0 0 14px" }}>Todo mundo terminou a atividade de hoje — confira o ranking!</p>
+        <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 14px" }}>Todo mundo terminou a atividade de hoje — confira o ranking!</p>
         <div style={{ display:"flex", flexDirection:"column-reverse", gap:8 }}>
           {order.map((s, i) => {
             const rank = total - i; // posição real (1 = melhor)
@@ -518,14 +518,14 @@ export function RankingRevealModal({ turmaLabel, entries, onClose }) {
                 opacity: visible ? 1 : 0,
                 animation: visible ? "rise .5s ease both" : "none",
                 display:"flex", alignItems:"center", gap:10,
-                background: isTop ? "linear-gradient(135deg,#fbbf2422,#fb923c14)" : "#171026",
-                border: `1px solid ${isTop ? "#fbbf24" : "#3b2a58"}`, borderRadius:12,
+                background: isTop ? "linear-gradient(135deg,#fbbf2422,#fb923c14)" : "var(--superficie)",
+                border: `1px solid ${isTop ? "#fbbf24" : "var(--borda)"}`, borderRadius:12,
                 padding: isTop ? "12px 14px" : "9px 12px",
               }}>
                 <span style={{ fontSize: isTop?20:15, minWidth:26, textAlign:"center" }}>{rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":`${rank}º`}</span>
                 <Avatar cfg={s.avatar} size={isTop?38:30} />
-                <span style={{ flex:1, color:"#f0e9fb", fontWeight: isTop?900:700, fontSize: isTop?15:13 }}>{s.name}</span>
-                <span style={{ color: isTop?"#fbbf24":"#a99ac9", fontWeight:800, fontSize: isTop?15:13 }}>{s.score}</span>
+                <span style={{ flex:1, color:"var(--texto)", fontWeight: isTop?900:700, fontSize: isTop?15:13 }}>{s.name}</span>
+                <span style={{ color: isTop?"#fbbf24":"var(--texto-3)", fontWeight:800, fontSize: isTop?15:13 }}>{s.score}</span>
               </div>
             );
           })}
@@ -538,14 +538,14 @@ export function RankingRevealModal({ turmaLabel, entries, onClose }) {
 export function HallOfFameModal({ entries, onClose }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
           <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#fb923c)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏆 Hall da Fama</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>Quem se destacou nas cidades por onde a carreta já passou. 🚌✨</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Quem se destacou nas cidades por onde a carreta já passou. 🚌✨</p>
         {entries.length === 0 ? (
-          <p style={{ color:"#776798", fontSize:13, textAlign:"center", padding:"20px 0" }}>Ainda não tem nenhuma placa aqui — a próxima cidade encerrada entra pra esse mural!</p>
+          <p style={{ color:"var(--texto-4)", fontSize:13, textAlign:"center", padding:"20px 0" }}>Ainda não tem nenhuma placa aqui — a próxima cidade encerrada entra pra esse mural!</p>
         ) : (
           [...entries].reverse().map((e, i) => (
             <div key={i} className="pop" style={{ background:"linear-gradient(135deg,#fbbf2414,#fb923c10)", border:"1px solid #fbbf2455", borderRadius:14, padding:"14px 16px", marginBottom:12 }}>
@@ -553,8 +553,8 @@ export function HallOfFameModal({ entries, onClose }) {
               {(e.students||[]).map((s, j) => (
                 <div key={j} style={{ display:"flex", alignItems:"center", gap:8, fontSize:13, marginBottom:4 }}>
                   <span>{["🥇","🥈","🥉"][j] || "🏅"}</span>
-                  <span style={{ flex:1, color:"#f0e9fb", fontWeight:700 }}>{s.name}</span>
-                  <span style={{ color:"#a99ac9", fontSize:12 }}>{s.highlight}</span>
+                  <span style={{ flex:1, color:"var(--texto)", fontWeight:700 }}>{s.name}</span>
+                  <span style={{ color:"var(--texto-3)", fontSize:12 }}>{s.highlight}</span>
                 </div>
               ))}
             </div>
@@ -580,43 +580,43 @@ export function TripOverviewModal({ entries, currentCity, onClose }) {
   const currentRegion = currentCity ? matchDfRegion(currentCity) : null;
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:680, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:680, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#06b6d4,#c084fc)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Visão da Viagem</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#06b6d4,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Visão da Viagem</h2>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>O que a carreta já fez somando todas as cidades encerradas. 🚌</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>O que a carreta já fez somando todas as cidades encerradas. 🚌</p>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
-          <div style={{ flex:"1 1 140px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11.5 }}>Cidades encerradas</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:26 }}>{totalCidades}</div>
+          <div style={{ flex:"1 1 140px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11.5 }}>Cidades encerradas</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:26 }}>{totalCidades}</div>
           </div>
-          <div style={{ flex:"1 1 140px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11.5 }}>Alunos que passaram</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:26 }}>{totalAlunos}</div>
+          <div style={{ flex:"1 1 140px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11.5 }}>Alunos que passaram</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:26 }}>{totalAlunos}</div>
           </div>
-          <div style={{ flex:"1 1 140px", background:"#171026", border:"1px solid #3b2a58", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
-            <div style={{ color:"#a99ac9", fontSize:11.5 }}>Aulas dadas</div>
-            <div style={{ color:"#f0e9fb", fontWeight:900, fontSize:26 }}>{totalAulas}</div>
+          <div style={{ flex:"1 1 140px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"12px 14px", textAlign:"center" }}>
+            <div style={{ color:"var(--texto-3)", fontSize:11.5 }}>Aulas dadas</div>
+            <div style={{ color:"var(--texto)", fontWeight:900, fontSize:26 }}>{totalAulas}</div>
           </div>
         </div>
 
         {/* Mapa geográfico real, com pontos persistidos na ordem em que a carreta visitou as cidades. */}
-        <div className="cardfx" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:14, padding:14, marginBottom:16 }}>
-          <p style={{ color:"#c084fc", fontWeight:700, fontSize:13, margin:"0 0 4px" }}>🗺️ Mapa real da jornada pelo DF</p>
-          <p style={{ color:"#776798", fontSize:11, margin:"0 0 10px", lineHeight:1.5 }}>As cidades encerradas aparecem numeradas na ordem da visita. O ônibus mostra onde a carreta está agora.</p>
+        <div className="cardfx" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:14, padding:14, marginBottom:16 }}>
+          <p style={{ color:"var(--roxo)", fontWeight:700, fontSize:13, margin:"0 0 4px" }}>🗺️ Mapa real da jornada pelo DF</p>
+          <p style={{ color:"var(--texto-4)", fontSize:11, margin:"0 0 10px", lineHeight:1.5 }}>As cidades encerradas aparecem numeradas na ordem da visita. O ônibus mostra onde a carreta está agora.</p>
           <JourneyMap mapped={mapped} currentRegion={currentRegion} currentCity={currentCity}/>
           {unmapped.length > 0 && (
-            <p style={{ color:"#776798", fontSize:11, marginTop:8 }}>Não reconheci a região de {unmapped.map(e=>`"${e.city||"?"}"`).join(", ")} para colocar no mapa, mas ela continua contando na jornada.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11, marginTop:8 }}>Não reconheci a região de {unmapped.map(e=>`"${e.city||"?"}"`).join(", ")} para colocar no mapa, mas ela continua contando na jornada.</p>
           )}
         </div>
 
         {cities.length === 0 ? (
-          <p style={{ color:"#776798", fontSize:13, textAlign:"center", padding:"20px 0" }}>Ainda não tem estatísticas de cidade aqui — elas passam a aparecer a partir da próxima cidade encerrada.</p>
+          <p style={{ color:"var(--texto-4)", fontSize:13, textAlign:"center", padding:"20px 0" }}>Ainda não tem estatísticas de cidade aqui — elas passam a aparecer a partir da próxima cidade encerrada.</p>
         ) : (
-          <div className="cardfx" style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:14, padding:14 }}>
-            <p style={{ color:"#c084fc", fontWeight:700, fontSize:13, margin:"0 0 10px" }}>📈 Nota média por cidade</p>
-            <div style={{ display:"flex", alignItems:"flex-end", gap:10, height:120, overflowX:"auto", paddingBottom:4, borderBottom:"1px solid #3b2a58" }}>
+          <div className="cardfx" style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:14, padding:14 }}>
+            <p style={{ color:"var(--roxo)", fontWeight:700, fontSize:13, margin:"0 0 10px" }}>📈 Nota média por cidade</p>
+            <div style={{ display:"flex", alignItems:"flex-end", gap:10, height:120, overflowX:"auto", paddingBottom:4, borderBottom:"1px solid var(--borda)" }}>
               {cities.map((e, i) => {
                 const g = gradeInfo(e.avgScore || 0);
                 return (
@@ -629,7 +629,7 @@ export function TripOverviewModal({ entries, currentCity, onClose }) {
             </div>
             <div style={{ display:"flex", gap:10, marginTop:6 }}>
               {cities.map((e, i) => (
-                <span key={i} style={{ color:"#776798", fontSize:10, minWidth:52, textAlign:"center", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }} title={e.city}>{e.city || "?"}</span>
+                <span key={i} style={{ color:"var(--texto-4)", fontSize:10, minWidth:52, textAlign:"center", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }} title={e.city}>{e.city || "?"}</span>
               ))}
             </div>
           </div>
