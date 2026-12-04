@@ -1,0 +1,445 @@
+// Runtime do C# da Aula: representação dos valores, formatação igual à do .NET (cultura invariante,
+// a mesma do compilador online usado antes), conversões e coleções.
+import { CsException } from "./errors.js";
+
+// ---------------- tipos ----------------
+export const INT_TYPES = new Set(["int", "long", "short", "byte", "sbyte", "uint", "ulong", "ushort"]);
+export const FLOAT_TYPES = new Set(["double", "float", "decimal"]);
+export const NUMERIC = new Set([...INT_TYPES, ...FLOAT_TYPES, "char"]);
+export const VALUE_TYPES = new Set([...NUMERIC, "bool"]);
+
+export const DOTNET_NAMES = {
+  int: "Int32", long: "Int64", short: "Int16", byte: "Byte", sbyte: "SByte", uint: "UInt32", ulong: "UInt64", ushort: "UInt16",
+  double: "Double", float: "Single", decimal: "Decimal", bool: "Boolean", char: "Char", string: "String", object: "Object", void: "Void",
+};
+
+// nome do tipo como o compilador mostra nas mensagens
+export function typeName(t) {
+  if (!t) return "?";
+  if (typeof t === "string") return t === "dynamic" ? "object" : t;
+  if (t.arr) return typeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
+  if (t.gen) return `${t.gen}<${t.args.map(typeName).join(", ")}>`;
+  if (t.nullable) return typeName(t.nullable) + "?";
+  if (t.cls) return t.cls.name;
+  if (t.en) return t.en.name;
+  if (t.fn) return "delegate";
+  if (t.typeRef) return t.typeRef;
+  return "?";
+}
+
+// nome completo como o .NET imprime em ToString() de objetos (System.Collections.Generic.List`1[System.Int32])
+export function dotnetTypeName(t) {
+  if (!t || t === "dynamic") return "System.Object";
+  if (typeof t === "string") return "System." + (DOTNET_NAMES[t] || t);
+  if (t.arr) return dotnetTypeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
+  if (t.gen) {
+    const ns = ["List", "Dictionary", "HashSet", "Queue", "Stack", "LinkedList", "SortedDictionary", "SortedList", "SortedSet", "KeyValuePair"].includes(t.gen) ? "System.Collections.Generic." : "System.";
+    return `${ns}${t.gen}\`${t.args.length}[${t.args.map(dotnetTypeName).join(",")}]`;
+  }
+  if (t.cls) return t.cls.name;
+  if (t.en) return t.en.name;
+  return "System.Object";
+}
+
+// ---------------- valores ----------------
+export class CsArray {
+  constructor(elemType, data, dims) { this.elemType = elemType; this.data = data; this.dims = dims || [data.length]; }
+  get length() { return this.data.length; }
+}
+export class CsList {
+  constructor(elemType, items = []) { this.elemType = elemType; this.items = items; this.version = 0; }
+}
+export class CsDict {
+  constructor(keyType, valType) { this.keyType = keyType; this.valType = valType; this.map = new Map(); this.version = 0; }
+}
+export class CsSet {
+  constructor(elemType, sorted = false) { this.elemType = elemType; this.set = new Set(); this.sorted = sorted; }
+}
+export class CsQueue { constructor(elemType) { this.elemType = elemType; this.items = []; } }
+export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; } }
+export class CsSeq { // resultado de LINQ (IEnumerable<T>)
+  constructor(elemType, items) { this.elemType = elemType; this.items = items; }
+}
+export class CsStringBuilder { constructor(s = "") { this.s = s; } }
+export class CsKeyValue { constructor(key, value, kt, vt) { this.Key = key; this.Value = value; this.kt = kt; this.vt = vt; } }
+export class CsRandom {
+  constructor(seed) {
+    if (seed === undefined) { this.next = () => Math.random(); return; }
+    // gerador previsível quando o aluno passa uma semente: new Random(42)
+    let s = (seed | 0) || 1;
+    this.next = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1000000) / 1000000; };
+  }
+}
+export class CsDateTime { constructor(date) { this.d = date; } }
+export class CsTimeSpan { constructor(ms) { this.ms = ms; } }
+export class CsObject { // instância de classe do aluno
+  constructor(cls) { this.cls = cls; this.f = Object.create(null); }
+}
+export class CsEnumVal {
+  constructor(en, value, name) { this.en = en; this.value = value; this.name = name; }
+}
+export class CsFunc { // lambda / método passado como valor
+  constructor(invoke, arity, ret) { this.invoke = invoke; this.arity = arity; this.ret = ret; }
+}
+
+export function enumValue(en, value) {
+  let v = en.cache.get(value);
+  if (!v) {
+    const m = en.byValue.get(value);
+    v = new CsEnumVal(en, value, m !== undefined ? m : String(value));
+    en.cache.set(value, v);
+  }
+  return v;
+}
+
+// ---------------- exceções ----------------
+export const exc = (type, msg) => new CsException(type, msg);
+export const nullRef = () => exc("NullReferenceException", "Object reference not set to an instance of an object.");
+export const indexOut = () => exc("IndexOutOfRangeException", "Index was outside the bounds of the array.");
+export const argOut = (param = "index") => exc("ArgumentOutOfRangeException", `Index was out of range. Must be non-negative and less than the size of the collection. (Parameter '${param}')`);
+export const formatExc = s => exc("FormatException", s == null ? "Input string was not in a correct format." : `The input string '${s}' was not in a correct format.`);
+export const divZero = () => exc("DivideByZeroException", "Attempted to divide by zero.");
+export const overflow = t => exc("OverflowException", `Value was either too large or too small for ${/^[aeiouAEIOU]/.test(DOTNET_NAMES[t] || "") ? "an" : "a"} ${DOTNET_NAMES[t] || t}.`);
+export const noElements = () => exc("InvalidOperationException", "Sequence contains no elements");
+
+// ---------------- números ----------------
+const RANGES = {
+  int: [-2147483648, 2147483647], uint: [0, 4294967295], short: [-32768, 32767], ushort: [0, 65535],
+  byte: [0, 255], sbyte: [-128, 127], long: [-9223372036854775808, 9223372036854775807], ulong: [0, 18446744073709551615],
+};
+export const rangeOf = t => RANGES[t];
+
+// operação "unchecked" do C#: o valor dá a volta quando estoura
+export function wrap(v, t) {
+  switch (t) {
+    case "int": return v | 0;
+    case "uint": return v >>> 0;
+    case "short": return (v << 16) >> 16;
+    case "ushort": return v & 0xFFFF;
+    case "byte": return v & 0xFF;
+    case "sbyte": return (v << 24) >> 24;
+    default: return v; // long: precisão de double (suficiente para aula)
+  }
+}
+
+export function isIntType(t) { return INT_TYPES.has(t); }
+
+const pad2 = n => (n < 10 ? "0" : "") + n;
+
+function sci(v, upper = "E") {
+  const [m, e] = v.toExponential().split("e");
+  const exp = Number(e);
+  return `${m}${upper}${exp < 0 ? "-" : "+"}${pad2(Math.abs(exp))}`;
+}
+
+// double.ToString() do .NET (menor representação que volta ao mesmo número)
+export function formatDouble(v) {
+  if (Number.isNaN(v)) return "NaN";
+  if (v === Infinity) return "∞";
+  if (v === -Infinity) return "-∞";
+  if (v === 0) return Object.is(v, -0) ? "-0" : "0";
+  const exp = Math.floor(Math.log10(Math.abs(v)));
+  const e = Number(v.toExponential().split("e")[1]);
+  if (e >= 15 || e < -4) return sci(v);
+  return plainNumber(v);
+}
+
+export function formatFloat(v) {
+  if (!Number.isFinite(v)) return formatDouble(v);
+  if (v === 0) return "0";
+  let s = String(v);
+  for (let p = 1; p <= 9; p++) {
+    const c = Number(v.toPrecision(p));
+    if (Math.fround(c) === v) { s = String(c); break; }
+  }
+  const n = Number(s);
+  const e = Number(n.toExponential().split("e")[1]);
+  if (e >= 7 || e < -4) return sci(n);
+  return plainNumber(n);
+}
+
+export function formatDecimal(v) {
+  if (v === 0) return "0";
+  const r = Number(v.toPrecision(15));
+  return plainNumber(r);
+}
+
+function plainNumber(v) {
+  let s = String(v);
+  if (!/e/i.test(s)) return s;
+  // JS usou notação científica; expande
+  const neg = v < 0;
+  const [m, e] = Math.abs(v).toExponential().split("e");
+  const exp = Number(e);
+  const digits = m.replace(".", "");
+  if (exp >= 0) s = digits.padEnd(exp + 1, "0").slice(0, Math.max(exp + 1, 0)) + (digits.length > exp + 1 ? "." + digits.slice(exp + 1) : "");
+  else s = "0." + "0".repeat(-exp - 1) + digits;
+  return (neg ? "-" : "") + s;
+}
+
+export function formatNumber(v, t) {
+  if (t === "float") return formatFloat(v);
+  if (t === "decimal") return formatDecimal(v);
+  if (INT_TYPES.has(t)) {
+    if (Math.abs(v) >= 9007199254740992) { // long além da precisão do double
+      if (v >= 9223372036854775807) return t === "ulong" ? String(BigInt(v)) : "9223372036854775807";
+      if (v <= -9223372036854775808) return "-9223372036854775808";
+      return BigInt(Math.trunc(v)).toString();
+    }
+    return String(v);
+  }
+  return formatDouble(v);
+}
+
+// arredondamento "longe do zero" usado pelas formatações (F2, N2...)
+function toFixedAway(v, d) {
+  if (!Number.isFinite(v)) return formatDouble(v);
+  if (Math.abs(v) >= 1e21) return plainNumber(Math.round(v)) + (d > 0 ? "." + "0".repeat(d) : "");
+  return v.toFixed(Math.min(d, 100));
+}
+
+function groupThousands(intStr) {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// valor.ToString("F2"), $"{x:N1}", string.Format("{0:C}", x)...
+export function formatWithSpec(v, t, spec) {
+  if (spec == null || spec === "") return null;
+  if (v instanceof CsDateTime) return formatDate(v.d, spec);
+  if (typeof v === "string" && t === "char") return v;
+  if (typeof v !== "number") return null;
+  const m = /^([A-Za-z])(\d{0,2})$/.exec(spec);
+  const isInt = INT_TYPES.has(t);
+  if (m) {
+    const f = m[1], up = f.toUpperCase();
+    const p = m[2] === "" ? null : Number(m[2]);
+    switch (up) {
+      case "F": return toFixedAway(v, p ?? 2);
+      case "N": {
+        const s = toFixedAway(Math.abs(v), p ?? 2);
+        const [ip, fp] = s.split(".");
+        const out = groupThousands(ip) + (fp ? "." + fp : "");
+        return (v < 0 && Number(s) !== 0 ? "-" : "") + out;
+      }
+      case "C": {
+        const s = toFixedAway(Math.abs(v), p ?? 2);
+        const [ip, fp] = s.split(".");
+        const out = "¤" + groupThousands(ip) + (fp ? "." + fp : "");
+        return v < 0 && Number(s) !== 0 ? "-" + out : out;
+      }
+      case "P": {
+        const s = toFixedAway(Math.abs(v * 100), p ?? 2);
+        const [ip, fp] = s.split(".");
+        const out = groupThousands(ip) + (fp ? "." + fp : "") + " %";
+        return v < 0 && Number(s) !== 0 ? "-" + out : out;
+      }
+      case "D": {
+        if (!isInt) throw formatExc();
+        const s = String(Math.abs(v)).padStart(p ?? 0, "0");
+        return (v < 0 ? "-" : "") + s;
+      }
+      case "X": {
+        if (!isInt) throw formatExc();
+        let n = v;
+        if (n < 0) n = t === "long" ? n + 2 ** 64 : n >>> 0;
+        const s = n.toString(16).padStart(p ?? 0, "0");
+        return f === "X" ? s.toUpperCase() : s;
+      }
+      case "E": {
+        const d = p ?? 6;
+        const [mm, ee] = v.toExponential(d).split("e");
+        const exp = Number(ee);
+        return `${mm}${f}${exp < 0 ? "-" : "+"}${String(Math.abs(exp)).padStart(3, "0")}`;
+      }
+      case "G": case "R": return p ? String(Number(v.toPrecision(p))) : formatNumber(v, t);
+      default: break;
+    }
+  }
+  return customNumberFormat(v, spec);
+}
+
+// formatos personalizados: "0.00", "#,##0.00", "000", "#.##", "0%", "R$ #,##0.00"
+function customNumberFormat(v, spec) {
+  const sections = spec.split(";");
+  let fmt = sections[0];
+  if (v < 0 && sections[1]) { fmt = sections[1]; v = -v; }
+  else if (v === 0 && sections[2]) fmt = sections[2];
+  const first = fmt.search(/[0#]/);
+  if (first < 0) return fmt;
+  let last = -1;
+  for (let i = fmt.length - 1; i >= 0; i--) if (/[0#]/.test(fmt[i])) { last = i; break; }
+  const prefix = fmt.slice(0, first).replace(/["']/g, "");
+  let suffix = fmt.slice(last + 1).replace(/["']/g, "");
+  const body = fmt.slice(first, last + 1);
+  const percent = fmt.includes("%");
+  if (percent) v *= 100;
+  const dot = body.indexOf(".");
+  const intPart = dot >= 0 ? body.slice(0, dot) : body;
+  const fracPart = dot >= 0 ? body.slice(dot + 1) : "";
+  const minFrac = (fracPart.match(/0/g) || []).length;
+  const maxFrac = (fracPart.match(/[0#]/g) || []).length;
+  const minInt = (intPart.match(/0/g) || []).length;
+  const grouping = intPart.includes(",");
+  let s = toFixedAway(Math.abs(v), maxFrac);
+  let [ip, fp = ""] = s.split(".");
+  while (fp.length > minFrac && fp.endsWith("0")) fp = fp.slice(0, -1);
+  if (ip === "0" && minInt === 0) ip = "";
+  ip = ip.padStart(minInt, "0");
+  if (grouping) ip = groupThousands(ip);
+  const neg = v < 0 && Number(s) !== 0 && !(sections[1] && v < 0);
+  return (neg ? "-" : "") + prefix + ip + (fp ? "." + fp : "") + suffix;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const DAY_NAMES = DAYS;
+export function formatDate(d, spec) {
+  const p = (n, l = 2) => String(n).padStart(l, "0");
+  if (!spec) spec = "G";
+  const std = { d: "MM/dd/yyyy", D: "dddd, dd MMMM yyyy", t: "HH:mm", T: "HH:mm:ss", g: "MM/dd/yyyy HH:mm", G: "MM/dd/yyyy HH:mm:ss" };
+  if (std[spec]) spec = std[spec];
+  return spec.replace(/dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|tt|fff/g, tok => {
+    switch (tok) {
+      case "dddd": return DAYS[d.getDay()];
+      case "ddd": return DAYS[d.getDay()].slice(0, 3);
+      case "dd": return p(d.getDate());
+      case "d": return String(d.getDate());
+      case "MMMM": return MONTHS[d.getMonth()];
+      case "MMM": return MONTHS[d.getMonth()].slice(0, 3);
+      case "MM": return p(d.getMonth() + 1);
+      case "M": return String(d.getMonth() + 1);
+      case "yyyy": return String(d.getFullYear());
+      case "yy": return p(d.getFullYear() % 100);
+      case "HH": return p(d.getHours());
+      case "H": return String(d.getHours());
+      case "hh": return p(d.getHours() % 12 || 12);
+      case "h": return String(d.getHours() % 12 || 12);
+      case "mm": return p(d.getMinutes());
+      case "m": return String(d.getMinutes());
+      case "ss": return p(d.getSeconds());
+      case "s": return String(d.getSeconds());
+      case "tt": return d.getHours() < 12 ? "AM" : "PM";
+      case "fff": return p(d.getMilliseconds(), 3);
+      default: return tok;
+    }
+  });
+}
+
+export function formatTimeSpan(ms) {
+  const neg = ms < 0; ms = Math.abs(ms);
+  const days = Math.floor(ms / 86400000);
+  const h = Math.floor(ms / 3600000) % 24, mi = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
+  const frac = Math.round((ms % 1000) * 10000);
+  const p = n => String(n).padStart(2, "0");
+  return (neg ? "-" : "") + (days ? days + "." : "") + `${p(h)}:${p(mi)}:${p(s)}` + (frac ? "." + String(frac).padStart(7, "0") : "");
+}
+
+// ---------------- parse ----------------
+const INT_RE = /^\s*[+-]?\d+\s*$/;
+export function parseIntLike(s, t = "int") {
+  if (s === null || s === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 's')");
+  if (!INT_RE.test(s)) throw formatExc(s);
+  const n = Number(s.trim());
+  const r = RANGES[t];
+  if (r && (n < r[0] || n > r[1])) throw overflow(t);
+  return n;
+}
+// cultura invariante: ponto é decimal, vírgula é separador de milhar (como no compilador online)
+const FLOAT_RE = /^\s*[+-]?(\d[\d,]*)?(\.\d*)?([eE][+-]?\d+)?\s*$/;
+export function parseFloatLike(s, t = "double") {
+  if (s === null || s === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 's')");
+  const trimmed = s.trim();
+  if (/^[+-]?(∞|Infinity)$/.test(trimmed)) return trimmed.startsWith("-") ? -Infinity : Infinity;
+  if (trimmed === "NaN") return NaN;
+  if (!FLOAT_RE.test(s) || !/\d/.test(s)) throw formatExc(s);
+  const n = Number(trimmed.replace(/,/g, ""));
+  if (Number.isNaN(n)) throw formatExc(s);
+  return t === "float" ? Math.fround(n) : n;
+}
+export function parseBool(s) {
+  if (s === null || s === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'value')");
+  const v = s.trim().toLowerCase();
+  if (v === "true") return true;
+  if (v === "false") return false;
+  throw exc("FormatException", `String '${s}' was not recognized as a valid Boolean.`);
+}
+
+// Math.Round do C# usa o "arredondamento bancário" (para o par mais próximo)
+export function roundHalfEven(v, digits = 0) {
+  if (!Number.isFinite(v)) return v;
+  const f = 10 ** digits;
+  const x = v * f;
+  const fl = Math.floor(x);
+  const r = x - fl === 0.5 ? (fl % 2 === 0 ? fl : fl + 1) : Math.round(x);
+  return r / f;
+}
+export function roundAway(v, digits = 0) {
+  const f = 10 ** digits;
+  return Math.sign(v) * Math.round(Math.abs(v) * f) / f;
+}
+
+// ---------------- strings ----------------
+export function charCode(c) { return typeof c === "string" ? c.charCodeAt(0) : c; }
+export const isDigit = c => /^[0-9]$/.test(c);
+export const isLetter = c => /^\p{L}$/u.test(c);
+export const isWhite = c => /^\s$/.test(c);
+export const isUpper = c => /^\p{Lu}$/u.test(c);
+export const isLower = c => /^\p{Ll}$/u.test(c);
+export const isPunct = c => /^\p{P}$/u.test(c);
+
+export function csSplit(s, seps, opts) {
+  let parts;
+  if (!seps.length) parts = s.split(/\s/);
+  else {
+    const re = new RegExp(seps.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"));
+    parts = s.split(re);
+  }
+  if (opts & 2) parts = parts.map(p => p.trim()); // TrimEntries
+  if (opts & 1) parts = parts.filter(p => p !== "");  // RemoveEmptyEntries
+  return parts;
+}
+
+// comparação de textos igual ao string.Compare / CompareTo (cultura invariante: ignora maiúscula primeiro)
+export function compareStrings(a, b) {
+  if (a === b) return 0;
+  if (a === null) return -1;
+  if (b === null) return 1;
+  const r = a.localeCompare(b, "en", { sensitivity: "variant" });
+  return r < 0 ? -1 : r > 0 ? 1 : 0;
+}
+
+export function compareValues(a, b) {
+  if (a === b) return 0;
+  if (a === null || a === undefined) return -1;
+  if (b === null || b === undefined) return 1;
+  if (typeof a === "string" && typeof b === "string") {
+    if (a.length === 1 && b.length === 1) return a < b ? -1 : 1; // char
+    return compareStrings(a, b);
+  }
+  if (a instanceof CsEnumVal) return compareValues(a.value, b.value);
+  if (a instanceof CsDateTime) return compareValues(a.d.getTime(), b.d.getTime());
+  if (typeof a === "boolean") return a === b ? 0 : a ? 1 : -1;
+  if (typeof a === "number" && typeof b === "number") return a < b ? -1 : a > b ? 1 : 0;
+  return 0;
+}
+
+export function valuesEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a === "number" && typeof b === "number") return a === b || (Number.isNaN(a) && Number.isNaN(b));
+  if (a instanceof CsDateTime && b instanceof CsDateTime) return a.d.getTime() === b.d.getTime();
+  if (a instanceof CsKeyValue && b instanceof CsKeyValue) return valuesEqual(a.Key, b.Key) && valuesEqual(a.Value, b.Value);
+  if (a && b && a.cls && b.cls && a.cls === b.cls && a.cls.isRecord) {
+    return Object.keys(a.f).every(k => valuesEqual(a.f[k], b.f[k]));
+  }
+  return false;
+}
+
+// chave para Dictionary/HashSet: tipos primitivos viram string única, objetos usam a referência
+export function keyOf(v) {
+  if (v instanceof CsEnumVal) return v;
+  if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
+  return v;
+}
+
+// ---------------- console ----------------
+export const CONSOLE_COLORS = ["Black", "DarkBlue", "DarkGreen", "DarkCyan", "DarkRed", "DarkMagenta", "DarkYellow", "Gray", "DarkGray", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White"];
