@@ -149,6 +149,11 @@ async function mockRoutes(page, kvStore) {
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
 
+  // nada sai para a internet: no CI os players do YouTube/Spotify, fontes e APIs públicas
+  // carregavam de verdade e o player do YouTube soltava "A network error occurred." na página
+  // (aqui no ambiente local esses sites já ficam bloqueados, por isso o teste só falhava no CI)
+  await page.route(url => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname) && /^https?:$/.test(url.protocol), route => route.abort());
+
   await page.route('**/api/kv', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}');
     const { action, key, value, prefix, auth, shift, answers, exits, message, url: errUrl, role, tourneyId, round, picks, turmaId, from, to, myName, names, studentName, track, date, status } = body;

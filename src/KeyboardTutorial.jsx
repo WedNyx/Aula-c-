@@ -179,8 +179,8 @@ function MiniKeyboard({ highlight, zoom = 1 }) {
   };
   const keyStyle = (active, w, h) => ({
     position:"relative", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minWidth: w, height: h || 34, padding:"0 4px", boxSizing:"border-box",
-    background: active ? "linear-gradient(180deg,#fbbf24,#f59310)" : "linear-gradient(180deg,#3b2a58,#1c2140)",
-    border:`1px solid ${active?"#fbbf24":"#3a4270"}`, borderRadius:6, color: active?"#1c1400":"#d6c9ec",
+    background: active ? "linear-gradient(180deg,#fbbf24,#f59310)" : "linear-gradient(180deg,var(--borda),#1c2140)",
+    border:`1px solid ${active?"#fbbf24":"#3a4270"}`, borderRadius:6, color: active?"#1c1400":"var(--texto-2)",
     fontWeight:800, fontSize:12, fontFamily:"monospace", lineHeight:1.1, boxShadow: active ? "0 0 14px #fbbf2488" : "0 2px 0 #10142866",
     animation: active ? "nyx-shake 0.9s ease-in-out infinite" : "none", transition:"background .15s",
   });
@@ -194,7 +194,7 @@ function MiniKeyboard({ highlight, zoom = 1 }) {
     return (
       <div key={k.id} style={keyStyle(active, k.w, h)} title={k.shiftSym ? `Shift + ${k.label} = ${k.shiftSym}` : k.id === "Space" ? "barra de espaço" : undefined}>
         {k.shiftSym && <span style={{ position:"absolute", top:2, left:5, fontSize:8.5, color: active ? "#1c1400aa" : "#7d87b8" }}>{k.shiftSym}</span>}
-        {k.altSym && <span style={{ position:"absolute", bottom:2, right:4, fontSize:7.5, color: active ? "#1c1400aa" : "#776798" }}>{k.altSym}</span>}
+        {k.altSym && <span style={{ position:"absolute", bottom:2, right:4, fontSize:7.5, color: active ? "#1c1400aa" : "var(--texto-4)" }}>{k.altSym}</span>}
         {k.shiftSym
           ? <span style={{ position:"absolute", bottom:2, left:5, fontSize:12 }}>{k.label}</span>
           : lines.length > 1
@@ -410,36 +410,36 @@ export default function KeyboardTutorialModal({ onClose, onFinish, speak, stopSp
 
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.88)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1200, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:980, width:"100%", maxHeight:"92vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:980, width:"100%", maxHeight:"92vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,#c084fc)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>⌨️ Tutorial de Teclado</h2>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>⌨️ Tutorial de Teclado</h2>
           <div style={{ display:"flex", alignItems:"center", gap:12 }}>
             {onEggFound && <span onClick={()=>onEggFound("sanduiche")} title="" style={{ fontSize:15, opacity:0.16, cursor:"default", userSelect:"none" }}>🥪</span>}
-            <button onClick={toggleVoice} title={voiceOn ? "Desativar a voz da Nyx" : "Ativar a voz da Nyx"} style={{ background:"transparent", border:`1px solid ${voiceOn?"#22d3ee":"#3b2a58"}`, borderRadius:8, color: voiceOn ? "#22d3ee" : "#776798", fontSize:15, cursor:"pointer", padding:"4px 9px", lineHeight:1 }}>{voiceOn ? "🔊 Voz" : "🔇 Voz"}</button>
-            <button onClick={()=>{ stopSpeech?.(); onClose(); }} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+            <button onClick={toggleVoice} title={voiceOn ? "Desativar a voz da Nyx" : "Ativar a voz da Nyx"} style={{ background:"transparent", border:`1px solid ${voiceOn?"#22d3ee":"var(--borda)"}`, borderRadius:8, color: voiceOn ? "#22d3ee" : "var(--texto-4)", fontSize:15, cursor:"pointer", padding:"4px 9px", lineHeight:1 }}>{voiceOn ? "🔊 Voz" : "🔇 Voz"}</button>
+            <button onClick={()=>{ stopSpeech?.(); onClose(); }} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
           </div>
         </div>
         {accessMode && !done && <p style={{ color:"#a5f3fc", fontSize:12, margin:"0 0 10px", fontWeight:700 }}>🧩 Treino do Modo Guiado — só o essencial, e recomeça sozinho pra treinar à vontade.</p>}
         {done ? (
           <div className="pop" style={{ textAlign:"center", padding:"20px 0" }}>
             <div style={{ fontSize:44 }}>🎹</div>
-            <p style={{ color:"#f0e9fb", fontWeight:900, fontSize:20, margin:"8px 0 4px" }}>Você é um Mestre do Teclado!</p>
-            <p style={{ color:"#a99ac9", fontSize:13 }}>Treine de novo sempre que quiser — o botão continua aqui.</p>
+            <p style={{ color:"var(--texto)", fontWeight:900, fontSize:20, margin:"8px 0 4px" }}>Você é um Mestre do Teclado!</p>
+            <p style={{ color:"var(--texto-3)", fontSize:13 }}>Treine de novo sempre que quiser — o botão continua aqui.</p>
             <button onClick={onClose} style={{ marginTop:14, background:"linear-gradient(135deg,#34d399,#059669)", border:"none", borderRadius:10, color:"#fff", fontWeight:800, padding:"9px 22px", cursor:"pointer", fontSize:14 }}>Fechar</button>
           </div>
         ) : (
           <>
             <div style={{ display:"flex", gap:6, marginBottom:10, flexWrap:"wrap" }}>
               {levels.map((l, i) => (
-                <span key={l.id} style={{ background: i<levelIdx?"#34d39922":i===levelIdx?"#fbbf2422":"#171026", color: i<levelIdx?"#34d399":i===levelIdx?"#fbbf24":"#776798", border:`1px solid ${i<levelIdx?"#34d399":i===levelIdx?"#fbbf24":"#3b2a58"}`, borderRadius:20, padding:"3px 10px", fontSize:11, fontWeight:800 }}>
+                <span key={l.id} style={{ background: i<levelIdx?"#34d39922":i===levelIdx?"#fbbf2422":"var(--superficie)", color: i<levelIdx?"#34d399":i===levelIdx?"#fbbf24":"var(--texto-4)", border:`1px solid ${i<levelIdx?"#34d399":i===levelIdx?"#fbbf24":"var(--borda)"}`, borderRadius:20, padding:"3px 10px", fontSize:11, fontWeight:800 }}>
                   {i<levelIdx?"✓ ":""}{l.title}
                 </span>
               ))}
             </div>
             {reviewState ? (
               <div className="pop" style={{ textAlign:"center", padding:"10px 0" }}>
-                <p style={{ color:"#a99ac9", fontSize:12, margin:"0 0 4px" }}>🧠 Revisão rápida ({reviewState.qIdx + 1}/{reviewState.questions.length})</p>
-                <p style={{ color:"#f0e9fb", fontWeight:800, fontSize:16, margin:"0 0 16px" }}>{reviewState.questions[reviewState.qIdx].q}</p>
+                <p style={{ color:"var(--texto-3)", fontSize:12, margin:"0 0 4px" }}>🧠 Revisão rápida ({reviewState.qIdx + 1}/{reviewState.questions.length})</p>
+                <p style={{ color:"var(--texto)", fontWeight:800, fontSize:16, margin:"0 0 16px" }}>{reviewState.questions[reviewState.qIdx].q}</p>
                 {reviewState.feedback ? (
                   <p style={{ fontSize:15, fontWeight:800, color: reviewState.feedback === "certo" ? "#34d399" : "#fbbf24" }}>
                     {reviewState.feedback === "certo" ? "✅ Isso mesmo!" : `💡 Era: ${reviewState.questions[reviewState.qIdx].opts[reviewState.questions[reviewState.qIdx].correct]}`}
@@ -447,41 +447,41 @@ export default function KeyboardTutorialModal({ onClose, onFinish, speak, stopSp
                 ) : (
                   <div style={{ display:"flex", flexDirection:"column", gap:8, maxWidth:420, margin:"0 auto" }}>
                     {reviewState.questions[reviewState.qIdx].opts.map((opt, i) => (
-                      <button key={i} onClick={()=>answerReview(i)} style={{ background:"#171026", border:"1px solid #3b2a58", borderRadius:10, color:"#f0e9fb", padding:"10px 14px", fontSize:13.5, cursor:"pointer", textAlign:"left" }}>{opt}</button>
+                      <button key={i} onClick={()=>answerReview(i)} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:10, color:"var(--texto)", padding:"10px 14px", fontSize:13.5, cursor:"pointer", textAlign:"left" }}>{opt}</button>
                     ))}
                   </div>
                 )}
               </div>
             ) : phraseState ? (
               <>
-                <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 10px" }}>🖊️ Boa! Agora pratique o Shift com esta frase curta. Use Shift + {phraseState.key} para escrever a letra {phraseState.key} maiúscula:</p>
+                <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 10px" }}>🖊️ Boa! Agora pratique o Shift com esta frase curta. Use Shift + {phraseState.key} para escrever a letra {phraseState.key} maiúscula:</p>
                 <pre data-testid="kb-phrase-text" style={{ background:"#1e1e1e", border:"1px solid #3e3e42", borderRadius:10, padding:"12px 14px", fontFamily:"'Courier New',monospace", fontSize:14, lineHeight:1.7, whiteSpace:"pre-wrap" }}>{phraseState.frase}</pre>
                 <textarea data-testid="kb-phrase-input" autoFocus value={phraseState.typed} onChange={e=>onPhraseType(e.target.value)} onPaste={e=>e.preventDefault()} spellCheck={false} autoCorrect="off" autoCapitalize="off"
-                  style={{ width:"100%", minHeight:70, marginTop:8, background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"10px 12px", color:"#f0e9fb", fontFamily:"'Courier New',monospace", fontSize:14, outline:"none" }} />
+                  style={{ width:"100%", minHeight:70, marginTop:8, background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"10px 12px", color:"var(--texto)", fontFamily:"'Courier New',monospace", fontSize:14, outline:"none" }} />
               </>
             ) : level.line ? (
               <>
-                <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 10px" }}>Última etapa! Digite esta frase curta para revisar — sem colar. 💪</p>
+                <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 10px" }}>Última etapa! Digite esta frase curta para revisar — sem colar. 💪</p>
                 <pre style={{ background:"#1e1e1e", border:"1px solid #3e3e42", borderRadius:10, padding:"12px 14px", fontFamily:"'Courier New',monospace", fontSize:14, lineHeight:1.7, whiteSpace:"pre-wrap" }}>{level.line}</pre>
                 <textarea autoFocus value={finalTyped} onChange={e=>onFinalType(e.target.value)} onPaste={e=>e.preventDefault()} spellCheck={false} autoCorrect="off" autoCapitalize="off"
-                  style={{ width:"100%", minHeight:70, marginTop:8, background:"#171026", border:"2px solid #3b2a58", borderRadius:12, padding:"10px 12px", color:"#f0e9fb", fontFamily:"'Courier New',monospace", fontSize:14, outline:"none" }} />
+                  style={{ width:"100%", minHeight:70, marginTop:8, background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:12, padding:"10px 12px", color:"var(--texto)", fontFamily:"'Courier New',monospace", fontSize:14, outline:"none" }} />
               </>
             ) : target?.editor ? (
               <>
-                <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 4px" }}>{targetIdx}/{level.targets.length} desafios neste nível · <b style={{ color:"#fbbf24" }}>{level.title}</b> ({doneTargets}/{totalTargets} no total)</p>
-                <p style={{ color:"#d6c9ec", fontSize:13, margin:"0 0 10px" }}>{target.hint}</p>
+                <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 4px" }}>{targetIdx}/{level.targets.length} desafios neste nível · <b style={{ color:"#fbbf24" }}>{level.title}</b> ({doneTargets}/{totalTargets} no total)</p>
+                <p style={{ color:"var(--texto-2)", fontSize:13, margin:"0 0 10px" }}>{target.hint}</p>
                 <div data-testid="kb-editor-wrapper">
                   <VSEditor key={`${levelIdx}:${targetIdx}`} autoFocus value={editorValue} onChange={onEditorChange} filename="Program.cs" />
                 </div>
               </>
             ) : target && (
               <>
-                <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 4px" }}>{targetIdx}/{level.targets.length} teclas neste nível · <b style={{ color:"#fbbf24" }}>{level.title}</b> ({doneTargets}/{totalTargets} no total)</p>
-                <div className="pop" style={{ background: wrongFlash ? "#f8717122" : "#171026", border:`1px solid ${wrongFlash?"#f87171":"#3b2a58"}`, borderRadius:14, padding:"16px", textAlign:"center", transition:"background .15s" }}>
+                <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 4px" }}>{targetIdx}/{level.targets.length} teclas neste nível · <b style={{ color:"#fbbf24" }}>{level.title}</b> ({doneTargets}/{totalTargets} no total)</p>
+                <div className="pop" style={{ background: wrongFlash ? "#f8717122" : "var(--superficie)", border:`1px solid ${wrongFlash?"#f87171":"var(--borda)"}`, borderRadius:14, padding:"16px", textAlign:"center", transition:"background .15s" }}>
                   <div style={{ fontSize:38, fontWeight:900, fontFamily:"monospace", color: wrongFlash?"#f87171":"#22d3ee" }}>
                     {target.special || target.accent ? (target.display || target.char) : target.symbol ? target.char : target.ctrl ? `Ctrl + ${target.char.toUpperCase()}` : target.shift ? target.char : target.char.toUpperCase()}
                   </div>
-                  <p style={{ color:"#d6c9ec", fontSize:13, margin:"6px 0 0" }}>
+                  <p style={{ color:"var(--texto-2)", fontSize:13, margin:"6px 0 0" }}>
                     {target.hint ? target.hint : target.symbol ? `${comboLabel(target.char)} — isso escreve ${keyName(target.char)}` : target.ctrl ? `Segure Ctrl e aperte ${target.char.toUpperCase()} ao mesmo tempo — ${target.label}` : target.shift ? `Segure Shift e aperte ${target.char} ao mesmo tempo` : `Aperte essa tecla`}
                   </p>
                   {wrongCount > 0 && <p style={{ color:"#fbbf24", fontSize:12, margin:"8px 0 0", fontWeight:700 }}>{voiceOn ? "🔊 Sem pressa, a Nyx repetiu a dica — pode tentar de novo!" : "💡 Sem pressa, dá uma olhada na dica de novo — pode tentar!"}</p>}

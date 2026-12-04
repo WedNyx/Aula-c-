@@ -43,7 +43,7 @@ export function Sparkles({ id = "nyx-ambient-particles", position = "fixed", cou
           fpsLimit: 60,
           particles: {
             number: { value: count, density: { enable: true, area: 900 } },
-            color: { value: ["#c084fc", "#22d3ee", "#fefce8"] },
+            color: { value: ["var(--roxo)", "#22d3ee", "#fefce8"] },
             opacity: { value: { min: 0.12, max: 0.55 }, animation: { enable: true, speed: 0.35, sync: false } },
             size: { value: { min: 1, max: 2.2 } },
             move: { enable: true, speed: 0.25, direction: "top", random: true, straight: false, outModes: { default: "out" } },

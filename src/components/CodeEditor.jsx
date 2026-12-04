@@ -266,7 +266,7 @@ export function VSEditor({ value, onChange, onPasteText, filename, errorLines, l
               em vez de sempre dizer "Nyx analisando" mesmo quando não é isso que está travando */}
           {locked && (
             <div style={{ position:"absolute", inset:0, zIndex:2, background:"rgba(10,6,20,.35)", display:"flex", alignItems:"flex-start", justifyContent:"center", pointerEvents:"none" }}>
-              <div className="pop" style={{ marginTop:14, background:"#171026", border:"1px solid #c084fc66", borderRadius:20, padding:"6px 14px", fontSize:12.5, fontWeight:700, color:"#e8ebfa", display:"flex", alignItems:"center", gap:8, boxShadow:"0 6px 18px rgba(0,0,0,.4)" }}>
+              <div className="pop" style={{ marginTop:14, background:"var(--superficie)", border:"1px solid #c084fc66", borderRadius:20, padding:"6px 14px", fontSize:12.5, fontWeight:700, color:"#e8ebfa", display:"flex", alignItems:"center", gap:8, boxShadow:"0 6px 18px rgba(0,0,0,.4)" }}>
                 {!lockMessage && <span style={{ animation:"nyx-spin 1.1s linear infinite", display:"inline-block" }}>🔍</span>}
                 {lockMessage || "Nyx analisando... o código fica congelado até terminar"}
               </div>

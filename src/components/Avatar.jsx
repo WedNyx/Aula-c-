@@ -488,10 +488,10 @@ export function AvatarPreview({ value, onChange }) {
   };
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:8 }}>
-      <div style={{ background:"radial-gradient(circle at 50% 28%, #1d2344, #171026)", borderRadius:18, padding:12, border:"1px solid #3e2d5e", animation:"glow-ring 3s ease-in-out infinite" }}>
+      <div style={{ background:"radial-gradient(circle at 50% 28%, #1d2344, var(--superficie))", borderRadius:18, padding:12, border:"1px solid var(--borda)", animation:"glow-ring 3s ease-in-out infinite" }}>
         <Avatar cfg={v} size={104} animated />
       </div>
-      <button type="button" onClick={randomize} style={{ background:"#3b2a58", color:"#f0e9fb", border:"none", borderRadius:8, padding:"6px 12px", cursor:"pointer", fontSize:12, fontWeight:700 }}>🎲 Surpresa</button>
+      <button type="button" onClick={randomize} style={{ background:"var(--borda)", color:"var(--texto)", border:"none", borderRadius:8, padding:"6px 12px", cursor:"pointer", fontSize:12, fontWeight:700 }}>🎲 Surpresa</button>
     </div>
   );
 }
@@ -505,7 +505,7 @@ export function AvatarControls({ value, onChange, part = "all" }) {
     <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
       {AVATAR_OPTS[k].map(col => (
         <button key={col} type="button" onClick={()=>set(k,col)}
-          style={{ width:26, height:26, borderRadius:"50%", background:col, border:v[k]===col?"3px solid #fff":"2px solid #776798", boxShadow:v[k]===col?"0 0 0 2px #c084fc":"none", cursor:"pointer", padding:0 }} />
+          style={{ width:26, height:26, borderRadius:"50%", background:col, border:v[k]===col?"3px solid #fff":"2px solid var(--texto-4)", boxShadow:v[k]===col?"0 0 0 2px var(--roxo)":"none", cursor:"pointer", padding:0 }} />
       ))}
     </div>
   );
@@ -513,7 +513,7 @@ export function AvatarControls({ value, onChange, part = "all" }) {
     <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
       {AVATAR_OPTS[k].map(([opt,label]) => (
         <button key={opt||"nenhum"} type="button" onClick={()=>set(field,opt)} title={label}
-          style={{ background:v[field]===opt?"#c084fc33":"#171026", border:`2px solid ${v[field]===opt?"#c084fc":"#3b2a58"}`, borderRadius:12, padding:3, cursor:"pointer", lineHeight:0 }}>
+          style={{ background:v[field]===opt?"#c084fc33":"var(--superficie)", border:`2px solid ${v[field]===opt?"var(--roxo)":"var(--borda)"}`, borderRadius:12, padding:3, cursor:"pointer", lineHeight:0 }}>
           <Avatar cfg={{ ...v, pet:"", [field]:opt }} size={46} />
         </button>
       ))}
@@ -521,7 +521,7 @@ export function AvatarControls({ value, onChange, part = "all" }) {
   );
   const Row = ({ label, children }) => (
     <div style={{ marginBottom:10, breakInside:"avoid" }}>
-      <p style={{ color:"#a99ac9", fontSize:12, marginBottom:4 }}>{label}</p>
+      <p style={{ color:"var(--texto-3)", fontSize:12, marginBottom:4 }}>{label}</p>
       {children}
     </div>
   );
@@ -529,7 +529,7 @@ export function AvatarControls({ value, onChange, part = "all" }) {
     <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
       {AVATAR_OPTS.pet.map(o=>(
         <button key={o.label} type="button" onClick={()=>set("pet", o.e)} title={o.label}
-          style={{ padding:"4px 9px", borderRadius:8, background:v.pet===o.e?"#c084fc":"#171026", color:"#f0e9fb", border:`1px solid ${v.pet===o.e?"#c084fc":"#3b2a58"}`, cursor:"pointer", fontSize:14 }}>
+          style={{ padding:"4px 9px", borderRadius:8, background:v.pet===o.e?"var(--roxo)":"var(--superficie)", color:"var(--texto)", border:`1px solid ${v.pet===o.e?"var(--roxo)":"var(--borda)"}`, cursor:"pointer", fontSize:14 }}>
           {o.e ? o.e+" " : ""}{o.label}
         </button>
       ))}
@@ -539,7 +539,7 @@ export function AvatarControls({ value, onChange, part = "all" }) {
     <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
       {items.map(it => (
         <button key={it.id||"nenhum"} type="button" onClick={()=>set(field, it.id)} title={it.label}
-          style={{ background:v[field]===it.id?"#c084fc33":"#171026", border:`2px solid ${v[field]===it.id?"#c084fc":"#3b2a58"}`, borderRadius:12, padding:3, cursor:"pointer", lineHeight:0 }}>
+          style={{ background:v[field]===it.id?"#c084fc33":"var(--superficie)", border:`2px solid ${v[field]===it.id?"var(--roxo)":"var(--borda)"}`, borderRadius:12, padding:3, cursor:"pointer", lineHeight:0 }}>
           <Avatar cfg={{ ...v, pet:"", [field]:it.id }} size={46} />
         </button>
       ))}

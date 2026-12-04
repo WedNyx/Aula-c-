@@ -2,6 +2,7 @@
 // Não carrega o App, não fala com o servidor e não entra no cache offline dos alunos.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "../tokens.css";
 import "./prototipo.css";
 import { Prototipo } from "./Prototipo.jsx";
 

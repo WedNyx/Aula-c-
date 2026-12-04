@@ -16,7 +16,7 @@ export function PerformanceChart({ entries }) {
 
   if (!RC) {
     return (
-      <div style={{ display:"flex", alignItems:"flex-end", gap:8, height:120, overflowX:"auto", paddingBottom:4, borderBottom:"1px solid #3b2a58" }}>
+      <div style={{ display:"flex", alignItems:"flex-end", gap:8, height:120, overflowX:"auto", paddingBottom:4, borderBottom:"1px solid var(--borda)" }}>
         {data.map(({ date, nota }) => {
           const g = gradeInfo(nota);
           return (
@@ -36,8 +36,8 @@ export function PerformanceChart({ entries }) {
     const n = payload[0].value;
     const g = gradeInfo(n);
     return (
-      <div style={{ background:"#1e1430", border:`1px solid ${g.color}`, borderRadius:10, padding:"6px 10px", fontSize:12, boxShadow:"0 6px 18px rgba(0,0,0,.4)" }}>
-        <div style={{ color:"#a99ac9" }}>{label}</div>
+      <div style={{ background:"var(--superficie-2)", border:`1px solid ${g.color}`, borderRadius:10, padding:"6px 10px", fontSize:12, boxShadow:"0 6px 18px rgba(0,0,0,.4)" }}>
+        <div style={{ color:"var(--texto-3)" }}>{label}</div>
         <div style={{ color:g.color, fontWeight:900 }}>{n} pts</div>
       </div>
     );

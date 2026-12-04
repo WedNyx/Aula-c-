@@ -84,16 +84,16 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
   };
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:22, padding:"22px 24px", maxWidth:800, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:800, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#c084fc,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🎁 Loja do Nyx</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🎁 Loja do Nyx</h2>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"#a99ac9", fontSize:13, margin:"0 0 14px" }}>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>
           {isTestShift ? "🧪 Turma de teste: todos os itens estão liberados para você testar!" : "Cada resposta certa vira 1 ponto. Comprar um item GASTA os pontos — mas o item é seu para sempre! (Seu lugar no ranking não muda: ele conta os pontos que você já ganhou.)"}
         </p>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap", margin:"-4px 0 14px", padding:"9px 11px", background:"#171026", border:"1px solid #3b2a58", borderRadius:11 }}>
-          <span style={{ color:"#d6c9ec", fontSize:12.5 }}>Você pode usar até dois acessórios de cada categoria. A aparência continua separada.</span>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap", margin:"-4px 0 14px", padding:"9px 11px", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:11 }}>
+          <span style={{ color:"var(--texto-2)", fontSize:12.5 }}>Você pode usar até dois acessórios de cada categoria. A aparência continua separada.</span>
           <b style={{ color:"#34d399", fontSize:12.5 }}>2 espaços por categoria</b>
         </div>
         {equipNotice && <div role="status" style={{ color:"#fbbf24", background:"#fbbf2412", border:"1px solid #fbbf2455", borderRadius:10, padding:"9px 11px", margin:"-5px 0 14px", fontSize:12.5 }}>{equipNotice}</div>}
@@ -103,17 +103,17 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
             de itens ao lado (em telas estreitas empilha: Nyx em cima, acessórios embaixo) */}
         <div style={{ display:"flex", gap:20, alignItems:"flex-start", flexWrap: isNarrow ? "wrap" : "nowrap" }}>
           <div style={{ position: isNarrow ? "static" : "sticky", top:0, flex: isNarrow ? "1 1 100%" : "0 0 190px", zIndex:2 }}>
-            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:10, background:"#1e1533", border:`1px solid ${eggTalk ? eggTalk.color+"88" : "#3b2a58"}`, borderRadius:16, padding:16, transition:"border-color .3s", boxShadow:"0 10px 20px -6px rgba(3,5,16,.55)" }}>
+            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:10, background:"#1e1533", border:`1px solid ${eggTalk ? eggTalk.color+"88" : "var(--borda)"}`, borderRadius:16, padding:16, transition:"border-color .3s", boxShadow:"0 10px 20px -6px rgba(3,5,16,.55)" }}>
               <div style={{ animation: eggTalk ? (eggTalk.kind === "pirata" ? "nyx-pirate-sway 2.2s ease-in-out infinite" : "nyx-spartan-idle 2.6s ease-in-out infinite") : "none" }}>
                 <NyxRobot state="ok" size={92} showName={false} gear={gear} />
               </div>
               <div style={{ textAlign:"center" }}>
                 <div style={{ color:"#fbbf24", fontWeight:900, fontSize:22 }}>💰 {wallet} pts</div>
-                <div style={{ color:"#776798", fontSize:11.5 }}>para gastar · toque num item comprado pra vestir ou tirar</div>
+                <div style={{ color:"var(--texto-4)", fontSize:11.5 }}>para gastar · toque num item comprado pra vestir ou tirar</div>
               </div>
             </div>
             {eggTalk && (
-              <div className="pop" style={{ marginTop:10, background:"#1e1430", border:`1.5px solid ${eggTalk.color}66`, borderRadius:12, padding:"10px 14px", color:"#f0e9fb", fontSize:13, lineHeight:1.55, fontWeight:600, whiteSpace:"pre-wrap" }}>
+              <div className="pop" style={{ marginTop:10, background:"var(--superficie-2)", border:`1.5px solid ${eggTalk.color}66`, borderRadius:12, padding:"10px 14px", color:"var(--texto)", fontSize:13, lineHeight:1.55, fontWeight:600, whiteSpace:"pre-wrap" }}>
                 {eggTalk.msg}
               </div>
             )}
@@ -125,7 +125,7 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
               if (!items.length) return null;
               return (
                 <div key={slot} style={{ marginBottom:18 }}>
-                  <p style={{ color:"#a99ac9", fontSize:11.5, fontWeight:800, textTransform:"uppercase", letterSpacing:0.5, margin:"0 0 8px" }}>{label}</p>
+                  <p style={{ color:"var(--texto-3)", fontSize:11.5, fontWeight:800, textTransform:"uppercase", letterSpacing:0.5, margin:"0 0 8px" }}>{label}</p>
                   <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))", gap:10 }}>
                     {items.map(item => {
                       const has = isTestShift || owned.includes(item.id);
@@ -135,8 +135,8 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
                       return (
                         <div key={item.id} data-item={item.id} role="button" tabIndex={clickable?0:-1} aria-label={`${item.label}. ${has?equipped?"Equipado":"Item comprado":canBuy?`Comprar por ${item.cost} pontos`:`Bloqueado; custa ${item.cost} pontos`}`} onClick={()=>clickable && click(item)} onKeyDown={e=>{if(clickable&&(e.key==="Enter"||e.key===" ")){e.preventDefault();click(item);}}}
                           style={{
-                            background: equipped ? "#c084fc26" : "#171026",
-                            border: `2px solid ${equipped ? "#c084fc" : has ? "#34d39966" : canBuy ? "#fbbf2466" : "#241f38"}`,
+                            background: equipped ? "#c084fc26" : "var(--superficie)",
+                            border: `2px solid ${equipped ? "var(--roxo)" : has ? "#34d39966" : canBuy ? "#fbbf2466" : "#241f38"}`,
                             borderRadius:14, padding:"14px 10px", textAlign:"center", cursor: clickable?"pointer":"default",
                             opacity: clickable ? 1 : 0.55, position:"relative",
                           }}>
@@ -147,16 +147,16 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
                           {item.slot === "skin"
                             ? <NyxRobot state="ok" size={54} showName={false} gear={{ ...gear, skin:item.id }} />
                             : <div style={{ fontSize:30, filter: clickable?"none":"grayscale(1)" }}>{item.emoji}</div>}
-                          <div style={{ color:"#f0e9fb", fontSize:12.5, fontWeight:700, marginTop:6 }}>{item.label}</div>
+                          <div style={{ color:"var(--texto)", fontSize:12.5, fontWeight:700, marginTop:6 }}>{item.label}</div>
                           {item.slot === "skin" && <div style={{ color:"#9d8fba", fontSize:10.5, lineHeight:1.35, marginTop:5 }}>{SKIN_DESCRIPTIONS[item.id]}</div>}
                           {has ? (
                             equipped
-                              ? <div style={{ color:"#c084fc", fontSize:11, fontWeight:800, marginTop:4 }}>✓ Equipado</div>
+                              ? <div style={{ color:"var(--roxo)", fontSize:11, fontWeight:800, marginTop:4 }}>✓ Equipado</div>
                               : <div style={{ color:"#34d399", fontSize:11, fontWeight:700, marginTop:4 }}>✓ Seu · toque para vestir</div>
                           ) : canBuy ? (
                             <div style={{ color:"#fbbf24", fontSize:11, fontWeight:800, marginTop:4 }}>🛒 Comprar · {item.cost} pts</div>
                           ) : (
-                            <div style={{ color:"#776798", fontSize:11, marginTop:4 }}>🔒 {wallet}/{item.cost} pts</div>
+                            <div style={{ color:"var(--texto-4)", fontSize:11, marginTop:4 }}>🔒 {wallet}/{item.cost} pts</div>
                           )}
                         </div>
                       );
@@ -177,19 +177,19 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
         const canRefund = !isTestShift && owned.includes(preview.id) && !preview.secret && preview.cost > 0 && spent >= preview.cost;
         return (
           <div onClick={()=>setPreview(null)} style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.88)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1050, padding:16 }}>
-            <div className="pop" onClick={(e)=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,#231636,#1a1029)", border:"1px solid #3e2d5e", borderRadius:20, padding:"20px 22px", maxWidth:300, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
+            <div className="pop" onClick={(e)=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:20, padding:"20px 22px", maxWidth:300, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-                <h3 style={{ margin:0, fontSize:14, fontWeight:900, color:"#c084fc" }}>👁️ Prévia · como fica no Nyx</h3>
-                <button onClick={()=>setPreview(null)} style={{ background:"transparent", border:"none", color:"#a99ac9", fontSize:20, cursor:"pointer", lineHeight:1 }}>✕</button>
+                <h3 style={{ margin:0, fontSize:14, fontWeight:900, color:"var(--roxo)" }}>👁️ Prévia · como fica no Nyx</h3>
+                <button onClick={()=>setPreview(null)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer", lineHeight:1 }}>✕</button>
               </div>
               <NyxRobot state="ok" size={110} showName={false} gear={{ ...gear, [preview.slot]: preview.id }} />
-              <div style={{ color:"#f0e9fb", fontWeight:800, fontSize:14.5, marginTop:8 }}>{preview.emoji} {preview.label}</div>
-              {preview.slot === "skin" && <p style={{ color:"#a99ac9", fontSize:12, lineHeight:1.45, margin:"7px 0 0" }}>{SKIN_DESCRIPTIONS[preview.id]}</p>}
+              <div style={{ color:"var(--texto)", fontWeight:800, fontSize:14.5, marginTop:8 }}>{preview.emoji} {preview.label}</div>
+              {preview.slot === "skin" && <p style={{ color:"var(--texto-3)", fontSize:12, lineHeight:1.45, margin:"7px 0 0" }}>{SKIN_DESCRIPTIONS[preview.id]}</p>}
               <button onClick={()=>click(preview)} disabled={!clickable}
                 style={{
                   marginTop:14, width:"100%", padding:"10px 0", borderRadius:10, border:"none", fontWeight:800, fontSize:13, cursor: clickable?"pointer":"default", opacity: clickable?1:0.6,
-                  background: has ? (equipped ? "#3b2a58" : "linear-gradient(135deg,#c084fc,#9333ea)") : canBuy ? "linear-gradient(135deg,#fbbf24,#d97706)" : "#241f38",
-                  color: has ? "#fff" : canBuy ? "#1a1029" : "#776798",
+                  background: has ? (equipped ? "var(--borda)" : "linear-gradient(135deg,var(--roxo),#9333ea)") : canBuy ? "linear-gradient(135deg,#fbbf24,#d97706)" : "#241f38",
+                  color: has ? "#fff" : canBuy ? "var(--superficie-2)" : "var(--texto-4)",
                 }}>
                 {has ? (equipped ? "Tirar" : "✓ Vestir") : canBuy ? `🛒 Comprar · ${preview.cost} pts` : `🔒 Faltam ${preview.cost - wallet} pts`}
               </button>
@@ -198,10 +198,10 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
               )}
               {canRefund && refundConfirm && (
                 <div style={{ marginTop:9, background:"#fbbf2410", border:"1px solid #fbbf2455", borderRadius:11, padding:10 }}>
-                  <p style={{ color:"#f0e9fb", fontSize:12, lineHeight:1.45, margin:"0 0 8px" }}>Devolver <b>{preview.label}</b> e receber <b style={{color:"#fbbf24"}}>{preview.cost} pontos</b>?</p>
+                  <p style={{ color:"var(--texto)", fontSize:12, lineHeight:1.45, margin:"0 0 8px" }}>Devolver <b>{preview.label}</b> e receber <b style={{color:"#fbbf24"}}>{preview.cost} pontos</b>?</p>
                   <div style={{ display:"flex", gap:7 }}>
-                    <button onClick={()=>setRefundConfirm(false)} style={{ flex:1, border:"1px solid #3b2a58", background:"#171026", color:"#a99ac9", borderRadius:8, padding:7, cursor:"pointer", fontWeight:700 }}>Cancelar</button>
-                    <button onClick={()=>{ onRefund(preview); setRefundConfirm(false); setPreview(null); }} style={{ flex:1, border:"none", background:"linear-gradient(135deg,#fbbf24,#d97706)", color:"#1a1029", borderRadius:8, padding:7, cursor:"pointer", fontWeight:900 }}>Confirmar</button>
+                    <button onClick={()=>setRefundConfirm(false)} style={{ flex:1, border:"1px solid var(--borda)", background:"var(--superficie)", color:"var(--texto-3)", borderRadius:8, padding:7, cursor:"pointer", fontWeight:700 }}>Cancelar</button>
+                    <button onClick={()=>{ onRefund(preview); setRefundConfirm(false); setPreview(null); }} style={{ flex:1, border:"none", background:"linear-gradient(135deg,#fbbf24,#d97706)", color:"var(--superficie-2)", borderRadius:8, padding:7, cursor:"pointer", fontWeight:900 }}>Confirmar</button>
                   </div>
                 </div>
               )}
@@ -254,7 +254,7 @@ export function RetroOverlay({ name, stats, gear, onClose }) {
           </div>
         )}
         {s.last && (
-          <button onClick={(e)=>{ e.stopPropagation(); onClose(); }} style={{ background:"linear-gradient(135deg,#c084fc,#9333ea)", color:"#fff", border:"none", borderRadius:12, cursor:"pointer", fontWeight:800, boxShadow:"0 4px 18px rgba(124,131,255,.45)", marginTop:22, padding:"13px 28px", fontSize:15 }}>Guardar no coração 💜</button>
+          <button onClick={(e)=>{ e.stopPropagation(); onClose(); }} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", color:"#fff", border:"none", borderRadius:12, cursor:"pointer", fontWeight:800, boxShadow:"0 4px 18px rgba(124,131,255,.45)", marginTop:22, padding:"13px 28px", fontSize:15 }}>Guardar no coração 💜</button>
         )}
       </div>
     </div>

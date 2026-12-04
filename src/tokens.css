@@ -1,0 +1,47 @@
+/* Paleta da Aula de C# (estética do PRG System), usada pelo app e pelo protótipo.
+ * Cada cor sai de --giro (quantos graus o matiz gira) e --sat (intensidade): trocar o tema é
+ * mudar essas duas variáveis no <html> (ver os [data-tema] abaixo).
+ */
+:root {
+  --giro: -7; --sat: 1;
+  --cartao-giro: -22; --cartao-sat: .85; --cartao-alfa: .86; --vidro: 14px;
+
+  --fundo: oklch(.15 calc(.025 * var(--sat)) calc(285 + var(--giro)));
+  --fundo-2: oklch(.19 calc(.045 * var(--sat)) calc(290 + var(--giro)));
+  --cartao: oklch(.22 calc(.05 * var(--cartao-sat)) calc(292 + var(--cartao-giro)) / var(--cartao-alfa));
+  --cartao-2: oklch(.27 calc(.06 * var(--cartao-sat)) calc(296 + var(--cartao-giro)) / var(--cartao-alfa));
+  --cartao-forte: oklch(.31 calc(.07 * var(--cartao-sat)) calc(298 + var(--cartao-giro)));
+  --borda: oklch(.42 calc(.06 * var(--sat)) calc(298 + var(--giro)));
+  --borda-forte: oklch(.62 calc(.12 * var(--sat)) calc(300 + var(--giro)));
+  --texto: oklch(.96 calc(.015 * var(--sat)) calc(295 + var(--giro)));
+  --texto-2: oklch(.82 calc(.04 * var(--sat)) calc(296 + var(--giro)));
+  --texto-3: oklch(.68 calc(.05 * var(--sat)) calc(297 + var(--giro)));
+  --primaria: oklch(.53 calc(.156 * var(--sat)) calc(296 + var(--giro)));
+  --primaria-clara: oklch(.72 calc(.13 * var(--sat)) calc(297 + var(--giro)));
+  --etiqueta: oklch(.8 calc(.1 * var(--sat)) calc(335 + var(--giro)));
+  --ciano: oklch(.86 calc(.12 * var(--sat)) calc(205 + var(--giro)));
+  --ok: oklch(.8 .14 160);
+  --perigo: oklch(.72 .16 15);
+  --ouro: #c8a96b; --ouro-claro: #e9d9a8;
+  --titulo: "Cinzel", Georgia, serif;
+  --corpo: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* cores do app (mesma paleta do protótipo): fundos internos, textos e bordas que antes eram
+     hexadecimais fixos espalhados pelo código */
+  --superficie: oklch(.17 calc(.045 * var(--sat)) calc(290 + var(--giro)) / .94);
+  --superficie-2: oklch(.195 calc(.05 * var(--cartao-sat)) calc(292 + var(--cartao-giro)) / var(--cartao-alfa));
+  --superficie-3: oklch(.235 calc(.06 * var(--cartao-sat)) calc(295 + var(--cartao-giro)) / var(--cartao-alfa));
+  --texto-4: oklch(.6 calc(.06 * var(--sat)) calc(297 + var(--giro)));
+  --roxo: oklch(.74 calc(.14 * var(--sat)) calc(302 + var(--giro)));
+  color-scheme: dark;
+}
+[data-tema="celestial"] { --giro: -22; --sat: 1.1; }
+[data-tema="mar"] { --giro: -100; --sat: 1.05; --cartao-giro: -95; --cartao-alfa: .82; }
+[data-tema="floresta"] { --giro: -145; --cartao-giro: -140; }
+[data-tema="algodao"] { --giro: 38; --sat: 1.1; --cartao-giro: 20; }
+[data-tema="carmesim"] { --giro: 62; --sat: 1.15; --cartao-giro: 50; --cartao-sat: .9; }
+[data-tema="prisma"] { --sat: .55; --cartao-sat: .2; --cartao-alfa: .78; }
+[data-tema="classico"] { --cartao-alfa: 1; --vidro: 0px; }
+@media (prefers-reduced-transparency: reduce) { :root { --cartao-alfa: 1; --vidro: 0px; } }
+
