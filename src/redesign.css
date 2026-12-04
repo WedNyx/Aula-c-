@@ -19,6 +19,11 @@
   inset: 0 auto 0 0;
   width: var(--nyx-sidebar-width);
   z-index: 41;
+  /* a barra começa abaixo do selo da versão (.platform-version, fixo no canto superior esquerdo):
+     antes o selo cobria o topo da barra, inclusive quando ela estava rolada */
+  top: 46px;
+  border-top: 1px solid var(--nyx-border);
+  border-top-right-radius: 14px;
   display: flex;
   flex-direction: column;
   padding: 14px 10px;

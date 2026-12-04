@@ -4987,6 +4987,8 @@ function TeacherView({ onLogout, teacherAuth }) {
   // grade aberta por padrão para funcionar igualmente com mouse, toque e teclado. O professor
   // ainda pode recolher explicitamente quando quiser mais espaço para os outros painéis.
   const [monitorCollapsed, setMonitorCollapsed] = useState(false);
+  // filtro da grade de alunos por estado (como os chips da mesa do professor no protótipo)
+  const [monitorFilter, setMonitorFilter] = useState("todos");
   const [genName, setGenName] = useState(false);
   const [nameMsg, setNameMsg] = useState("");
   // 📚 ritmo do resumo: em vez do professor escolher dia a dia "gerar resumo de hoje/ontem", ele
@@ -6847,6 +6849,19 @@ function TeacherView({ onLogout, teacherAuth }) {
     ? students.filter(s => (s.shift||"sem-turno") !== TEST_SHIFT.id && (s.shift||"sem-turno") !== LANG_SHIFT.id)
     : students.filter(s => (s.shift||"sem-turno")===shiftFilter);
   const sorted = [...shown].sort((a,b)=>(a.name||"").localeCompare(b.name||"","pt-BR"));
+  // estado de cada aluno na mesa: pediu ajuda (mão levantada nos últimos 15 min) vem antes de tudo;
+  // depois a dificuldade calculada (precisa de ajuda / indo bem / começando)
+  const mesaEstado = s => (s.helpAt && Date.now() - s.helpAt < 15 * 60 * 1000) ? "ajuda" : difficultyOf(s).level;
+  const MESA_ESTADOS = [
+    { id:"ajuda", label:"Pediu ajuda", cor:"var(--ouro)" },
+    { id:"dif", label:"Precisa de ajuda", cor:"var(--perigo)" },
+    { id:"bem", label:"Indo bem", cor:"var(--ok)" },
+    { id:"neutro", label:"Começando", cor:"var(--texto-3)" },
+  ];
+  const mesaContagem = Object.fromEntries(MESA_ESTADOS.map(e => [e.id, sorted.filter(s => mesaEstado(s) === e.id).length]));
+  const sortedVisible = monitorFilter === "todos" ? sorted : sorted.filter(s => mesaEstado(s) === monitorFilter);
+  // fila de ajuda: quem levantou a mão, por ordem de chegada
+  const filaAjuda = sorted.filter(s => mesaEstado(s) === "ajuda").sort((a, b) => a.helpAt - b.helpAt);
   // chave composta (turno+nome) — se o mesmo nome existir em mais de um turno (ex: sobrou uma cópia
   // velha de uma mudança de turno que falhou), cada card precisa ser selecionável/identificável
   // separadamente; usar só o nome fazia todo clique cair sempre no primeiro encontrado
@@ -7266,22 +7281,22 @@ function TeacherView({ onLogout, teacherAuth }) {
 
   const teacherSidebarGroups = [
     { id:"overview", label:"Visão geral", items:[
-      { id:"monitor", label:"Monitoramento", icon:"👥", active:tab==="monitor", onClick:()=>setTab("monitor"), teacherTour:"monitor" },
-      { id:"attendance", label:"Lista de chamada", icon:"📋", active:tab==="attendance", onClick:()=>setTab("attendance"), teacherTour:"attendance" },
-      { id:"lessons", label:"Minhas aulas", icon:"📚", active:showLessons, onClick:()=>setShowLessons(true), teacherTour:"lessons" },
-      { id:"code", label:"Meu código", icon:"👨‍💻", active:tab==="code", onClick:()=>setTab("code"), teacherTour:"code" },
-      { id:"calendar", label:"Calendário", icon:"🗓️", active:tab==="calendar", onClick:()=>setTab("calendar"), teacherTour:"calendar" },
+      { id:"monitor", label:"Monitoramento", icon:<ItemIcon id="monitor" />, active:tab==="monitor", onClick:()=>setTab("monitor"), teacherTour:"monitor" },
+      { id:"attendance", label:"Lista de chamada", icon:<ItemIcon id="attendance" />, active:tab==="attendance", onClick:()=>setTab("attendance"), teacherTour:"attendance" },
+      { id:"lessons", label:"Minhas aulas", icon:<ItemIcon id="lessons" />, active:showLessons, onClick:()=>setShowLessons(true), teacherTour:"lessons" },
+      { id:"code", label:"Meu código", icon:<ItemIcon id="code" />, active:tab==="code", onClick:()=>setTab("code"), teacherTour:"code" },
+      { id:"calendar", label:"Calendário", icon:<ItemIcon id="calendar" />, active:tab==="calendar", onClick:()=>setTab("calendar"), teacherTour:"calendar" },
     ]},
     { id:"teaching", label:"Ensino", items:[
-      { id:"feedback", label:"Feedback", icon:"💬", badge:feedbacks.length || null, active:tab==="feedback", onClick:()=>setTab("feedback"), teacherTour:"feedback" },
-      { id:"materials", label:"Resumos, atividades e provas", mobileLabel:"Materiais e provas", icon:"📚", badge:examConfig.status!=="idle" ? "●" : null, active:tab==="materials" || tab==="exam", onClick:()=>setTab("materials"), teacherTour:"materials" },
-      { id:"quiz", label:"Quiz", icon:"🎉", badge:quizRoom ? "●" : null, active:tab==="quiz", onClick:()=>setTab("quiz"), teacherTour:"quiz" },
-      { id:"sites", label:"Sites da turma", icon:"🔗", active:tab==="sites", onClick:()=>setTab("sites"), teacherTour:"sites" },
+      { id:"feedback", label:"Feedback", icon:<ItemIcon id="feedback" />, badge:feedbacks.length || null, active:tab==="feedback", onClick:()=>setTab("feedback"), teacherTour:"feedback" },
+      { id:"materials", label:"Resumos, atividades e provas", mobileLabel:"Materiais e provas", icon:<ItemIcon id="materials" />, badge:examConfig.status!=="idle" ? "●" : null, active:tab==="materials" || tab==="exam", onClick:()=>setTab("materials"), teacherTour:"materials" },
+      { id:"quiz", label:"Quiz", icon:<ItemIcon id="quiz" />, badge:quizRoom ? "●" : null, active:tab==="quiz", onClick:()=>setTab("quiz"), teacherTour:"quiz" },
+      { id:"sites", label:"Sites da turma", icon:<ItemIcon id="sites" />, active:tab==="sites", onClick:()=>setTab("sites"), teacherTour:"sites" },
     ]},
     { id:"communication", label:"Comunicação", items:[
-      { id:"music", label:"Música da turma", icon:"🎵", active:tab==="music", onClick:()=>setTab("music"), teacherTour:"music" },
-      { id:"reminders", label:"Avisos programados", icon:"🔔", active:tab==="reminders", onClick:()=>setTab("reminders"), teacherTour:"reminders" },
-      { id:"notes", label:"Anotações", icon:"📝", onClick:()=>setShowTeacherNotes(true), teacherTour:"notes" },
+      { id:"music", label:"Música da turma", icon:<ItemIcon id="music" />, active:tab==="music", onClick:()=>setTab("music"), teacherTour:"music" },
+      { id:"reminders", label:"Avisos programados", icon:<ItemIcon id="reminders" />, active:tab==="reminders", onClick:()=>setTab("reminders"), teacherTour:"reminders" },
+      { id:"notes", label:"Anotações", icon:<ItemIcon id="notes" />, onClick:()=>setShowTeacherNotes(true), teacherTour:"notes" },
     ]},
   ];
 
@@ -8017,6 +8032,23 @@ function TeacherView({ onLogout, teacherAuth }) {
 
           {/* direita */}
           <div className="code-main-col" style={{ flex:"1 1 420px", minWidth:300 }}>
+            {/* ✋ fila de ajuda (como na mesa do professor do protótipo): quem levantou a mão, por ordem */}
+            {filaAjuda.length > 0 && (
+              <section className="vidro fila-ajuda-app" aria-label="Fila de ajuda">
+                <p className="etiqueta ouro">✋ Fila de ajuda · {filaAjuda.length}</p>
+                {filaAjuda.map((s, i) => (
+                  <div key={studentKey(s)} className="fila-ajuda-linha">
+                    <b className="fila-ajuda-pos">{i + 1}º</b>
+                    <span className="fila-ajuda-avatar"><Avatar cfg={s.avatar} size={36} /></span>
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <b style={{ fontSize:14 }}>{s.name}</b><br />
+                      <small style={{ color:"var(--texto-3)" }}>{shiftMeta(s.shift, activeTurmas)?.label || ""} · pediu às {hhmmss(s.helpAt)}</small>
+                    </div>
+                    <button type="button" className="botao pequeno" onClick={()=>{ setSelected(studentKey(s)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({ behavior:"smooth", block:"start" }), 0); }}>Atender</button>
+                  </div>
+                ))}
+              </section>
+            )}
             <div data-tour-prof="monitor-grid" className="cardfx" style={styles.card}>
               <h3 style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
                 <span>👥 Monitoramento ({shown.length})</span>
@@ -8046,14 +8078,24 @@ function TeacherView({ onLogout, teacherAuth }) {
               {batchAnalyzeMsg && <p style={{ color:batchAnalyzeMsg.startsWith("⚠")?"#fbbf24":"var(--texto-3)", fontSize:12, margin:"-6px 0 10px" }}>{batchAnalyzeMsg}</p>}
               {shown.length===0 && <p style={{ color:"var(--texto-4)", fontSize:13 }}>{students.length===0 ? "Aguardando alunos entrarem..." : "Nenhum aluno nesta turma. Veja outra turma no filtro acima."}</p>}
               {shown.length > 0 && !monitorCollapsed && (
+              <>
+              <div className="mesa-filtros" role="group" aria-label="Filtrar alunos por estado">
+                <button type="button" aria-pressed={monitorFilter==="todos"} onClick={()=>setMonitorFilter("todos")}>Todos · {sorted.length}</button>
+                {MESA_ESTADOS.map(e => (
+                  <button key={e.id} type="button" aria-pressed={monitorFilter===e.id} onClick={()=>setMonitorFilter(e.id)}>
+                    <span aria-hidden="true" style={{ color:e.cor }}>●</span> {e.label} · {mesaContagem[e.id]}
+                  </button>
+                ))}
+              </div>
+              {sortedVisible.length === 0 && <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno com esse estado agora.</p>}
               <div id="teacher-student-grid" className="teacher-student-grid">
-                {sorted.map((s, tileIdx)=>{
+                {sortedVisible.map((s, tileIdx)=>{
                   const d = difficultyOf(s);
                   const hasHand = s.helpAt && Date.now() - s.helpAt < 15 * 60 * 1000; // pedido de ajuda expira em 15 min
                   const hasError = s.errorAt && Date.now() - s.errorAt < 30 * 60 * 1000; // aviso de erro expira em 30 min
                   const studentLevel = Math.max(1, Math.floor((s.nyxPoints || 0) / 50) + 1);
                   return (
-                    <article key={studentKey(s)} className={`teacher-student-card tilefx${selected===studentKey(s)?" selected":""}${hasHand?" needs-help":""}${hasError?" has-error":""}`} style={{ animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
+                    <article key={studentKey(s)} className={`teacher-student-card tilefx estado-${mesaEstado(s)}${selected===studentKey(s)?" selected":""}${hasHand?" needs-help":""}${hasError?" has-error":""}`} style={{ animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
                       <button type="button" className="teacher-student-menu" aria-expanded={studentMenuOpen===studentKey(s)} aria-controls={`student-actions-${tileIdx}`} onClick={()=>setStudentMenuOpen(open=>open===studentKey(s)?null:studentKey(s))} aria-label={`Abrir opções de ${s.name}`} title="Abrir opções do aluno">•••</button>
                       {studentMenuOpen===studentKey(s)&&<div id={`student-actions-${tileIdx}`} role="menu" aria-label={`Ações rápidas de ${s.name}`} className="teacher-student-actions">
                         <strong>{s.name}</strong>
@@ -8086,6 +8128,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                   );
                 })}
               </div>
+              </>
               )}
             </div>
 
