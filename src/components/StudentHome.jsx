@@ -4,18 +4,22 @@
 import {
   NotebookPen, Sparkles, MessageSquareHeart, Link2, Sun, Map, Gamepad2, MoonStar, Brain, Hammer,
   Trophy, UserRound, Gift, ChartNoAxesColumn, Crown, Music, Compass, House, Radio, ChevronRight,
-  Play, Flame, Star, FileCode2,
+  Play, Flame, Star, FileCode2, Users, ClipboardList, BookOpen, Code2, CalendarDays, BookOpenCheck,
+  PartyPopper, BellRing, StickyNote,
 } from "lucide-react";
 import { Avatar } from "./Avatar.jsx";
 import { NyxPrismaOrbital } from "./NyxPrismaOrbital.jsx";
 import "../pecas.css";
 
-// ícone de linha (Lucide) de cada item da navegação do aluno, pelo id do item
+// ícone de linha (Lucide) de cada item da navegação (aluno e professor), pelo id do item
 const ICONES = {
   inicio: House, aula: Radio,
   notebook: NotebookPen, notifications: Sparkles, feedback: MessageSquareHeart, sites: Link2, music: Music,
   missions: Sun, trail: Map, games: Gamepad2, sanctuary: MoonStar, knowledge: Brain, "free-build": Hammer,
   profile: UserRound, achievements: Trophy, shop: Gift, ranking: ChartNoAxesColumn, hall: Crown, tour: Compass,
+  // painel do professor
+  monitor: Users, attendance: ClipboardList, lessons: BookOpen, code: Code2, calendar: CalendarDays,
+  materials: BookOpenCheck, quiz: PartyPopper, reminders: BellRing, notes: StickyNote,
 };
 export function ItemIcon({ id, size = 18, ...rest }) {
   const C = ICONES[id] || Sparkles;
