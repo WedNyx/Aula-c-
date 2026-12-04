@@ -67,6 +67,15 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginNewStudent,
   check('Parar interrompe o laço infinito na hora', (await text()).includes('Programa interrompido') && Date.now() - t0 < 5000);
   check('Página continua respondendo depois do laço infinito', await page.evaluate(() => 1 + 1) === 2);
 
+  // 3b) Ctrl+C também para um laço sem Console.ReadLine
+  await setCode('long n = 0;\nwhile (true) { n++; }');
+  await run();
+  await terminal.locator('button:has-text("Parar")').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Control+c');
+  await page.waitForFunction(() => ((document.querySelector('[data-tour="terminal"]')?.innerText || '').match(/Programa interrompido/g) || []).length >= 2, null, { timeout: 5000 }).catch(() => {});
+  check('Ctrl+C para o programa mesmo sem ReadLine', (((await text()).match(/Programa interrompido/g)) || []).length >= 2);
+
   // 4) exceção não tratada
   await setCode('int[] v = new int[3];\nv[5] = 1;');
   await run();

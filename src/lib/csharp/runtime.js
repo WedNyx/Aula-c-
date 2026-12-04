@@ -60,6 +60,18 @@ export class CsStack { constructor(elemType) { this.elemType = elemType; this.it
 export class CsSeq { // resultado de LINQ (IEnumerable<T>)
   constructor(elemType, items) { this.elemType = elemType; this.items = items; }
 }
+// consulta LINQ adiada: só roda quando alguém percorre (e roda de novo a cada vez), como no .NET
+export class LazySeq extends CsSeq {
+  constructor(elemType, producer) { super(elemType, null); this.producer = producer; }
+  materialize() {
+    const it = this.producer();
+    const r = it.next();
+    if (!r.done) throw new CsException("NotSupportedException", "Console.ReadLine dentro de uma consulta LINQ não é suportado no terminal do navegador.");
+    return r.value;
+  }
+  get items() { return this.materialize().items; }
+  set items(v) { /* calculado sob demanda */ }
+}
 export class CsStringBuilder { constructor(s = "") { this.s = s; } }
 export class CsKeyValue { constructor(key, value, kt, vt) { this.Key = key; this.Value = value; this.kt = kt; this.vt = vt; } }
 export class CsRandom {

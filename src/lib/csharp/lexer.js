@@ -108,7 +108,15 @@ export function tokenize(src, file = "Program.cs") {
       if (i >= src.length) err("Comentário de bloco não fechado: falta */", "CS1035", l, k);
       adv(2); continue;
     }
-    if (c === "#") { while (i < src.length && peek() !== "\n") adv(); continue; } // #region etc.
+    if (c === "#") {
+      // #region/#pragma/#nullable não mudam o programa; #if/#define mudam — esses vão para o servidor
+      const dir = /^#\s*(\w+)/.exec(src.slice(i, i + 20));
+      if (dir && ["if", "elif", "else", "endif", "define", "undef", "error", "warning", "line"].includes(dir[1])) {
+        throw new UnsupportedError(file, line, col, `a diretiva #${dir[1]}`);
+      }
+      while (i < src.length && peek() !== "\n") adv();
+      continue;
+    }
     const tl = line, tc = col;
     const push = (type, value, extra = {}) => tokens.push({ type, value, line: tl, col: tc, ...extra });
 

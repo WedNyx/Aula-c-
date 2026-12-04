@@ -2,7 +2,7 @@
 // HashSet, Queue, Stack, StringBuilder, Random, DateTime e LINQ.
 import { CompileError, CsException } from "./errors.js";
 import {
-  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
+  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
@@ -1437,36 +1437,50 @@ export class Builtins {
     const seqT = x => ({ gen: "IEnumerable", args: [x] });
     const G = (rt, cs, gf) => this.gen(rt, [obj, ...cs], function* (src, ...a) { return yield* gf(items(src), ...a); });
     const F = (rt, cs, f) => this.fn(rt, [obj, ...cs], (src, ...a) => f(items(src), ...a));
+    const chkSrc = v => { if (v === null || v === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'source')"); };
+    // versões adiadas: devolvem uma sequência que só calcula quando for percorrida
+    const GD = (rt, cs, gf) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return yield* gf(items(src), ...a); }); });
+    const FD = (rt, cs, f) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return f(items(src), ...a); }); });
     const call = function* (f, args) { return yield* f.invoke(args); };
     const numT = x => (["int", "long", "double", "float", "decimal"].includes(x) ? x : ["short", "byte", "char", "sbyte", "ushort"].includes(x) ? "int" : x);
     const selRet = s => (s.t && s.t.ret ? s.t.ret : "dynamic");
     const keyCmp = (a, b) => compareValues(a, b);
     switch (name) {
-      case "Where": { const p = lam(0, [et], "bool"); return G(seqT(et), [p], function* (xs, f) { const out = []; for (const v of xs) if (yield* call(f, [v])) out.push(v); return new CsSeq(et, out); }); }
+      case "Where": { const p = lam(0, [et], "bool"); return GD(seqT(et), [p], function* (xs, f) { const out = []; for (const v of xs) if (yield* call(f, [v])) out.push(v); return new CsSeq(et, out); }); }
       case "Select": {
         const s = lam(0, [et, "int"].slice(0, argNodes[0].e.params ? argNodes[0].e.params.length : 1));
         const rt = selRet(s);
-        return G(seqT(rt), [s], function* (xs, f) { const out = []; let i = 0; for (const v of xs) out.push(yield* call(f, [v, i++])); return new CsSeq(rt, out); });
+        return GD(seqT(rt), [s], function* (xs, f) { const out = []; let i = 0; for (const v of xs) out.push(yield* call(f, [v, i++])); return new CsSeq(rt, out); });
       }
       case "SelectMany": {
         const s = lam(0, [et]);
         const rt = elemTypeOf(selRet(s));
-        return G(seqT(rt), [s], function* (xs, f) { const out = []; for (const v of xs) out.push(...c.iterate(yield* call(f, [v])).items); return new CsSeq(rt, out); });
+        return GD(seqT(rt), [s], function* (xs, f) { const out = []; for (const v of xs) out.push(...c.iterate(yield* call(f, [v])).items); return new CsSeq(rt, out); });
       }
       case "OrderBy": case "OrderByDescending": case "ThenBy": case "ThenByDescending": {
         const s = lam(0, [et]);
         const desc = name.endsWith("Descending");
         const then = name.startsWith("Then");
-        return G({ gen: "IOrderedEnumerable", args: [et] }, [s], function* (xs, f) {
-          const keyed = [];
-          for (let i = 0; i < xs.length; i++) keyed.push({ v: xs[i], k: yield* call(f, [xs[i]]), i });
-          const prevKeys = then && obj.lastOrder ? obj.lastOrder : null;
-          void prevKeys;
-          keyed.sort((a, b) => { const r = keyCmp(a.k, b.k); return (desc ? -r : r) || a.i - b.i; });
-          return new CsSeq(et, keyed.map(x => x.v));
-        });
+        // o resultado guarda as chaves de cada nível; ThenBy só desempata dentro das chaves anteriores
+        return this.fn({ gen: "IOrderedEnumerable", args: [et] }, [obj, s], (src0, f) => { chkSrc(src0); return new LazySeq(et, function* () {
+          const src = src0 instanceof LazySeq ? src0.materialize() : src0;
+          const xs = items(src);
+          const prev = then && src instanceof CsSeq && src.sortKeys ? src.sortKeys : null;
+          const levels = prev ? src.sortLevels : [];
+          const rows = [];
+          for (let i = 0; i < xs.length; i++) rows.push({ v: xs[i], keys: [...(prev ? prev[i] : []), yield* call(f, [xs[i]])], i });
+          const descs = [...levels, desc];
+          rows.sort((a, b) => {
+            for (let k = 0; k < descs.length; k++) { const r = keyCmp(a.keys[k], b.keys[k]); if (r) return descs[k] ? -r : r; }
+            return a.i - b.i;
+          });
+          const out = new CsSeq(et, rows.map(r => r.v));
+          out.sortKeys = rows.map(r => r.keys);
+          out.sortLevels = descs;
+          return out;
+        }); });
       }
-      case "Order": case "OrderDescending": return F(seqT(et), [], xs => { const r = xs.slice().sort(keyCmp); if (name === "OrderDescending") r.reverse(); return new CsSeq(et, r); });
+      case "Order": case "OrderDescending": return FD(seqT(et), [], xs => { const r = xs.slice().sort(keyCmp); if (name === "OrderDescending") r.reverse(); return new CsSeq(et, r); });
       case "First": case "Last": case "Single": case "FirstOrDefault": case "LastOrDefault": case "SingleOrDefault": {
         const p = n ? lam(0, [et], "bool") : null;
         const orDef = name.endsWith("OrDefault");
@@ -1517,14 +1531,14 @@ export class Builtins {
         });
       }
       case "Contains": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return F("bool", [x], (xs, v) => xs.some(y => valuesEqual(y, v))); }
-      case "Distinct": return F(seqT(et), [], xs => { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(v); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); });
-      case "DistinctBy": { const s = lam(0, [et]); return G(seqT(et), [s], function* (xs, f) { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(yield* call(f, [v])); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); }); }
-      case "Reverse": return F(seqT(et), [], xs => new CsSeq(et, xs.slice().reverse()));
-      case "Take": case "Skip": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT(et), [k], (xs, m) => new CsSeq(et, name === "Take" ? xs.slice(0, Math.max(0, m)) : xs.slice(Math.max(0, m)))); }
-      case "TakeLast": case "SkipLast": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT(et), [k], (xs, m) => new CsSeq(et, name === "TakeLast" ? xs.slice(Math.max(0, xs.length - m)) : xs.slice(0, Math.max(0, xs.length - m)))); }
+      case "Distinct": return FD(seqT(et), [], xs => { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(v); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); });
+      case "DistinctBy": { const s = lam(0, [et]); return GD(seqT(et), [s], function* (xs, f) { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(yield* call(f, [v])); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); }); }
+      case "Reverse": return FD(seqT(et), [], xs => new CsSeq(et, xs.slice().reverse()));
+      case "Take": case "Skip": { const k = c.coerce(raw(0), "int", argNodes[0].e); return FD(seqT(et), [k], (xs, m) => new CsSeq(et, name === "Take" ? xs.slice(0, Math.max(0, m)) : xs.slice(Math.max(0, m)))); }
+      case "TakeLast": case "SkipLast": { const k = c.coerce(raw(0), "int", argNodes[0].e); return FD(seqT(et), [k], (xs, m) => new CsSeq(et, name === "TakeLast" ? xs.slice(Math.max(0, xs.length - m)) : xs.slice(0, Math.max(0, xs.length - m)))); }
       case "TakeWhile": case "SkipWhile": {
         const p = lam(0, [et], "bool");
-        return G(seqT(et), [p], function* (xs, f) { let i = 0; while (i < xs.length && (yield* call(f, [xs[i]]))) i++; return new CsSeq(et, name === "TakeWhile" ? xs.slice(0, i) : xs.slice(i)); });
+        return GD(seqT(et), [p], function* (xs, f) { let i = 0; while (i < xs.length && (yield* call(f, [xs[i]]))) i++; return new CsSeq(et, name === "TakeWhile" ? xs.slice(0, i) : xs.slice(i)); });
       }
       case "ToList": return F({ gen: "List", args: [et] }, [], xs => new CsList(et, xs.slice()));
       case "ToArray": return F({ arr: et, dims: 1 }, [], xs => new CsArray(et, xs.slice()));
@@ -1546,7 +1560,7 @@ export class Builtins {
       }
       case "Concat": case "Union": case "Intersect": case "Except": {
         const o = raw(0);
-        return F(seqT(et), [o], (xs, other) => {
+        return FD(seqT(et), [o], (xs, other) => {
           const ys = items(other);
           if (name === "Concat") return new CsSeq(et, xs.concat(ys));
           const uniq = arr => { const seen = new Set(); return arr.filter(v => { const k = keyOf(v); if (seen.has(k)) return false; seen.add(k); return true; }); };
@@ -1555,14 +1569,14 @@ export class Builtins {
           return new CsSeq(et, uniq(xs.filter(v => (name === "Intersect" ? ks.has(keyOf(v)) : !ks.has(keyOf(v))))));
         });
       }
-      case "Append": case "Prepend": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return F(seqT(et), [x], (xs, v) => new CsSeq(et, name === "Append" ? [...xs, v] : [v, ...xs])); }
+      case "Append": case "Prepend": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return FD(seqT(et), [x], (xs, v) => new CsSeq(et, name === "Append" ? [...xs, v] : [v, ...xs])); }
       case "SequenceEqual": { const o = raw(0); return F("bool", [o], (xs, other) => { const ys = items(other); return xs.length === ys.length && xs.every((v, i) => valuesEqual(v, ys[i])); }); }
       case "ElementAt": case "ElementAtOrDefault": {
         const k = c.coerce(raw(0), "int", argNodes[0].e);
         const def = c.defaultValue(et);
         return F(et, [k], (xs, i) => { if (i < 0 || i >= xs.length) { if (name === "ElementAtOrDefault") return def; throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')"); } return xs[i]; });
       }
-      case "DefaultIfEmpty": return F(seqT(et), [], xs => new CsSeq(et, xs.length ? xs : [c.defaultValue(et)]));
+      case "DefaultIfEmpty": return FD(seqT(et), [], xs => new CsSeq(et, xs.length ? xs : [c.defaultValue(et)]));
       case "Aggregate": {
         if (n === 1) { const f = lam(0, [et, et]); return G(et, [f], function* (xs, fn) { if (!xs.length) throw noElements(); let acc = xs[0]; for (const v of xs.slice(1)) acc = yield* call(fn, [acc, v]); return acc; }); }
         const seed = raw(0);

@@ -123,6 +123,7 @@ export function Terminal({ files = [], dataTour, maxHeight = 260 }) {
     }
     setRunning(true);
     typedInputs.current = [];
+    setTimeout(() => outputRef.current?.focus(), 0);
     write(mode === "build" ? "⏳ compilando..." : "⏳ compilando e executando...");
     runRef.current = startCSharp({
       files: sources,
@@ -167,6 +168,15 @@ export function Terminal({ files = [], dataTour, maxHeight = 260 }) {
 
   const stop = () => runRef.current?.stop();
 
+  // Ctrl+C em qualquer lugar do terminal enquanto o programa roda (mesmo sem Console.ReadLine).
+  // Se houver texto selecionado, deixa o Ctrl+C copiar normalmente.
+  const onTerminalKeyDown = (event) => {
+    if (!running || !(event.ctrlKey && event.key.toLowerCase() === "c")) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    event.preventDefault();
+    stop();
+  };
+
   const sendAnswer = (value) => {
     if (!runRef.current || !waiting) return;
     typedInputs.current.push(value);
@@ -177,7 +187,7 @@ export function Terminal({ files = [], dataTour, maxHeight = 260 }) {
   };
 
   const onAnswerKeyDown = (event) => {
-    if (event.ctrlKey && event.key.toLowerCase() === "c") { event.preventDefault(); stop(); return; }
+    if (event.ctrlKey && event.key.toLowerCase() === "c") { event.preventDefault(); event.stopPropagation(); stop(); return; }
     if (waiting === "key" || waiting === "key-hidden") {
       if (event.key.length === 1 || event.key === "Enter") {
         event.preventDefault();
@@ -278,7 +288,7 @@ export function Terminal({ files = [], dataTour, maxHeight = 260 }) {
   const lastIsOpenOut = lines.length > 0 && lines[lines.length - 1].out && lines[lines.length - 1].open;
 
   return (
-    <div data-tour={dataTour} style={{ background: "#0a0a0a", border: "1px solid #333", borderRadius: 10, marginTop: 12, overflow: "hidden" }}>
+    <div data-tour={dataTour} onKeyDown={onTerminalKeyDown} style={{ background: "#0a0a0a", border: "1px solid #333", borderRadius: 10, marginTop: 12, overflow: "hidden" }}>
       <div style={{ background: "#171717", padding: "7px 12px", display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #333" }}>
         <span style={{ color: "#bbb", fontSize: 13 }}>⌨️ Terminal <small style={{ color: "#666" }}>· C# rodando no seu navegador</small> <span role="status" style={{ color: waiting ? "#93c5fd" : running ? "#fbbf24" : "#60a5fa", fontSize: 11 }}>● {waiting ? "Esperando você digitar…" : running ? "Executando…" : "Pronto"}</span></span>
         <div style={{ display: "flex", gap: 6 }}>
@@ -303,7 +313,7 @@ export function Terminal({ files = [], dataTour, maxHeight = 260 }) {
           </label>
         </details>
       </div>
-      <div ref={outputRef} role="log" aria-live="polite" aria-label="Saída do terminal" style={{ minHeight: 110, maxHeight, overflow: "auto", padding: 12 }} onClick={() => (waiting ? answerRef.current : inputRef.current)?.focus()}>
+      <div ref={outputRef} role="log" aria-live="polite" aria-label="Saída do terminal" tabIndex={-1} style={{ minHeight: 110, maxHeight, overflow: "auto", padding: 12, outline: "none" }} onClick={() => (waiting ? answerRef.current : inputRef.current)?.focus()}>
         <pre style={{ ...mono, margin: 0, whiteSpace: "pre-wrap" }}>
           {lines.map((line, index) => renderLine(line, index, index === lines.length - 1))}
         </pre>

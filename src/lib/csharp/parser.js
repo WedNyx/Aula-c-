@@ -833,17 +833,35 @@ class Parser {
     return args;
   }
 
-  parsePostfix(e) {
+  parsePostfix(e, openBracket = false) {
+    if (openBracket) {
+      // depois de "?" já consumido: próximo token é "["
+      const t = this.cur;
+      this.next();
+      const args = [];
+      do args.push(this.parseExpr()); while (this.accept(","));
+      this.expect("]");
+      e = this.node("Index", t, { obj: e, args, line: e.line, col: e.col });
+    }
     for (;;) {
       const t = this.cur;
-      if (this.is(".") || this.is("?.")) {
+      if (this.is("?.") || (this.is("?") && this.is("[", 1))) {
+        // a?.b.c() : se "a" for null, a cadeia inteira vira null (nada depois do ?. roda)
+        const target = e;
+        const hole = this.node("NCHole", t, {});
+        let body;
+        if (this.is("?.")) { this.t[this.i] = { ...this.cur, value: "." }; body = this.parsePostfix(hole); }
+        else { this.next(); body = this.parsePostfix(hole, true); }
+        return this.node("NullCond", t, { target, hole, body, line: target.line, col: target.col });
+      }
+      if (this.is(".")) {
         this.next();
         const nt = this.cur;
         if (nt.type !== "ident" && !(nt.type === "keyword" && ["int", "string", "double", "bool", "char", "decimal", "long", "float", "object"].includes(nt.value))) {
           this.fail("Identificador esperado depois do ponto", "CS1001", nt);
         }
         this.next();
-        e = this.node("Member", nt, { obj: e, name: nt.value, nullCond: t.value === "?." });
+        e = this.node("Member", nt, { obj: e, name: nt.value });
         // Método genérico: Enumerable.Empty<int>()  ou  Convert.ChangeType...
         if (this.is("<")) {
           const save = this.i;

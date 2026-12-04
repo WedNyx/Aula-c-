@@ -22,6 +22,8 @@ export function installExpressions(Compiler) {
   // ============================================================ entrada
   P.compileExpr = function (e, sc, expected = null, asStatement = false) {
     switch (e.k) {
+      case "NullCond": return this.compileNullCond(e, sc);
+      case "NCHole": return this.holes.get(e);
       case "__compiled": return e.c;
       case "__compiledObj": return e.c;
       case "Lit": return this.compileLit(e, expected);
@@ -204,7 +206,15 @@ export function installExpressions(Compiler) {
     }
     const m = ms[0];
     if (!m.isStatic && sc.fn.isStatic && !recvC) this.staticErr(e, m);
-    return this.E({ fn: true, params: m.params.map(p => p.type), ret: m.ret }, fr => self.makeDelegate(m, m.isStatic ? null : fr.self), null, { methodGroup: m.name, group: ms });
+    const t = { fn: true, params: m.params.map(p => p.type), ret: m.ret };
+    if (!m.isStatic && recvC && (recvC.s || recvC.g)) {
+      // a.Metodo como delegate: liga ao objeto "a", não ao this atual
+      const rs = recvC.s, rg = recvC.g;
+      const bind = o => { if (o === null || o === undefined) throw nullRef(); return self.makeDelegate(m, o); };
+      if (rs) return this.E(t, fr => bind(rs(fr)), null, { methodGroup: m.name, group: ms });
+      return this.E(t, null, function* (fr) { return bind(yield* rg(fr)); }, { methodGroup: m.name, group: ms });
+    }
+    return this.E(t, fr => self.makeDelegate(m, m.isStatic ? null : fr.self), null, { methodGroup: m.name, group: ms });
   };
 
   P.makeDelegate = function (m, self_) {
@@ -456,20 +466,30 @@ export function installExpressions(Compiler) {
     return this.builtins.instanceMember(obj, name, e, sc);
   };
 
+  P.compileNullCond = function (e, sc) {
+    const target = this.compileExpr(e.target, sc);
+    if (isValueType(target.t) && !(target.t && target.t.nullable)) this.err(e, "CS0023", `O operador "?" não pode ser aplicado ao operando do tipo ${tq(target.t)}`);
+    const inner = target.t && target.t.nullable ? target.t.nullable : target.t;
+    this.holes ||= new Map();
+    return this.nullCondWrap({ ...target, t: inner }, o => {
+      this.holes.set(e.hole, o);
+      try { return this.compileExpr(e.body, sc); } finally { this.holes.delete(e.hole); }
+    });
+  };
+
   // obj?.Membro
   P.nullCondWrap = function (obj, build) {
-    const tmpSlot = { s: null };
-    let holder;
-    const inner = build({ t: obj.t, s: () => holder, g: function* () { return holder; } });
+    const key = Symbol("nc"); // valor do alvo guardado no frame (seguro com recursão)
+    const inner = build({ t: obj.t, s: fr => fr[key], g: function* (fr) { return fr[key]; } });
     let t = inner.t;
     if (isValueType(t) && !(t && t.nullable)) t = { nullable: t };
+    if (t === "void") t = "void";
     const os = obj.s, og = obj.g, is = inner.s, ig = inner.g;
-    void tmpSlot;
-    if (os && is) return this.E(t, fr => { const o = os(fr); if (o === null || o === undefined) return null; holder = o; return is(fr); });
+    if (os && is) return this.E(t, fr => { const o = os(fr); if (o === null || o === undefined) return null; fr[key] = o; return is(fr); });
     return this.E(t, null, function* (fr) {
       const o = os ? os(fr) : yield* og(fr);
       if (o === null || o === undefined) return null;
-      holder = o;
+      fr[key] = o;
       return is ? is(fr) : yield* ig(fr);
     });
   };
@@ -668,6 +688,33 @@ export function installExpressions(Compiler) {
 
   // escolhe a sobrecarga e compila os argumentos
   P.resolveCall = function (candidates, argNodes, sc, node, name) {
+    if (argNodes.some(a => a.name)) {
+      // argumentos nomeados: Sub(b: 2, a: 5) -> reordena pela posição dos parâmetros
+      const named = argNodes.filter(a => a.name);
+      const firstNamed = argNodes.findIndex(a => a.name);
+      if (argNodes.slice(firstNamed).some(a => !a.name)) this.unsupported(node, "argumento posicional depois de um argumento nomeado");
+      const fit = candidates.filter(m => named.every(a => m.params.some(p => p.name === a.name)) && firstNamed <= m.params.length);
+      if (!fit.length) {
+        const bad = named.find(a => !candidates.some(m => m.params.some(p => p.name === a.name)));
+        const label = candidates[0].name === ".ctor" ? candidates[0].cls.name : name;
+        this.err(bad ? bad.e : node, "CS1739", `A melhor sobrecarga para ${Q(label)} não tem um parâmetro chamado ${Q(bad ? bad.name : "?")}`);
+      }
+      if (fit.length > 1) this.unsupported(node, "argumentos nomeados com várias sobrecargas");
+      const m = fit[0];
+      const slots = new Array(m.params.length).fill(undefined);
+      argNodes.slice(0, firstNamed).forEach((a, i) => { slots[i] = a; });
+      for (const a of named) {
+        const idx = m.params.findIndex(p => p.name === a.name);
+        if (slots[idx]) this.err(a.e, "CS1744", `O parâmetro nomeado ${Q(a.name)} especifica um parâmetro para o qual um argumento posicional já foi fornecido`);
+        slots[idx] = { ...a, name: null };
+      }
+      let last = slots.length - 1;
+      while (last >= 0 && !slots[last]) last--;
+      const reordered = slots.slice(0, last + 1).map((a, i) => a || { skip: true, e: node, line: node.line, col: node.col, pname: m.params[i].name });
+      const miss = reordered.find((a, i) => a.skip && !m.params[i].def);
+      if (miss) this.err(node, "CS7036", `Não há nenhum argumento fornecido que corresponde ao parâmetro obrigatório ${Q(miss.pname)}`);
+      return this.resolveCall([m], reordered, sc, node, name);
+    }
     const n = argNodes.length;
     const fits = m => {
       const ps = m.params;
@@ -688,7 +735,7 @@ export function installExpressions(Compiler) {
       this.err(node, "CS1501", `Nenhuma sobrecarga para o método ${Q(label)} usa ${n} argumento${n === 1 ? "" : "s"}`);
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
-    const pre = argNodes.map(a => (a.e.k === "Lambda" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {
@@ -741,7 +788,7 @@ export function installExpressions(Compiler) {
         args.push(packed);
         break;
       }
-      if (i >= n) {
+      if (i >= n || argNodes[i].skip) {
         if (!p.defC) p.defC = p.def ? this.coerce(this.compileExpr(p.def, this.staticScope(best.cls), p.type), p.type, p.def) : this.E(p.type, () => this.defaultValue(p.type));
         args.push(p.defC);
         continue;
@@ -1409,8 +1456,9 @@ export function installExpressions(Compiler) {
       for (const d of dims) if (d < 0) throw exc("OverflowException", "Arithmetic operation resulted in an overflow.");
       const total = dims.reduce((a, b) => a * b, 1);
       if (total > 50_000_000) throw exc("OutOfMemoryException", "Array dimensions exceeded supported range.");
-      const def = self.defaultValue(elem);
-      return new CsArray(elem, new Array(total).fill(def), dims.length > 1 ? dims : undefined);
+      const isStruct = elem && elem.cls && elem.cls.kind === "struct";
+      const data = isStruct ? Array.from({ length: total }, () => self.defaultValue(elem)) : new Array(total).fill(self.defaultValue(elem));
+      return new CsArray(elem, data, dims.length > 1 ? dims : undefined);
     };
     if (sizes.every(s => s.s)) { const ss = sizes.map(s => s.s); return this.E(arrT, fr => make(ss.map(s => s(fr)))); }
     return this.E(arrT, null, function* (fr) {

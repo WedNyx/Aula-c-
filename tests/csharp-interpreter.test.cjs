@@ -206,6 +206,19 @@ class Program { static void Main() {
 Console.WriteLine(Maior(3, 9) + " " + Maior("abc", "abd"));
 Console.WriteLine(string.Join(",", Enumerable.Range(1, 5).Where(n => n % 2 == 1)));
 class Caixa<T> { public T Valor { get; set; } public Caixa(T v) { Valor = v; } }`, '9 abd\n1,3,5\n')
+  // achados da revisão do Codex no PR #81
+  await expectOut('função local enxerga variável do mesmo bloco', 'int x = 3; int F() => x; Console.WriteLine(F());', '3\n')
+  await expectOut('construtor estático', 'class A { public static int N; static A() { N = 5; } } class Program { static void Main() { Console.WriteLine(A.N); } }', '5\n')
+  await expectOut('ThenBy desempata sem desfazer o OrderBy', `var v = new[] {3, 2, 1, 4};
+Console.WriteLine(string.Join(",", v.OrderBy(x => x % 2).ThenBy(x => x)));
+Console.WriteLine(string.Join(",", v.OrderBy(x => x % 2).ThenByDescending(x => x)));`, '2,4,1,3\n4,2,3,1\n')
+  await expectOut('LINQ adiado: roda só quando percorre', `var xs = new List<int> {1, 2}; var q = xs.Where(x => x > 1); xs.Add(3); Console.WriteLine(string.Join(",", q));
+int n = 0; var s = new[] {1,2,3}.Select(x => { n++; return x; }); Console.WriteLine(n); Console.WriteLine(s.Count() + " " + n);`, '2,3\n0\n3 3\n')
+  await expectOut('struct com valor padrão', 'struct P { public int X; } class Program { static void Main() { P p = default(P); Console.WriteLine(p.X); var arr = new P[2]; arr[0].X = 5; Console.WriteLine(arr[1].X + arr[0].X); } }', '0\n5\n')
+  await expectOut('?. protege a cadeia inteira', 'string s = null; Console.WriteLine(s?.Trim().ToUpper() ?? "none"); Console.WriteLine(s?.Trim().Length ?? -1); string t = " a "; Console.WriteLine(t?.Trim().ToUpper());', 'none\n-1\nA\n')
+  await expectOut('argumentos nomeados', 'static int Sub(int a, int b) => a - b; static int F(int a = 1, int b = 2) => a * 10 + b; Console.WriteLine(Sub(b: 2, a: 5)); Console.WriteLine(F(b: 5)); Console.WriteLine(F(3, b: 4));', '3\n15\n34\n')
+  await expectOut('delegate de método ligado ao objeto certo', `class A { int X; public A(int x) { X = x; } public int Get() => X; public Func<int> Bind(A other) => other.Get; }
+class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()); var a = new A(7); Func<int> f = a.Get; Console.WriteLine(f()); } }`, '2\n7\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
@@ -260,7 +273,7 @@ class Caixa<T> { public T Valor { get; set; } public Caixa(T v) { Valor = v; } }
   count++
 
   // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
-  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', 'string s = """\n oi\n """;']) {
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'string s = """\n oi\n """;']) {
     const c = compileCSharp([{ name: 'Program.cs', code }])
     assert.equal(c.ok, false)
     assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)

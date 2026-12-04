@@ -262,7 +262,7 @@ export class Compiler {
         this.methodTypeParams = m.typeParams || null;
         const params = m.params.map(p => ({ name: p.name, type: this.resolveType(p.type, sc), def: p.def, mod: p.mod, decl: p }));
         if (m.isCtor) {
-          if (m.isStatic) { cls.staticCtor = { name: ".cctor", cls, params: [], isStatic: true, decl: m, key: ".cctor()" }; continue; }
+          if (m.isStatic) { cls.staticCtor = { name: ".cctor", cls, params: [], isStatic: true, ret: "void", decl: m, key: ".cctor()" }; continue; }
           const ctor = { name: ".ctor", cls, params, isStatic: false, isCtor: true, decl: m, key: ".ctor(" + params.map(p => typeName(p.type)).join(",") + ")" };
           if (cls.ctors.some(c => c.key === ctor.key)) this.err(m, "CS0111", `O tipo ${Q(cls.name)} já define um construtor com os mesmos tipos de parâmetro`);
           cls.ctors.push(ctor);
@@ -524,6 +524,7 @@ export class Compiler {
       return null;
     }
     if (t && t.en) return enumValue(t.en, 0);
+    if (t && t.cls && t.cls.kind === "struct") { const o = new CsObject(t.cls); this.initFieldDefaults(o, t.cls); return o; }
     if (t && t.gen === "KeyValuePair") return new CsKeyValue(this.defaultValue(t.args[0]), this.defaultValue(t.args[1]), t.args[0], t.args[1]);
     return null;
   }
@@ -808,14 +809,13 @@ export class Compiler {
       }
     }
     const compiled = [];
-    for (const lf of localFns) this.compileLocalFunc(lf, sc);
-    let unreachableWarned = false;
     for (let i = 0; i < stmts.length; i++) {
       const st = stmts[i];
       if (st.k === "LocalFunc") continue;
       compiled.push(this.compileStmt(st, sc));
-      void unreachableWarned;
     }
+    // corpos depois dos comandos: assim enxergam as variáveis do bloco (int x = 3; int F() => x;)
+    for (const lf of localFns) this.compileLocalFunc(lf, sc);
     // cria os "closures" das funções locais na entrada do bloco
     if (localFns.length) {
       compiled.unshift({ s: fr => { for (const lf of localFns) fr.v[lf.slot] = { closure: fr }; return 0; } });
