@@ -46,24 +46,15 @@ p { margin: 0; }
 
 /* ---------- Aula ao vivo ---------- */
 .mesa { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; padding: 14px clamp(10px, 2vw, 22px) 120px; max-width: 1500px; margin: 0 auto; }
-.mesa-topo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; }
-.mesa-topo .titulo-aula { display: flex; flex-direction: column; }
-.mesa-topo .titulo-aula h1 { font-size: 20px; }
 .presenca { display: flex; align-items: center; }
 .presenca .rosto { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 2px solid var(--fundo); margin-left: -8px; background: var(--cartao-forte); position: relative; }
 .presenca .rosto:first-child { margin-left: 0; }
 .presenca .mais { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--texto-2); }
-.ao-vivo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ok); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-.ao-vivo i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: pulso-verde 1.6s ease-out infinite; }
-@keyframes pulso-verde { 0% { box-shadow: 0 0 0 0 oklch(.8 .14 160 / .6) } 100% { box-shadow: 0 0 0 10px oklch(.8 .14 160 / 0) } }
 .missao { padding: 16px 18px; display: flex; gap: 16px; align-items: flex-start; }
 .missao ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0 0; }
 .missao li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-2); }
 .missao li b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primaria); color: #fff; font-size: 12px; }
 .missao li.feito b { background: var(--ok); color: #05210f; }
-.editor-cartao { overflow: hidden; display: flex; flex-direction: column; }
-.editor-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--borda); }
-.arquivo-aba { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; font-size: 13px; background: var(--cartao-2); border: 1px solid var(--borda-forte); }
 .editor-corpo { position: relative; min-height: 340px; }
 .ping-linha { position: absolute; left: 0; right: 0; height: 22px; pointer-events: none; background: linear-gradient(90deg, #e9d9a833, transparent 70%);
   border-left: 3px solid var(--ouro); transition: opacity .3s; }

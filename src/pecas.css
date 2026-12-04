@@ -91,3 +91,32 @@
 .inicio-aluno h3 { font-family: var(--corpo); font-weight: 650; letter-spacing: 0; }
 .inicio-aluno .bloco { color: var(--texto); font: inherit; }
 .inicio-aluno .bloco:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Mesa da aula (barra do topo, cartão do editor) ---------- */
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--borda); background: rgb(0 0 0 / .25); color: var(--texto-2); white-space: nowrap; }
+.chip .bolinha { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.mesa-topo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; }
+.mesa-topo .titulo-aula { display: flex; flex-direction: column; }
+.mesa-topo .titulo-aula h1 { font-size: 20px; }
+.ao-vivo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ok); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.ao-vivo i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: pulso-verde 1.6s ease-out infinite; }
+@keyframes pulso-verde { 0% { box-shadow: 0 0 0 0 oklch(.8 .14 160 / .6) } 100% { box-shadow: 0 0 0 10px oklch(.8 .14 160 / 0) } }
+.editor-cartao { overflow: hidden; display: flex; flex-direction: column; }
+.editor-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--borda); }
+.arquivo-aba { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; font-size: 13px; background: var(--cartao-2); border: 1px solid var(--borda-forte); }
+@media (prefers-reduced-motion: reduce) { .ao-vivo i { animation: none !important; } }
+body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
+
+/* cartão do editor no app: abas inativas mais apagadas, editor e terminal com respiro */
+.arquivo-aba { cursor: pointer; color: var(--texto); }
+.arquivo-aba.inativa { background: transparent; border-color: var(--borda); color: var(--texto-3); }
+.arquivo-aba:focus-visible { outline: 2px solid var(--primaria-clara); outline-offset: 2px; }
+/* sem desfoque nem corte no cartão do editor: backdrop-filter cria um "bloco de contenção" para
+   position:fixed, e o editor ampliado (VSEditor em tela cheia) ficava preso e cortado dentro do cartão */
+.editor-cartao-app { border-radius: 20px; margin: 10px 0; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.editor-corpo-app { padding: 10px 12px 0; }
+.editor-status-app { display: flex; flex-direction: column; gap: 4px; padding: 8px 14px 4px; }
+.editor-terminal-app { padding: 0 12px 12px; }
+.mesa-topo-app { margin: 0; }
+.mesa-topo-app .titulo-aula h1 { font-size: 19px; margin: 0; }
