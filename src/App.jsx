@@ -21,6 +21,8 @@ import { AttendancePanel } from "./components/AttendancePanel.jsx";
 import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
 import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
 import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
+// tela do aluno guardada na aba (página inicial ou aula)
+const STUDENT_VIEW_KEY = "aula-csharp:tela-aluno";
 import { setAttendance } from "./storage.js";
 import { applyAttendanceOverrides, lessonsForShift, petNameFor } from "./lib/classroomUpdates.js";
 import { VSEditor, CodeBlock, GUIDED_BLOCKS, GUIDED_PARTICIPATION_QUIZ } from "./components/CodeEditor.jsx";
@@ -155,8 +157,16 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [files, setFiles] = useState([{ name:"Program.cs", code:"" }]);
   const [active, setActive] = useState(0);
   // 🏠 "inicio" = página inicial com os blocos (estética do PRG System); "aula" = editor de código.
-  // Começa no editor, como sempre foi: a aula não muda de lugar para quem já está programando.
-  const [studentView, setStudentView] = useState("aula");
+  // O aluno chega na página inicial e entra na aula pelo botão "Ir para a aula" (ou pela barra lateral).
+  // A escolha fica guardada nesta aba (sessionStorage): recarregar a página no meio da aula volta
+  // para o editor, em vez de jogar o aluno de novo na página inicial.
+  const [studentView, setStudentViewState] = useState(() => {
+    try { return sessionStorage.getItem(STUDENT_VIEW_KEY) === "aula" ? "aula" : "inicio"; } catch { return "inicio"; }
+  });
+  const setStudentView = useCallback(view => {
+    setStudentViewState(view);
+    try { sessionStorage.setItem(STUDENT_VIEW_KEY, view); } catch { /* navegador sem armazenamento: vale só até recarregar */ }
+  }, []);
   const [renaming, setRenaming] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [avatar, setAvatar] = useState(initialAvatar || DEFAULT_AVATAR);
