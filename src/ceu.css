@@ -7,6 +7,9 @@
 .estrela-brilho { animation: brilho 4s ease-in-out infinite; transform-origin: center; }
 @keyframes brilho { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .estrela-brilho { animation: none !important; } }
+/* modo calmo do app (aluno ou professor): o céu fica fora do container que recebe .calm, então
+   procura a classe na página inteira */
+body:has(.calm) .estrela-brilho { animation: none !important; }
 
 /* no celular a lua encolhe e sai de trás do cabeçalho */
 @media (max-width: 760px) { .ceu .lua { width: 96px; right: 4vw; top: 70px; opacity: .8; } }
