@@ -4,7 +4,7 @@
 // blocos {} e Backspace apagando pares junto. Avança pros primeiros 7 níveis via eventos de
 // teclado sintéticos (mais rápido e confiável que apertar tecla física por tecla física ~85 vezes),
 // depois interage de verdade com o editor via Playwright pros 6 desafios do nível novo.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 async function fireWindowKey(page, key, opts = {}) {
   await page.evaluate(({ key, opts }) => {
@@ -64,13 +64,7 @@ async function skipToEditorLevel(page) {
   await page.waitForTimeout(500);
   await page.click('text=AlunoEditorKb');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const skip = page.locator('button:has-text("Pular hoje")');
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    if (await skip.count()) { await skip.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.click('button:has-text("⌨️ Tutorial de Teclado")');
   await page.waitForTimeout(500);

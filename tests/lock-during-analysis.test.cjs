@@ -2,7 +2,7 @@
 // enquanto o Nyx analisa o código ou se o aluno pode continuar digitando durante a análise.
 // Por padrão (sem o professor mexer em nada) o editor trava — esse teste confirma o padrão E
 // a troca via checkbox no painel, refletindo no editor do aluno.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 const csharpCode = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi"); } }';
 
@@ -44,13 +44,7 @@ async function mockClaudeWithDelay(page, kvStore) {
     await page.waitForSelector('text=AlunoPadrao', { timeout: 10000 });
     await page.click('text=AlunoPadrao');
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-      if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      const skipCheckin = page.locator('button:has-text("Pular hoje")');
-      if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
 
     const editorArea = page.locator('[data-tour="editor"] textarea').first();
     check('Editor do aluno padrão apareceu', (await editorArea.count()) > 0);
@@ -85,13 +79,7 @@ async function mockClaudeWithDelay(page, kvStore) {
     await page.waitForSelector('text=AlunoLivre', { timeout: 10000 });
     await page.click('text=AlunoLivre');
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-      if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      const skipCheckin = page.locator('button:has-text("Pular hoje")');
-      if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
 
     const editorArea = page.locator('[data-tour="editor"] textarea').first();
     await page.click('button:has-text("✨ Analisar código")');

@@ -1,7 +1,7 @@
 // Um erro de JS que quebra sozinho na tela do aluno precisa aparecer pro professor sem que o
 // aluno precise perceber e avisar. Testa o fluxo inteiro: erro real acontece → o listener global
 // (App.jsx) manda pro servidor → o professor abre o card "Erros recentes" e vê o registro.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -26,13 +26,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageS.waitForSelector('text=AlunoComErro', { timeout: 10000 });
   await pageS.click('text=AlunoComErro');
   await pageS.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = pageS.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageS.waitForTimeout(300); continue; }
-    const skipCheckin = pageS.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await pageS.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(pageS);
 
   const ERROR_MARKER = 'ERRO-DE-TESTE-FORCADO-12345';
   await pageS.evaluate((marker) => { setTimeout(() => { throw new Error(marker); }, 0); }, ERROR_MARKER);

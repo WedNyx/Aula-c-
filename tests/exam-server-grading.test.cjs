@@ -1,7 +1,7 @@
 // Fluxo completo do aluno fazendo a prova, depois da correção que move a nota pro servidor: (1)
 // o gabarito nunca aparece na resposta de rede que o navegador do aluno recebe, (2) mesmo assim o
 // aluno consegue terminar a prova normalmente e a nota final bate certinho com o gabarito real.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -48,13 +48,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForSelector('text=AlunoProva', { timeout: 10000 });
   await page.click('text=AlunoProva');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   // prova agora chega quieta no Caderno (igual resumo/atividade) — só vira tela cheia depois que
   // o aluno abre por lá, não mais automaticamente

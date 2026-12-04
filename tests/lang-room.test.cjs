@@ -2,7 +2,7 @@
 // funcionalidades novas desta sessão (conquistas langOnly, trilha, portfólio público, próximos
 // passos) funcionam certo pra esse tipo de aluno, e que ele fica separado corretamente no painel
 // do professor e de FORA da página pública de impacto (que é só sobre a turma oficial de C#).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -41,13 +41,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await a.waitForSelector('text=AlunoLinguagens', { timeout: 10000 });
   await a.click('text=AlunoLinguagens');
   await a.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = a.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await a.waitForTimeout(300); continue; }
-    const skipCheckin = a.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await a.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(a);
 
   await a.click('button:has-text("Conquistas")');
   await a.waitForTimeout(500);

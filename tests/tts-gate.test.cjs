@@ -2,7 +2,7 @@
 // leitura/visual/motora — não pra todo mundo. Cobre: aluno sem nenhum apoio (sem botão), aluno já
 // com apoio marcado desde o início (com botão), e o próprio aluno ligando/desligando o apoio na
 // hora (o botão aparece/some em tempo real, sem precisar recarregar a página).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 // o botão de voz mudou de um botão solto (com title próprio) pra um item dentro do menu "⚙️
 // Ajustes" do cabeçalho — precisa abrir o menu antes de checar se o item existe (o DashboardActionMenu
@@ -17,13 +17,7 @@ async function voiceBtnVisible(page) {
 }
 
 async function skipCheckins(page) {
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skip = page.locator('button:has-text("Pular hoje")');
-    if (await skip.count()) { await skip.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 }
 
 (async () => {

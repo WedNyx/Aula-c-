@@ -5062,11 +5062,10 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [importText, setImportText] = useState("");
   const [backupBusy, setBackupBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const arr = await listStudents(teacherAuth);
-    setStudents(arr);
-    setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
-    try { const ec = await getExamState(shiftFilterRef.current, teacherAuth); setExamConfig(ec); } catch {}
+  // marca o dia de hoje como aula. Roda tanto na carga completa (abrir o painel) quanto em cada
+  // atualização leve dos resumos — antes só rodava na carga completa, então se o professor abrisse
+  // o painel ANTES dos alunos entrarem (o normal), o dia de hoje nunca era marcado naquela sessão.
+  const markClassDayFromStudents = useCallback((arr) => {
     // marca o dia de hoje como aula (NA TURMA de cada aluno) se ele foi visto ONLINE hoje (não só
     // se a turma tem algum aluno cadastrado — isso ficava true pra sempre depois do primeiro aluno
     // criado, e marcava "teve aula" mesmo em dias sem ninguém online, além de desfazer sozinho em
@@ -5090,9 +5089,18 @@ function TeacherView({ onLogout, teacherAuth }) {
     }
   }, []);
 
+  const load = useCallback(async () => {
+    const arr = await listStudents(teacherAuth);
+    setStudents(arr);
+    setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
+    try { const ec = await getExamState(shiftFilterRef.current, teacherAuth); setExamConfig(ec); } catch {}
+    markClassDayFromStudents(arr);
+  }, []);
+
   const refreshStudentSummaries = useCallback(async () => {
     const summaries = await listStudentSummaries(teacherAuth);
     if (!summaries.length) return;
+    markClassDayFromStudents(summaries);
     setStudents(current => {
       const byKey = new Map(current.map(student => [`${student.shift || "sem-turno"}::${student.name}`, student]));
       for (const summary of summaries) {

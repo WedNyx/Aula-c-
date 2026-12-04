@@ -28,5 +28,13 @@ jobs:
       - name: Instala o navegador do Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Roda a suíte inteira (build + testes de navegador + testes de API)
-        run: npm test
+      # três etapas separadas (mesma cobertura do `npm test`): quando algo quebra, o nome da etapa
+      # já diz em qual grupo foi, e os testes rápidos falham em segundos em vez de no fim da suíte
+      - name: Testes rápidos (sem navegador)
+        run: npm run test:rapido
+
+      - name: Testes de API
+        run: npm run test:api
+
+      - name: Testes de navegador (build + preview + Chrome)
+        run: npm run test:navegador

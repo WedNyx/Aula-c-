@@ -2,7 +2,7 @@
 // turma": fica como RASCUNHO, guardada só com o professor, e só passa a valer/aparecer pra turma
 // depois de um envio explícito ("📤 Enviar para <turma>"). Antes disso, o status "draft" nunca
 // pode aparecer pro aluno (getExamStateForStudent trata "draft" como se não houvesse prova).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const csharpCode = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi"); } }';
@@ -47,13 +47,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageA.waitForSelector('text=AlunoProva', { timeout: 10000 });
   await pageA.click('text=AlunoProva');
   await pageA.waitForTimeout(1500);
-  for (let i = 0; i < 8; i++) {
-    const closeSanctuary = pageA.locator('[aria-label="Fechar Santuário Lunar"]');
-    const skipCheckin = pageA.locator('button:has-text("Pular hoje")');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageA.waitForTimeout(400); }
-    else if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await pageA.waitForTimeout(400); }
-    else break;
-  }
+  await closeStudentOverlays(pageA);
   check('Aluno NÃO vê nenhuma tela de prova/revisão enquanto for rascunho', (await pageA.locator('text=Hora da Prova!').count()) === 0 && (await pageA.locator('text=/questão/i').count()) === 0);
   check('SEM erro de JS (aluno, ainda em rascunho)', jsErrorsA.length === 0, jsErrorsA.slice(0, 3).join(' | '));
 

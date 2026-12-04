@@ -2,7 +2,7 @@
 // precisa ENVOLVER a seleção (igual ao VS Code de verdade), não apagar o que tava selecionado e
 // deixar só um par vazio. E apertar Tab com uma seleção de VÁRIAS linhas precisa indentar cada
 // linha, não apagar o bloco inteiro selecionado e trocar por um bloco de 4 espaços só.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -26,13 +26,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForSelector('text=AlunoEditor', { timeout: 10000 });
   await page.click('text=AlunoEditor');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.waitForSelector('textarea', { timeout: 10000 });
   check('Editor de código carregou com o código salvo', (await page.locator('textarea').first().inputValue()) === 'int nome = 1;');

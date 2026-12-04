@@ -2,7 +2,7 @@
 // "Enviar respostas" não pode premiar o aluno 2x. submit() não tinha NENHUM bloqueio contra
 // reentrância — dois cliques síncronos chamavam onAward() duas vezes, e como onFirstToday() também
 // lia o estado por closure, os dois disparos viam "ainda não fiz hoje" ao mesmo tempo.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -32,13 +32,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForSelector('text=AlunoTeste', { timeout: 10000 });
   await page.click('text=AlunoTeste');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.click('button:has-text("🧠 Testar Conhecimento")');
   await page.waitForTimeout(800);

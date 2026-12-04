@@ -5,7 +5,7 @@
 // no-op silencioso, e a cor só trocava seca, sem a suavidade que o código dizia ter. Este teste
 // confirma que agora existe mesmo um período de transição (a cor NÃO chega no valor final
 // instantaneamente) e que, depois da duração da transição, ela chega certinho no valor esperado.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 const csharpCode = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi"); } }';
 
@@ -37,13 +37,7 @@ const csharpCode = 'using System;\nclass Program { static void Main() { Console.
   await page.waitForSelector('text=AlunoRobo', { timeout: 10000 });
   await page.click('text=AlunoRobo');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 8; i++) {
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   // "pernas" do Nyx (Prisma Orbital) — elemento único no SVG (strokeWidth 28), controlado pelo
   // GSAP e pintado com P.dark (idle="#35296e", thinking="#403078")

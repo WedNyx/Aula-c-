@@ -1,7 +1,7 @@
 // Chefão do teclado: o professor pode travar o editor de código de uma turma inteira com um
 // clique (ex: pra pedir atenção durante uma explicação) — cada turma trava/libera à parte, igual
 // ao Chefão/Torneio. Este teste trava só a turma "matutino" e confirma que só ela é afetada.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -26,13 +26,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
     await page.waitForSelector(`text=${name}`, { timeout: 10000 });
     await page.click(`text=${name}`);
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-      if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      const skipCheckin = page.locator('button:has-text("Pular hoje")');
-      if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
   }
 
   // ── professor trava o teclado só da turma matutino ──
@@ -46,14 +40,16 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await monitorCard.hover();
   await pageT.waitForTimeout(500);
 
-  // "Lista de Chamada" é um CollapsibleCard — pode estar fechado por padrão
-  if ((await pageT.locator('b:has-text("☀️ Matutino")').count()) === 0) {
+  // "Lista de Chamada" é um CollapsibleCard — pode estar fechado por padrão. O cabeçalho da turma
+  // é procurado JUNTO com o botão de teclado: desde a Sala de Embarque (1.6.2) o painel também tem
+  // um cartão "☀️ Matutino / Portões fechados", e um locator só pelo nome da turma pegava esse
+  // cartão no lugar da chamada (aí nunca abria a lista e o botão de travar não era encontrado)
+  const matutinoGroup = pageT.locator('div:has(> b:has-text("☀️ Matutino")):has(> button:has-text("eclado"))').first();
+  if ((await matutinoGroup.count()) === 0) {
     await pageT.click('button:has-text("📋 Lista de Chamada")');
     await pageT.waitForTimeout(300);
   }
 
-  const matutinoHeader = pageT.locator('b:has-text("☀️ Matutino")').first();
-  const matutinoGroup = matutinoHeader.locator('xpath=..');
   // busca pela POSIÇÃO (único botão desse grupo), não pelo texto — o texto muda pra "Teclado
   // travado" depois do 1º clique, o que quebraria um locator preso ao texto "Travar teclado"
   const lockBtn = matutinoGroup.locator('button').first();

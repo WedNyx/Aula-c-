@@ -9,7 +9,7 @@
 // componente inteiro, formulário incluso. Este teste cobre o fluxo ponta a ponta depois do
 // conserto: aluno sugere uma faixa (turma com playlist vazia) → professor aprova → a faixa entra
 // na playlist oficial da sala.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -38,13 +38,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageA.waitForSelector('text=AlunoMusico', { timeout: 10000 });
   await pageA.click('text=AlunoMusico');
   await pageA.waitForTimeout(1500);
-  for (let i = 0; i < 8; i++) {
-    const closeSanctuary = pageA.locator('[aria-label="Fechar Santuário Lunar"]');
-    const skipCheckin = pageA.locator('button:has-text("Pular hoje")');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageA.waitForTimeout(400); }
-    else if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await pageA.waitForTimeout(400); }
-    else break;
-  }
+  await closeStudentOverlays(pageA);
 
   await pageA.click('text=Central de músicas');
   await pageA.waitForTimeout(500);

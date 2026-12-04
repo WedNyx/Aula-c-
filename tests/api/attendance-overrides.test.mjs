@@ -26,7 +26,8 @@ try {
   const stale={name:'Ficticio',attendance:{[date]:'present'},attendanceOverrides:{}};
   await write(stale);
   assert.equal((await read()).attendance[date],'absent');
-  assert.equal((await read()).cpf,'ficticio');
+  // desde a 1.6.2 o servidor NUNCA guarda CPF (privacidade): o cadastro com cpf é aceito, mas o campo some
+  assert.equal((await read()).cpf,undefined,'CPF não fica salvo no perfil do aluno');
   assert.equal((await set('present')).body.ok,true);
   await write({...stale,attendance:{[date]:'idle'}});
   assert.equal((await read()).attendance[date],'present');

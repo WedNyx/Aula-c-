@@ -8,6 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node tests/run-all.mjs",
+    "test:rapido": "node tests/run-all.mjs --somente=rapidos",
+    "test:api": "node tests/run-all.mjs --somente=api",
+    "test:navegador": "node tests/run-all.mjs --somente=navegador",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

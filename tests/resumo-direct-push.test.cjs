@@ -2,7 +2,7 @@
 // turma assim que fica pronto — não importa a fase dele agora (mesmo sem ter escrito nada ainda,
 // mesmo sem passar pela atividade). Usa o mesmo mecanismo de scoreFix já usado pra nota corrigida/
 // presença corrigida etc., pra não perder a corrida com o autosave periódico do próprio aluno.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const now = new Date();
@@ -33,13 +33,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageA.waitForSelector('text=AlunoSemCodigoAinda', { timeout: 10000 });
   await pageA.click('text=AlunoSemCodigoAinda');
   await pageA.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = pageA.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageA.waitForTimeout(300); continue; }
-    const skipCheckin = pageA.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await pageA.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(pageA);
   check('Aluno começa na tela de código, sem nada escrito ainda', (await pageA.locator('textarea').count()) > 0);
 
   // ── professor: gera e libera o resumo (painel de materiais atual) ──

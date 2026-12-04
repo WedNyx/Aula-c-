@@ -1,7 +1,7 @@
 // Tutorial de teclado: a fala da Nyx agora é opcional — cada aluno liga/desliga com o botão
 // "🔊 Voz" / "🔇 Voz" no cabeçalho do modal, e a escolha fica salva no aparelho (localStorage),
 // sobrevivendo a um F5. Antes disso a Nyx sempre falava, sem opção de desativar.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -40,13 +40,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
     await page.waitForTimeout(500);
     await page.click('text=AlunoVoz');
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const skip = page.locator('button:has-text("Pular hoje")');
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      if (await skip.count()) { await skip.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
   }
   async function openTutorial() {
     await page.click('button:has-text("⌨️ Tutorial de Teclado")');

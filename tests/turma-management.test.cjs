@@ -3,7 +3,7 @@
 // com as 2 turmas de sempre como padrão enquanto o professor nunca mexeu nisso. Este teste cobre o
 // caminho completo: criar a turma pela tela de ajustes, ela aparecer no seletor do login, e um
 // aluno conseguir entrar nela ficando isolado da turma "vespertino" original.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, passLobby } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -60,6 +60,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await page2.click('button:has-text("Escolher meu companheiro")');
   await page2.waitForTimeout(300);
   await page2.click('button:has-text("Salvar meu perfil")');
+  await passLobby(page2); // o perfil só é gravado depois que a Sala de Embarque libera o aluno
   await page2.waitForTimeout(1200);
 
   check('SEM erro de JS (aluno)', jsErrors2.length === 0, jsErrors2.slice(0, 3).join(' | '));

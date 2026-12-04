@@ -3,7 +3,7 @@
 // expirava, então o tutorial voltava a abrir sozinho todo santo dia (até semanas depois), mesmo sem
 // o professor pedir de novo. Esse teste confirma que um "abrir" de UM DIA ATRÁS não reabre mais
 // hoje, e que um "abrir" de HOJE continua abrindo normalmente.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 function kbLaunchKey(shift, name) { return `kblaunch:${shift}:${name.trim().replace(/\s+/g, '_').replace(/["'\/\\:]/g, '')}`; }
 
@@ -17,13 +17,7 @@ async function loginSeededStudent(page, name) {
   await page.waitForSelector(`text=${name}`, { timeout: 10000 });
   await page.click(`text=${name}`);
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 }
 
 (async () => {

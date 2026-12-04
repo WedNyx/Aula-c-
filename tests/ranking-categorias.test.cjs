@@ -1,4 +1,4 @@
-const { launchBrowser, mockRoutes, baseKvStore, check, summary } = require("./helpers.cjs");
+const { launchBrowser, mockRoutes, baseKvStore, check, summary, closeStudentOverlays } = require("./helpers.cjs");
 
 function dstr(d) { return d.toISOString().slice(0, 10); }
 // pega uma quarta-feira desta semana e uma da semana passada, pra cair certinho nos buckets do
@@ -91,13 +91,7 @@ const SHIFT = 'matutino';
   await page.waitForSelector('text=Espectador Teste', { timeout: 10000 });
   await page.click('text=Espectador Teste');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.click('text=Ranking da turma');
   await page.waitForTimeout(1500);
