@@ -1,5 +1,11 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.7.2', title: 'Selo no lugar', date: '2026-12-04', changes: [
+    'O selo da versão não cobre mais o topo da barra lateral: a barra ganhou um espaço só para ele.',
+    'No celular, o selo da versão desceu para o canto de baixo e parou de tapar o nome no cabeçalho.',
+  ], highlights: [
+    'O selo da versão saiu de cima da barra lateral e do nome no celular.',
+  ] },
   { version: '1.7.1', title: 'Mesa do professor', date: '2026-12-04', changes: [
     'Painel do professor com os ícones de linha do novo visual na barra lateral.',
     'Filtros por estado no monitoramento: Todos, Pediu ajuda, Precisa de ajuda, Indo bem e Começando, cada um com a contagem.',
