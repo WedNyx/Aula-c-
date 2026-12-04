@@ -125,8 +125,9 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .mesa-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .mesa-filtros button { border: 1px solid var(--borda); background: transparent; border-radius: 999px; padding: 5px 11px; cursor: pointer; color: var(--texto-2); font: inherit; font-size: 12.5px; font-weight: 600; }
 .mesa-filtros button[aria-pressed="true"] { background: var(--primaria); border-color: var(--primaria-clara); color: #fff; }
-.teacher-student-card[class*="estado-"] { overflow: hidden; }
-.teacher-student-card[class*="estado-"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+/* sem overflow:hidden no cartão: o menu de três pontinhos (.teacher-student-actions) abre para baixo
+   do cartão e seria cortado. A faixa acompanha os cantos arredondados por conta própria. */
+.teacher-student-card[class*="estado-"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 13px 13px 0 0; pointer-events: none; }
 .teacher-student-card.estado-ajuda::before { background: var(--ouro); }
 .teacher-student-card.estado-dif::before { background: var(--perigo); }
 .teacher-student-card.estado-bem::before { background: var(--ok); }
@@ -136,3 +137,6 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .fila-ajuda-linha { display: flex; gap: 10px; align-items: center; }
 .fila-ajuda-pos { color: var(--ouro-claro); width: 22px; }
 .fila-ajuda-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: var(--cartao-forte); display: inline-flex; }
+/* cartão com o menu de três pontinhos aberto fica na frente dos vizinhos: a animação de entrada
+   (.tilefx) faz cada cartão virar uma camada própria, e o cartão de baixo cobria o menu */
+.teacher-student-card:has(.teacher-student-actions) { z-index: 40; }

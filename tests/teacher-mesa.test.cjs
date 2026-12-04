@@ -47,6 +47,19 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginTeacher } =
   await page.waitForTimeout(800);
   check('"Atender" seleciona a aluna da vez', (await page.locator('.teacher-student-card.selected:has-text("Ana Souza")').count()) === 1);
 
+  // o menu de três pontinhos abre para baixo do cartão e não pode ser cortado pela faixa de estado
+  await page.locator('.teacher-student-card:has-text("Bruno Lima") .teacher-student-menu').click();
+  await page.waitForTimeout(400);
+  const ultimo = page.locator('.teacher-student-actions [role="menuitem"]').last();
+  await ultimo.scrollIntoViewIfNeeded(); // a grade de alunos tem rolagem própria
+  await page.waitForTimeout(200);
+  const caixa = await ultimo.boundingBox();
+  const noTopo = caixa && await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el && !!el.closest('.teacher-student-actions');
+  }, { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 });
+  check('Última opção do menu do aluno fica visível e clicável (não cortada)', !!noTopo, JSON.stringify(caixa));
+
   check('SEM erro de JS', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
   await browser.close();
   process.exit(summary('MESA DO PROFESSOR') ? 0 : 1);
