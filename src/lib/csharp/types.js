@@ -17,6 +17,7 @@ export const EXC_PARENT = {
   IndexOutOfRangeException: "SystemException",
   InvalidOperationException: "SystemException",
   InvalidCastException: "SystemException",
+  ArrayTypeMismatchException: "SystemException",
   NullReferenceException: "SystemException",
   KeyNotFoundException: "SystemException",
   NotImplementedException: "SystemException",

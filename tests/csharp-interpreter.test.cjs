@@ -275,6 +275,13 @@ class Program { static void Main() {
   await expectOut('variável do foreach é cópia da struct', 'struct S { public int X; public void Inc() { X++; } } class Program { static void Main() { S[] a = { new S { X = 1 } }; foreach (var s in a) s.Inc(); Console.WriteLine(a[0].X); } }', '1\n')
   await expectOut('static C() roda no primeiro uso', 'class C { static C() { Console.WriteLine("static"); } public static void F() { Console.WriteLine("method"); } } class D { static D() { Console.WriteLine("nunca"); } } class Program { static void Main() { Console.WriteLine("before"); C.F(); C.F(); } }', 'before\nstatic\nmethod\nmethod\n')
   await expectOut('SelectMany com seletor de resultado', 'var a = new int[] {1,2}; var b = new int[] {3,4}; Console.WriteLine(string.Join(",", new int[][]{a,b}.SelectMany(x => x, (x,y) => y * 10)));', '10,20,30,40\n')
+  // oitava rodada da revisão do Codex
+  await expectOut('TimeSpan igual por duração em coleções', 'var s = new HashSet<TimeSpan>(); s.Add(TimeSpan.FromSeconds(1)); Console.WriteLine(s.Contains(TimeSpan.FromSeconds(1))); var l = new List<TimeSpan>{TimeSpan.FromMinutes(1)}; Console.WriteLine(l.Contains(TimeSpan.FromSeconds(60)));', 'True\nTrue\n')
+  await expectOut('Where com índice', 'Console.WriteLine(string.Join(",", new int[]{10,20,30}.Where((x,i) => i % 2 == 0)));', '10,30\n')
+  await expectOut('struct guardada em object é uma cópia', 'struct S { public int X; public void Inc() { X++; } } class Program { static void Main() { S a = new S { X = 1 }; object b = a; a.Inc(); S c = (S)b; Console.WriteLine(c.X); } }', '1\n')
+  await expectOut('object[] apontando para string[] recusa número', 'object[] a = new string[1]; try { a[0] = 42; Console.WriteLine("stored"); } catch (Exception) { Console.WriteLine("rejected"); } a[0] = "ok"; Console.WriteLine(a[0]);', 'rejected\nok\n')
+  await expectOut('argumentos calculados antes do erro de null', 'class C { public void F(int x) {} } class Program { static void Main() { C c = null; int n = 0; try { c.F(n++); } catch (NullReferenceException) {} Console.WriteLine(n); } }', '1\n')
+  await expectOut('Aggregate com seletor final', 'int[] a = {1,2}; Console.WriteLine(a.Aggregate(0, (s,x) => s+x, s => s*10));', '30\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

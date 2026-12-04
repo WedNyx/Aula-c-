@@ -1515,7 +1515,11 @@ export class Builtins {
     const selRet = s => (s.t && s.t.ret ? s.t.ret : "dynamic");
     const keyCmp = (a, b) => compareValues(a, b);
     switch (name) {
-      case "Where": { const p = lam(0, [et], "bool"); return SD(seqT(et), [p], function* (src, f) { for (const v of stream(src)) if (callSync(f, [v])) yield v; }); }
+      case "Where": {
+        const withIndex = argNodes[0].e.params && argNodes[0].e.params.length === 2;
+        const p = lam(0, withIndex ? [et, "int"] : [et], "bool");
+        return SD(seqT(et), [p], function* (src, f) { let i = 0; for (const v of stream(src)) if (callSync(f, [v, i++])) yield v; });
+      }
       case "Select": {
         const s = lam(0, [et, "int"].slice(0, argNodes[0].e.params ? argNodes[0].e.params.length : 1));
         const rt = selRet(s);
@@ -1698,6 +1702,10 @@ export class Builtins {
         if (n === 1) { const f = lam(0, [et, et]); return G(et, [f], function* (xs, fn) { if (!xs.length) throw noElements(); let acc = xs[0]; for (const v of xs.slice(1)) acc = yield* call(fn, [acc, v]); return acc; }); }
         const seed = raw(0);
         const f = lam(1, [seed.t, et]);
+        if (n === 3) {
+          const sel = lam(2, [seed.t]);
+          return G(selRet(sel), [seed, f, sel], function* (xs, s, fn, g) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return yield* call(g, [acc]); });
+        }
         return G(seed.t, [seed, f], function* (xs, s, fn) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return acc; });
       }
       case "Chunk": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT({ arr: et, dims: 1 }), [k], (xs, m) => {

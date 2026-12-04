@@ -465,6 +465,7 @@ export function valuesEqual(a, b) {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return a === b || (Number.isNaN(a) && Number.isNaN(b));
   if (a instanceof CsDateTime && b instanceof CsDateTime) return a.d.getTime() === b.d.getTime();
+  if (a instanceof CsTimeSpan && b instanceof CsTimeSpan) return a.ms === b.ms;
   if (a instanceof CsKeyValue && b instanceof CsKeyValue) return valuesEqual(a.Key, b.Key) && valuesEqual(a.Value, b.Value);
   // record e struct: iguais quando os campos são iguais; classe comum compara pela referência
   if (a && b && a.cls && b.cls && a.cls === b.cls && (a.cls.isRecord || a.cls.kind === "struct")) {
@@ -477,6 +478,7 @@ export function valuesEqual(a, b) {
 export function keyOf(v) {
   if (v instanceof CsEnumVal) return v;
   if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
+  if (v instanceof CsTimeSpan) return "ts:" + v.ms;
   // record e struct comparam pelo valor dos campos (new P(1) é a mesma chave que outro new P(1))
   if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) return "obj:" + structuralKey(v);
   if (v instanceof CsKeyValue) return "kv:" + structuralKey(v.Key) + "|" + structuralKey(v.Value);

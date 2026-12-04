@@ -666,6 +666,8 @@ export class Compiler {
       this.err(node, "CS0029", `Não é possível converter implicitamente tipo ${tq(from)} em ${tq(to)}${hint}`);
     }
     if (to && to.cls && to.cls.kind === "struct" && !c.fresh) return this.copyStruct(this.convert(c, from, to));
+    // struct guardada em object: o object fica com uma cópia (mudar a original não muda a guardada)
+    if (isDyn(to) && from && from.cls && from.cls.kind === "struct" && !c.fresh) return this.copyStruct({ ...c, t: to });
     return this.convert(c, from, to);
   }
 

@@ -558,7 +558,15 @@ export function installExpressions(Compiler) {
         return p;
       };
       get = (o, ix) => o.data[flat(o, ix)];
-      set = (o, ix, v) => { o.data[flat(o, ix)] = v; };
+      const staticElem = t.arr;
+      set = (o, ix, v) => {
+        const p = flat(o, ix);
+        // object[] a = new string[1]; a[0] = 42; -> o vetor de verdade é de string
+        if (v !== null && v !== undefined && o.elemType !== staticElem && !sameType(o.elemType, staticElem) && !self.typeTest(o.elemType)(v)) {
+          throw exc("ArrayTypeMismatchException", "Attempted to access an element as a type incompatible with the array.");
+        }
+        o.data[p] = v;
+      };
     } else if (t && t.gen === "List") {
       args = intIdx();
       lv.t = t.args[0];
@@ -901,11 +909,9 @@ export function installExpressions(Compiler) {
     return this.E(ret, null, function* (fr) {
       if (staticCls && staticCls.staticState !== 2) self.ensureStatics(staticCls); // static C() roda no primeiro uso
       let o = null;
-      if (getSelf) {
-        o = getSelf.s ? getSelf.s(fr) : yield* getSelf.g(fr);
-        if (o === null || o === undefined) throw nullRef();
-      }
-      const vals = yield* self.evalArgs(call, fr);
+      if (getSelf) o = getSelf.s ? getSelf.s(fr) : yield* getSelf.g(fr);
+      const vals = yield* self.evalArgs(call, fr); // C# calcula os argumentos antes de reclamar do null
+      if (getSelf && (o === null || o === undefined)) throw nullRef();
       const target = virt ? self.dispatch(o, m) : m;
       if (target.isAbstract) throw exc("InvalidOperationException", `Método abstrato ${m.name} sem implementação.`);
       const r = yield* self.invoke(target, o, vals);
