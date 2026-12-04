@@ -1,5 +1,17 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.7.0', title: 'Céu Lunar', date: '2026-12-04', changes: [
+    'Visual novo inspirado no PRG System: céu noturno com estrelas, constelações, lua e colinas atrás de tudo, cartões de vidro e títulos na fonte Cinzel.',
+    'Página inicial do aluno com blocos para cada lugar da plataforma (Aprender, Explorar e Perfil), conquistas recentes e novidades; o aluno entra por ela.',
+    'Barra lateral com ícones de linha e os atalhos Início e Aula ao vivo; no celular, botões Início e Aula na barra rápida.',
+    'Tela da aula no formato de mesa: barra "Aula ao vivo" com a turma, o conteúdo de hoje e o tempo de aula, e o editor com abas, ações e terminal no mesmo cartão.',
+    'Recarregar a página no meio da aula volta direto para o editor.',
+    'A plataforma faz muito menos requisições: um aluno parado na aula passou de 182 para 26 por minuto, e a escola inteira cabe no limite de acessos.',
+    'Corrigido: em duelos em dupla a nota de um jogador podia sumir quando todos enviavam juntos, e respostas enviadas em paralelo revelavam o gabarito.',
+  ], highlights: [
+    'A plataforma ganhou o visual do céu lunar e uma página inicial com tudo à mão.',
+    'Muito mais leve para a escola: menos requisições e duelos sem notas perdidas.',
+  ] },
   { version: '1.6.3', title: 'Oficina de Código', date: '2026-11-04', changes: [
     'A tela de entrada ganhou um atalho para abrir o Visual Studio Code instalado no computador.',
     'A plataforma oferece o link oficial para instalar o VS Code quando necessário.',

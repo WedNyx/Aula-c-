@@ -21,6 +21,8 @@ import { AttendancePanel } from "./components/AttendancePanel.jsx";
 import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
 import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
 import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
+import { ClassTopBar } from "./components/MesaAula.jsx";
+import { FileCode2, Plus } from "lucide-react";
 // tela do aluno guardada na aba (página inicial ou aula)
 const STUDENT_VIEW_KEY = "aula-csharp:tela-aluno";
 import { setAttendance } from "./storage.js";
@@ -250,6 +252,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [spartanIntroShown, setSpartanIntroShown] = useState(false);
   // tour guiado do Nyx
   const [tourStep, setTourStep] = useState(-1);
+  // quando o aluno abriu o painel nesta aba (cronômetro da barra da aula)
+  const classSinceRef = useRef(Date.now());
   // o tour aponta para o editor, os arquivos, o Nyx e o terminal: com ele aberto, a tela da aula
   // precisa estar visível (senão ele destaca botões escondidos na página inicial)
   useEffect(() => { if (tourStep >= 0) setStudentView("aula"); }, [tourStep]);
@@ -3987,32 +3991,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         />
       )}
       <div style={studentView === "inicio" && !focusMode ? { display:"none" } : undefined}>
-      {!focusMode && vw > 700 && (
-        <section data-tour="atividade-atual" className="student-current-activity" aria-labelledby="student-current-activity-title">
-          <div className="student-current-activity-copy">
-            <span className="student-current-activity-kicker">Atividade atual</span>
-            <h2 id="student-current-activity-title">
-              {accessMode ? "Continue montando seu programa" : `Continue em ${files[active]?.name || "Program.cs"}`}
-            </h2>
-            <p>
-              {accessMode
-                ? "Os blocos e as explicações do Nyx continuam exatamente de onde você parou."
-                : activeCode.trim().length > 0
-                  ? "Seu código está guardado. Continue escrevendo ou peça uma análise quando estiver pronto."
-                  : "O editor está pronto para você começar o código da aula de hoje."}
-            </p>
-          </div>
-          <div className="student-current-activity-meta">
-            <span><b>{activeCode.split("\n").length}</b> linhas</span>
-            <span><b>{nyxPoints - nyxSpent}</b> pontos Nyx</span>
-            <span><b>{studyLang?.label || "C#"}</b> linguagem</span>
-          </div>
-          <button type="button" className="student-current-activity-button" onClick={()=>{
-            document.querySelector(".code-main-col")?.scrollIntoView({ behavior: calmMode ? "auto" : "smooth", block:"start" });
-          }}>
-            Continuar atividade <span aria-hidden="true">→</span>
-          </button>
-        </section>
+      {!focusMode && (
+        <div style={{ maxWidth:1180, margin:"14px auto 0", padding:"0 14px" }}>
+          <ClassTopBar
+            turmaLabel={shiftMeta(shift, myTurmas)?.label}
+            topic={accessMode ? "Modo Guiado" : contentNameFor((myContentNames||{})[todayKey()], shift)}
+            fileName={files[active]?.name || "Program.cs"}
+            lines={activeCode.trim() ? activeCode.split("\n").length : 0}
+            points={nyxPoints - nyxSpent}
+            language={studyLang?.label || "C#"}
+            since={classSinceRef.current}
+            onBack={()=>{ setStudentView("inicio"); window.scrollTo({ top: 0 }); }}
+            calm={calmMode}
+          />
+        </div>
       )}
 
       <div style={{ display:"flex", gap:14, padding:14, maxWidth:1180, margin:"0 auto", flexWrap:"wrap" }}>
@@ -4146,31 +4138,37 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             </div>
           ) : (
             <>
-              {/* abas de arquivos */}
-              <div data-tour="arquivos" style={{ display:"flex", alignItems:"center", gap:6, marginBottom:8, flexWrap:"wrap" }}>
-                {files.map((f,i)=>(
-                  <div key={i} onClick={()=>setActive(i)} style={{ display:"flex", alignItems:"center", gap:6, background:i===active?"#1e1e1e":"#101425", border:`1px solid ${i===active?"var(--roxo)":"var(--borda)"}`, color:i===active?"#fff":"var(--texto-3)", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>
-                    <span>📄 {f.name}</span>
-                    <span onClick={(e)=>{e.stopPropagation();openRename(i);}} title="Renomear" style={{ color:"var(--roxo)", fontWeight:700 }}>✎</span>
-                    {files.length>1 && <span onClick={(e)=>{e.stopPropagation();deleteFile(i);}} title="Apagar" style={{ color:"#f87171", fontWeight:700 }}>✕</span>}
+              {/* mesa da aula: abas de arquivo e ações no cabeçalho do cartão; editor, status e terminal dentro */}
+              <section className="vidro editor-cartao editor-cartao-app" aria-label="Editor de código">
+                <div data-tour="arquivos" className="editor-cabecalho">
+                  {files.map((f,i)=>(
+                    <div key={i} role="button" tabIndex={0} aria-pressed={i===active} onClick={()=>setActive(i)} onKeyDown={e=>{ if (e.key==="Enter"||e.key===" ") { e.preventDefault(); setActive(i); } }} className={`arquivo-aba${i===active ? "" : " inativa"}`}>
+                      <FileCode2 size={15} aria-hidden="true" />
+                      <span>{f.name}</span>
+                      <span onClick={(e)=>{e.stopPropagation();openRename(i);}} title="Renomear" style={{ color:"var(--roxo)", fontWeight:700, cursor:"pointer" }}>✎</span>
+                      {files.length>1 && <span onClick={(e)=>{e.stopPropagation();deleteFile(i);}} title="Apagar" style={{ color:"#f87171", fontWeight:700, cursor:"pointer" }}>✕</span>}
+                    </div>
+                  ))}
+                  <button type="button" onClick={addFile} className="botao pequeno fantasma"><Plus size={15} aria-hidden="true" /> Novo arquivo</button>
+                  <span style={{ flex:1 }} />
+                  <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+                    {analyzeButtons}
                   </div>
-                ))}
-                <button onClick={addFile} style={{ background:"var(--superficie)", border:"1px dashed var(--roxo)", color:"var(--roxo)", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:13 }}>＋ Novo arquivo</button>
-              </div>
-
-              <div data-tour="editor">
-                <VSEditor value={activeCode} onChange={updateActiveCode} onPasteText={handleEditorPaste} filename={files[active]?.name} errorLines={errorLinesForEditor} locked={(analyzing && lockDuringAnalysis) || keyboardLocked} lockMessage={keyboardLocked ? "🔒 O professor travou o teclado — espere ele liberar de novo" : undefined} />
-              </div>
-
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8, flexWrap:"wrap", gap:8 }}>
-                <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
-                <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-                  {analyzeButtons}
                 </div>
-              </div>
-              <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:"8px 0 0", lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
 
-              {studyLang ? <LanguageRunPanel language={studyLang} onPreview={()=>setShowPreview(true)} /> : <Terminal files={files} dataTour="terminal" />}
+                <div data-tour="editor" className="editor-corpo-app">
+                  <VSEditor value={activeCode} onChange={updateActiveCode} onPasteText={handleEditorPaste} filename={files[active]?.name} errorLines={errorLinesForEditor} locked={(analyzing && lockDuringAnalysis) || keyboardLocked} lockMessage={keyboardLocked ? "🔒 O professor travou o teclado — espere ele liberar de novo" : undefined} />
+                </div>
+
+                <div className="editor-status-app">
+                  <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
+                  <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:0, lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
+                </div>
+
+                <div className="editor-terminal-app">
+                  {studyLang ? <LanguageRunPanel language={studyLang} onPreview={()=>setShowPreview(true)} /> : <Terminal files={files} dataTour="terminal" />}
+                </div>
+              </section>
             </>
           )}
         </div>
