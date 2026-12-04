@@ -278,13 +278,16 @@ async function writeMergedWithRetry(key, buildMerge, verifyMerge, maxAttempts = 
     let config
     try { config = JSON.parse(raw) } catch { return { merged: null, ok: false } }
     const merged = buildMerge(config)
-    await store.set(key, JSON.stringify(merged))
-    const freshRaw = await store.get(key)
-    let fresh
-    try { fresh = JSON.parse(freshRaw) } catch { fresh = null }
-    if (fresh && verifyMerge(fresh, merged)) return { merged: fresh, ok: true }
-    // outra escrita se intrometeu entre o nosso "get" e a releitura — tenta de novo do zero,
-    // relendo na hora (não reaproveita nada da tentativa anterior)
+    const next = JSON.stringify(merged)
+    // nada a gravar (ex.: este aluno já tinha nota): o documento lido já é a resposta
+    if (next === raw) return verifyMerge(config, merged) ? { merged: config, ok: true } : { merged: null, ok: false }
+    // grava SÓ se o documento ainda for exatamente o que foi lido, num passo atômico do banco.
+    // Antes era "grava e relê": duas requisições liam a mesma versão, a primeira gravava e
+    // conferia, e a segunda gravava por cima sem a nota da primeira — e também conferia certo,
+    // porque relia a própria gravação. A nota da primeira sumia (vários jogadores enviando juntos)
+    // ou o mesmo aluno conseguia notas diferentes em envios paralelos e descobria o gabarito.
+    if (await store.compareAndSet(key, raw, next)) return { merged, ok: true }
+    // alguém gravou entre a nossa leitura e a gravação: tenta de novo a partir da versão nova
   }
   return { merged: null, ok: false }
 }

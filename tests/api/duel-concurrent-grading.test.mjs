@@ -21,6 +21,8 @@ process.env.KV_REST_API_URL = `http://localhost:${PORT}`;
 process.env.KV_REST_API_TOKEN = 'fake-token';
 process.env.TEACHER_PASSWORD = 'senha-de-teste-123';
 process.env.FAKE_REDIS_PORT = String(PORT);
+// respostas do banco com atraso aleatório: sem isso a corrida só aparecia de vez em quando (no CI)
+process.env.FAKE_REDIS_JITTER_MS = '80';
 
 const server = spawn('node', [path.join(__dirname, 'fake-redis-server.mjs')], { stdio: 'inherit', env: process.env });
 await new Promise(r => setTimeout(r, 500));

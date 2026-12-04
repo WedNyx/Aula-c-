@@ -8,7 +8,11 @@ const server = http.createServer((req, res) => {
   if (req.method !== 'POST' || req.url !== '/pipeline') { res.writeHead(404); res.end(); return; }
   let body = '';
   req.on('data', c => body += c);
-  req.on('end', () => {
+  req.on('end', async () => {
+    // FAKE_REDIS_JITTER_MS: cada resposta demora um tempo aleatório até esse valor, embaralhando a
+    // ordem das requisições concorrentes como num servidor lento (os testes de corrida usam)
+    const jitter = Number(process.env.FAKE_REDIS_JITTER_MS) || 0;
+    if (jitter) await new Promise(r => setTimeout(r, Math.random() * jitter));
     const cmds = JSON.parse(body); // [[cmd, ...args]]
     const results = cmds.map(([cmd, ...args]) => {
       if (cmd === 'EVAL' && args[0].includes('-- student-cas')) {
