@@ -240,6 +240,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [spartanIntroShown, setSpartanIntroShown] = useState(false);
   // tour guiado do Nyx
   const [tourStep, setTourStep] = useState(-1);
+  // o tour aponta para o editor, os arquivos, o Nyx e o terminal: com ele aberto, a tela da aula
+  // precisa estar visível (senão ele destaca botões escondidos na página inicial)
+  useEffect(() => { if (tourStep >= 0) setStudentView("aula"); }, [tourStep]);
   // 🔥 aquecimento do dia: 3 perguntinhas de revisão sobre a aula ANTERIOR, logo que o aluno entra
   const [warmup, setWarmup] = useState(null);           // { questions:[{pergunta, alternativas, correta, explicacao}] }
   const [warmupOpen, setWarmupOpen] = useState(false);
