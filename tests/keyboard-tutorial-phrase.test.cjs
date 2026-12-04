@@ -4,7 +4,7 @@
 // estrutura em volta precisa bater). Nos outros níveis (letras/números, especiais, atalhos,
 // símbolos, acentos) o alvo avança direto ao acertar, sem essa etapa extra. No Modo Guiado a
 // etapa de frase é pulada sempre — avança direto depois de acertar a tecla.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 // nível 1 (36 alvos: a-z0-9) e nível 2 (8 alvos: espaço/enter/backspace/tab/setas) avançam direto
 // ao acertar — usado só pra "andar" até o nível 3, onde a etapa de frase realmente existe
@@ -18,13 +18,7 @@ async function advanceToShiftLevel(page) {
 }
 
 async function openTutorial(page) {
-  for (let i = 0; i < 5; i++) {
-    const skip = page.locator('button:has-text("Pular hoje")');
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    if (await skip.count()) { await skip.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
   await page.click('button:has-text("⌨️ Tutorial de Teclado")');
   await page.waitForTimeout(500);
 }

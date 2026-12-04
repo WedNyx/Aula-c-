@@ -117,9 +117,35 @@ function saveStudentPrivateMock(kvStore, key, value) {
   kvStore.set(key, JSON.stringify(next));
 }
 
+// mesmos campos de studentSummary() em api/kv.js
+const STUDENT_SUMMARY_FIELDS = [
+  'name', 'shift', 'avatar', 'joinedAt', 'createdAt', 'lastSeen', 'phase', 'score', 'doneAt',
+  'nyxPoints', 'hasError', 'feedback', 'helpAt', 'wantsPartner', 'selfSupport', 'errorAt',
+  'errorMsg', 'examReady', 'examScore', 'examDone', 'examAppeal', 'typingBest', 'duelWins',
+  'tourneyAnswer', 'portfolioPublic', 'portfolioActivatedAt',
+];
+
 // cria um kvStore (Map) em memória compartilhável entre chamadas do mesmo teste, e liga as rotas
 // mockadas numa página do Playwright já criada
+// leitura de uma chave como o servidor entrega ao navegador (gabarito da prova e do duelo somem
+// sem a senha do professor — ver redactExamConfig/redactDuelQuestions em api/kv.js)
+function readMockFrom(kvStore, key, auth) {
+  let v = kvStore.has(key) ? kvStore.get(key) : null;
+  if (v != null && String(key).startsWith('exam:config:') && auth !== TEACHER_PASSWORD) {
+    try {
+      const obj = JSON.parse(v);
+      if (Array.isArray(obj.questions)) obj.questions = obj.questions.map(q => { const { correct, ...rest } = q || {}; return rest; });
+      v = JSON.stringify(obj);
+    } catch {}
+  }
+  if (v != null && (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD) {
+    v = redactDuelCorrectMock(v);
+  }
+  return v;
+}
+
 async function mockRoutes(page, kvStore) {
+  const readMock = (key, auth) => readMockFrom(kvStore, key, auth);
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
 
@@ -165,21 +191,12 @@ async function mockRoutes(page, kvStore) {
       }
     }
     else if (action === 'get') {
-      let v = kvStore.has(key) ? kvStore.get(key) : null;
-      // mesma redação do servidor de verdade: gabarito da prova some sem a senha do professor
-      // (ver redactExamConfig em api/kv.js) — o mock replica isso pra testar o fluxo completo
-      if (v != null && String(key).startsWith('exam:config:') && auth !== TEACHER_PASSWORD) {
-        try {
-          const obj = JSON.parse(v);
-          if (Array.isArray(obj.questions)) obj.questions = obj.questions.map(q => { const { correct, ...rest } = q || {}; return rest; });
-          v = JSON.stringify(obj);
-        } catch {}
-      }
-      // mesma redação do servidor de verdade pra duelo/duelo em dupla (ver redactDuelQuestions)
-      if (v != null && (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD) {
-        v = redactDuelCorrectMock(v);
-      }
-      out = { value: v };
+      out = { value: readMock(key, auth) };
+    }
+    else if (action === 'mget') {
+      // leitura em lote, igual ao servidor de verdade (mesmas redações do 'get' acima)
+      const keys = Array.isArray(body.keys) ? body.keys : [];
+      out = { values: Object.fromEntries(keys.map(k => [k, readMock(k, auth)])), denied: [] };
     }
     else if (action === 'grade_exam') {
       const raw = kvStore.get(`exam:config:${shift || 'all'}`);
@@ -279,12 +296,22 @@ async function mockRoutes(page, kvStore) {
     }
     else if (action === 'delete') { kvStore.delete(key); out = { ok: true }; }
     else if (action === 'delete_by_prefix') { let n = 0; for (const k of [...kvStore.keys()]) if (k.startsWith(prefix || '')) { kvStore.delete(k); n++; } out = { ok: true, deleted: n }; }
+    else if (action === 'list_with_values' && prefix === 'student-summary:') {
+      // o servidor de verdade (syncStudentSummary em api/kv.js) regrava a projeção pequena de cada
+      // aluno sempre que o perfil muda; aqui ela é derivada na hora dos perfis student: do teste
+      out = { items: [...kvStore.entries()].filter(([k]) => k.startsWith('student:')).map(([key, value]) => {
+        let student = {}; try { student = JSON.parse(value) || {}; } catch {}
+        const summary = Object.fromEntries(STUDENT_SUMMARY_FIELDS.filter(f => Object.hasOwn(student, f)).map(f => [f, student[f]]));
+        return { key: 'student-summary:' + key.slice('student:'.length), value: JSON.stringify(summary) };
+      }) };
+    }
     else if (action === 'list_with_values') {
       out = { items: [...kvStore.entries()].filter(([k]) => k.startsWith(prefix || '')).map(([key, value]) => ({
         key,
         value: (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD ? redactDuelCorrectMock(value) : value,
       })) };
     }
+    else if (action && action.startsWith('lobby_')) out = mockLobby(kvStore, body);
     else out = { ok: true };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
@@ -311,6 +338,75 @@ async function mockRoutes(page, kvStore) {
   await page.route('**fonts.gstatic.com/**', route => route.abort());
   page.setDefaultTimeout(20000);
   return jsErrors;
+}
+
+// 🚪 Sala de Embarque (mesmas regras do api/kv.js). Diferença proposital: nos testes os portões
+// começam ABERTOS, pra todo teste que só quer chegar ao painel do aluno passar direto. Pra testar a
+// própria sala, feche a turma antes: kv.set('lobby:state:matutino', JSON.stringify({ open:false, cycleId:'c1' }))
+const lobbyTurma = v => String(v || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80);
+const lobbyStudent = v => String(v || '').trim().replace(/\s+/g, '_').replace(/["'\/\\:]/g, '').slice(0, 80);
+function mockLobby(kvStore, body) {
+  const parse = raw => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
+  const turma = lobbyTurma(body.turmaId), student = lobbyStudent(body.studentName);
+  const stateOf = t => parse(kvStore.get(`lobby:state:${t}`)) || { open: true, cycleId: 'teste-inicial', updatedAt: 0 };
+  switch (body.action) {
+    case 'lobby_join': {
+      const state = stateOf(turma);
+      const access = parse(kvStore.get(`lobby:access:${turma}:${student}`));
+      if (state.open || access?.cycleId === state.cycleId) {
+        kvStore.delete(`lobby:waiting:${turma}:${student}`);
+        return { ok: true, granted: true, gateOpen: !!state.open };
+      }
+      const prev = parse(kvStore.get(`lobby:waiting:${turma}:${student}`));
+      const now = Date.now();
+      const waiting = { name: String(body.studentName || '').trim(), turmaId: turma, avatar: String(body.avatar || ''), joinedAt: prev?.joinedAt || now, lastSeen: now, cycleId: state.cycleId };
+      kvStore.set(`lobby:waiting:${turma}:${student}`, JSON.stringify(waiting));
+      return { ok: true, granted: false, gateOpen: false, joinedAt: waiting.joinedAt };
+    }
+    case 'lobby_leave': kvStore.delete(`lobby:waiting:${turma}:${student}`); return { ok: true };
+    case 'lobby_list': {
+      const waiting = [...kvStore.entries()].filter(([k]) => k.startsWith('lobby:waiting:')).map(([, v]) => parse(v)).filter(Boolean).sort((a, b) => a.joinedAt - b.joinedAt);
+      const states = {};
+      for (const [k, v] of kvStore.entries()) if (k.startsWith('lobby:state:')) { const st = parse(v); if (st) states[k.slice(12)] = { open: st.open === true, updatedAt: st.updatedAt || 0 }; }
+      return { waiting, states, serverNow: Date.now() };
+    }
+    case 'lobby_set_gate': {
+      const cur = stateOf(turma);
+      const next = body.open === true ? { ...cur, open: true, updatedAt: Date.now() } : { open: false, cycleId: `ciclo-${Date.now()}`, updatedAt: Date.now() };
+      kvStore.set(`lobby:state:${turma}`, JSON.stringify(next));
+      return { ok: true, state: { open: next.open, updatedAt: next.updatedAt } };
+    }
+    case 'lobby_grant': {
+      kvStore.set(`lobby:access:${turma}:${student}`, JSON.stringify({ cycleId: stateOf(turma).cycleId, grantedAt: Date.now() }));
+      kvStore.delete(`lobby:waiting:${turma}:${student}`);
+      return { ok: true };
+    }
+    default: return { ok: true };
+  }
+}
+
+// a Sala de Embarque mostra "Portais liberados!" por ~0,85s antes de abrir o painel: espera ela
+// sumir antes de seguir (sem isso, o teste procurava o editor enquanto a sala ainda estava na tela)
+async function passLobby(page, timeout = 8000) {
+  const lobby = page.locator('.classroom-lobby');
+  try { await lobby.waitFor({ state: 'attached', timeout: 2500 }); } catch { return false; }
+  await lobby.waitFor({ state: 'detached', timeout });
+  return true;
+}
+
+// entra de vez na sala do aluno: passa pela Sala de Embarque e fecha as janelas que abrem por cima
+// do painel (Santuário Lunar, check-in de humor). Antes, cada teste tinha a própria cópia desse laço
+// rodando num tempo fixo — quando a Sala de Embarque demorava um pouco mais, o laço rodava cedo
+// demais, não achava nada, e as janelas apareciam DEPOIS cobrindo o botão que o teste ia clicar.
+async function closeStudentOverlays(page) {
+  if (await passLobby(page)) await page.waitForTimeout(1000); // o painel acabou de montar
+  for (let i = 0; i < 10; i++) {
+    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
+    const skipCheckin = page.locator('button:has-text("Pular hoje")');
+    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
+    if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await page.waitForTimeout(300); continue; }
+    break;
+  }
 }
 
 // atalho: cria o teachermeta padrão (allowWeekend:true pra nunca cair na trava de horário durante
@@ -348,6 +444,7 @@ async function loginNewStudent(page, name) {
   await page.click('button:has-text("Escolher meu companheiro")');
   await page.waitForTimeout(300);
   await page.click('button:has-text("Salvar meu perfil")');
+  await passLobby(page);
   await page.waitForTimeout(1200);
   for (let i = 0; i < 45; i++) {
     const doneBtn = page.locator('button:has-text("Entendi! 🚀")');
@@ -367,4 +464,4 @@ async function loginNewStudent(page, name) {
   await page.waitForTimeout(400);
 }
 
-module.exports = { BASE_URL, TEACHER_PASSWORD, launchBrowser, check, summary, resetCounters, mockRoutes, baseKvStore, loginTeacher, loginNewStudent, mockClaudeBody };
+module.exports = { BASE_URL, TEACHER_PASSWORD, launchBrowser, check, summary, resetCounters, mockRoutes, baseKvStore, loginTeacher, loginNewStudent, passLobby, closeStudentOverlays, mockClaudeBody };

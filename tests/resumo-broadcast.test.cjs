@@ -1,7 +1,7 @@
 // Resumo gerado uma vez no painel do professor (a partir do código QUE ELE escreveu) e enviado
 // pronto pra turma inteira — em vez de cada aluno pedir o próprio resumo pro Nyx (já que eles só
 // copiam o código do professor, é redundante e inconsistente gerar de novo pra cada um).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const csharpCode = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi"); } }';
@@ -65,13 +65,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageA.waitForSelector('text=AlunoQueCopiou', { timeout: 10000 });
   await pageA.click('text=AlunoQueCopiou');
   await pageA.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = pageA.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageA.waitForTimeout(300); continue; }
-    const skipCheckin = pageA.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await pageA.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(pageA);
   // resumo chega QUIETO no Caderno — sem tela cheia, sem tirar o aluno do editor
   await pageA.waitForTimeout(1500);
   check('Aluno CONTINUA no editor de código (sem tela cheia forçada)', (await pageA.locator('[data-tour="editor"]').count()) > 0);

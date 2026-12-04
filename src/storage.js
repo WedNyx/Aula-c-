@@ -34,7 +34,77 @@ export async function purgeStudentCpfs(auth) {
   return kvCall({ action: 'purge_student_cpfs', auth })
 }
 
+// ─── leitura em lote (mget) ──────────────────────────────────────────────────────────────────
+// A tela do aluno fazia ~180 requisições por minuto, quase todas um 'get' de uma chave só. Agora a
+// batida busca todas as chaves de uma vez (prefetchKeys) e guarda o resultado por alguns segundos;
+// os 'get' sem senha dessas chaves são respondidos daqui, sem rede. Qualquer gravação ou remoção
+// feita por esta aba apaga a cópia da chave na hora, então ninguém lê de volta um valor velho que
+// ela mesma acabou de mudar. Se o lote falhar, nada muda: cada 'get' vai ao servidor como antes.
+const batchCache = new Map() // chave -> { value, until }
+let batchSupported = true
+
+function cachedGet(body) {
+  if (body.action !== 'get' || body.auth || body.fresh || !batchCache.size) return null
+  const hit = batchCache.get(body.key)
+  if (!hit) return null
+  if (hit.until < Date.now()) { batchCache.delete(body.key); return null }
+  return { value: hit.value }
+}
+
+function forgetCached(body) {
+  if (!batchCache.size) return
+  if (body.key) batchCache.delete(body.key)
+  if (body.prefix && body.action !== 'list_with_values') {
+    for (const k of [...batchCache.keys()]) if (k.startsWith(body.prefix)) batchCache.delete(k)
+  }
+}
+
+export async function prefetchKeys(keys, ttlMs) {
+  const unique = [...new Set(keys.filter(Boolean))]
+  if (!batchSupported || !unique.length) return false
+  try {
+    const r = await kvCall({ action: 'mget', keys: unique })
+    const until = Date.now() + ttlMs
+    const values = r?.values || {}
+    for (const k of unique) {
+      if (Object.hasOwn(values, k)) batchCache.set(k, { value: values[k], until })
+    }
+    return true
+  } catch (e) {
+    // servidor ainda sem 'mget' (deploy antigo em cache): para de tentar nesta aba
+    if (/KV error 400|KV error 404/.test(String(e?.message))) batchSupported = false
+    return false
+  }
+}
+
+export function clearBatchCache() { batchCache.clear() }
+
+// chaves que mudam pelo professor e precisam chegar rápido (teclado travado, resumo, status da IA,
+// lembretes): o lote rápido roda a cada 6s com a aba visível
+export function studentFastKeys(shift) {
+  return [
+    keyboardLockKeyFor(shift), resumoTriggerKeyFor(shift), CLASS_REMINDERS_KEY, quizRoomKeyFor(shift),
+    AI_HEALTH_KEY, aiHealthProviderKey('gemini'), aiHealthProviderKey('nvidia'), aiHealthProviderKey('laguna'),
+  ]
+}
+
+// tudo o que a batida de 12s lê (incluindo as três leituras do salvamento) + as chaves rápidas
+export function studentTickKeys(shift, name) {
+  return [
+    ...studentFastKeys(shift),
+    resetFlagKey(null), resetFlagKey(shift), nudgeKeyFor(shift, name),
+    `exam:config:${shift || 'all'}`, 'exam:config:all', accessModeKeyFor(shift, name),
+    NYX_LOCKS_KEY, bossKeyFor(shift), tourneyKeyFor(shift), TEACHER_META_KEY,
+    inspectionKeyFor(shift, name), teacherCodeKey(shift), kbLaunchKeyFor(shift, name),
+    supportKeyFor(shift, name), kickKeyFor(shift, name), scoreFixKeyFor(shift, name),
+    codeSendKeyFor(shift, name), nameToKey(shift, name),
+  ]
+}
+
 async function kvCall(body) {
+  const cached = cachedGet(body)
+  if (cached) return cached
+  if (body.action !== 'get' && body.action !== 'mget') forgetCached(body)
   const resp = await fetch('/api/kv', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -180,9 +250,10 @@ export async function clearBoss(turmaId, auth) {
 // daquela turma (ex: pra pedir atenção durante uma explicação) — cada turma trava/libera
 // independente das outras, mesmo padrão do chefão/torneio acima ──
 const keyboardLockKeyFor = (turmaId) => `kbdlock:${turmaId || 'sem-turno'}`
-export async function getKeyboardLock(turmaId) {
+// fresh: ignora o cache do lote (usado enquanto está travado, pra liberar rápido)
+export async function getKeyboardLock(turmaId, { fresh = false } = {}) {
   try {
-    const r = await kvCall({ action: 'get', key: keyboardLockKeyFor(turmaId) })
+    const r = await kvCall({ action: 'get', key: keyboardLockKeyFor(turmaId), ...(fresh ? { fresh: true } : {}) })
     return r.value === '1'
   } catch { return false }
 }
@@ -319,9 +390,10 @@ export async function saveTurmas(turmas, auth) {
 // auth é opcional: sem ela (aluno), o servidor já esconde o campo "correct" das perguntas ainda
 // não reveladas — só o professor autenticado enxerga o gabarito completo (ver redactQuizRoom em
 // api/kv.js)
-export async function getQuizRoom(turmaId, auth) {
+// fresh: ignora o cache do lote (quiz rolando, a tela precisa acompanhar o telão a cada 2,5s)
+export async function getQuizRoom(turmaId, auth, { fresh = false } = {}) {
   try {
-    const r = await kvCall({ action: 'get', key: quizRoomKeyFor(turmaId), auth })
+    const r = await kvCall({ action: 'get', key: quizRoomKeyFor(turmaId), auth, ...(fresh ? { fresh: true } : {}) })
     return r.value ? JSON.parse(r.value) : null
   } catch { return null }
 }

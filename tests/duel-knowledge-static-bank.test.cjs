@@ -5,7 +5,7 @@
 // teste substitui o antigo "duel-knowledge-invalid-question.test.cjs" (que testava o filtro de
 // questões malformadas vindas da IA — não faz mais sentido, já que essas duas features não pedem
 // mais nada à IA).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -37,13 +37,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForSelector('text=AlunoBanco', { timeout: 10000 });
   await page.click('text=AlunoBanco');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   // ── Teste de Conhecimento: até 6 questões (só as elegíveis pro que o aluno já escreveu), sem
   // chamar o Nyx — pickFromBank(6, context) pode devolver MENOS de 6 se o código do aluno ainda

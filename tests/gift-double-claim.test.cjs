@@ -3,7 +3,7 @@
 // closure do React state — como dois cliques síncronos entram na função antes do primeiro
 // setState ser refletido num novo render, os dois passavam pela checagem "já resgatei hoje?" e o
 // aluno ganhava os pontos do presente duas vezes.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -28,13 +28,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForSelector('text=AlunoPresente', { timeout: 10000 });
   await page.click('text=AlunoPresente');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   check('Tela de "Aula Concluída" carregou', (await page.locator('text=🎓 Aula Concluída').count()) > 0);
   check('Botão do presente misterioso aparece', (await page.locator('text=Presente misterioso do dia').count()) > 0);

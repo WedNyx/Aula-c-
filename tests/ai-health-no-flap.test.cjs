@@ -5,7 +5,7 @@
 // sala inteira mesmo quando o próximo modelo resolvia sozinho no mesmo clique. Agora só o
 // resultado FINAL da sequência escreve na chave geral; a saúde POR MODELO (ai:health:gemini /
 // ai:health:nvidia) continua sendo registrada em cada tentativa normalmente.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, mockClaudeBody } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, mockClaudeBody, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore();
@@ -54,13 +54,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, mockClaudeBody }
   await page.waitForSelector('text=AlunoAnalise', { timeout: 10000 });
   await page.click('text=AlunoAnalise');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.waitForSelector('button:has-text("✨ Analisar código")', { timeout: 10000 });
   healthWrites.length = 0; // ignora qualquer chamada de fundo do carregamento da página (curiosidade etc.)

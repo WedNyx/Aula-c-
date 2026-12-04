@@ -1,6 +1,6 @@
 // Novos acessórios do Nyx (37 itens: cabeça, rosto, pescoço, mão, escudo): aparecem na loja,
 // dá pra comprar/equipar, e o robô renderiza sem erro de JS com qualquer combinação.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 const NEW_ITEMS = [
   'touca', 'bone', 'chapeuFesta', 'bandana', 'gorroNatal', 'orelhinhas', 'tiara', 'capaceteObra', 'foneDJ', 'chapeuMago', 'capelo',
@@ -30,13 +30,7 @@ const NEW_ITEMS = [
   await page.waitForTimeout(500);
   await page.click('text=AlunoLoja');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.click('button:has-text("Loja do Nyx")');
   await page.waitForTimeout(600);

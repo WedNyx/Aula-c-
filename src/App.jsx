@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
-import { listStudentSummaries } from "./storage.js";
+import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys } from "./storage.js";
 import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
@@ -187,13 +187,33 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [dynamicActivity, setDynamicActivity] = useState(null);
   const [generatingMsg, setGeneratingMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
+  // 📦 lote rápido: a cada 6s, com a aba visível, busca de uma vez só (uma requisição) as chaves que
+  // o professor muda e que precisam chegar rápido — teclado travado, resumo, status da IA, lembretes.
+  // Os intervalos abaixo continuam iguais, mas passam a ler essas chaves do cache do lote (ver
+  // prefetchKeys em storage.js) em vez de fazer uma requisição cada. Antes eram ~70 requisições por
+  // minuto só desses intervalos; agora são 10. Com a aba escondida o lote rápido para e as chaves
+  // são renovadas pela batida de 12s.
+  useEffect(() => {
+    if (!loaded) return;
+    let active = true;
+    const run = () => { if (active && document.visibilityState !== "hidden") prefetchKeys(studentFastKeys(shift), 7000); };
+    run();
+    const iv = setInterval(run, 6000);
+    const onVisible = () => { if (document.visibilityState === "visible") run(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { active = false; clearInterval(iv); document.removeEventListener("visibilitychange", onVisible); };
+  }, [loaded, shift]);
   // 🔒 professor pode travar o editor de código de toda a turma com um clique (ex: pra pedir
   // atenção durante uma explicação) — fica de olho na mesma cadência devagar/rápido do quiz acima
   useEffect(() => {
     if (!loaded) return;
     let active = true;
+    // destravado: lê do lote rápido (sem requisição própria). Travado: vai direto ao servidor,
+    // pra que o aviso suma em até 4s quando o professor liberar
+    let locked = false;
     const iv = setInterval(async () => {
-      const v = await getKeyboardLock(shift);
+      const v = await getKeyboardLock(shift, { fresh: locked });
+      locked = v;
       if (active) setKeyboardLockedState(v);
     }, 4000);
     return () => { active = false; clearInterval(iv); };
@@ -920,10 +940,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     let timer = null;
     // enquanto NÃO tem sala aberta, checa devagar (a maior parte do dia não tem quiz rolando);
     // assim que uma sala existe, acelera pra manter a experiência ao vivo do jogo
+    // sem sala, a leitura sai do lote rápido (sem requisição própria); com sala aberta, vai direto
+    // ao servidor, porque o cache do lote pode ter até 6s e o jogo anda a cada 2,5s
+    let roomOpen = false;
     const check = async () => {
       if (!active) return;
-      const r = await getQuizRoom(shift);
+      const r = await getQuizRoom(shift, undefined, { fresh: roomOpen });
       if (!active) return;
+      roomOpen = !!r;
       setQuizRoomInfo(r);
       timer = setTimeout(check, r ? 2500 : 10000);
     };
@@ -1010,9 +1034,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       partnerResolvedSeenRef.current = false;
       setPartnerHelped(mineHelped && mineHelped.status === "active" ? mineHelped : null);
     };
+    // com a aba escondida não adianta saber do pareamento; volta a olhar assim que ela aparece
+    const tick = () => { if (document.visibilityState !== "hidden") check(); };
     check();
-    const iv = setInterval(check, 12000);
-    return () => { active = false; clearInterval(iv); };
+    const iv = setInterval(tick, 12000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { active = false; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [shift, studentName, persist]);
 
   // enquanto o ajudante está com a janela de "ver código do colega" aberta, atualiza o código dele
@@ -1467,11 +1494,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // ranking e meta da turma: soma/ordena os pontos de todo mundo da mesma turma
   useEffect(() => {
     let alive = true;
+    // pontos de cada colega da turma (nome → pontos). A lista COMPLETA é lida uma única vez, na
+    // entrada; depois, a cada 60s, só os resumos pequenos (nome, turma, pontos…) atualizam por cima.
+    // Antes baixava a ficha completa de todos os alunos de todas as turmas (código, cadernos,
+    // históricos) a cada 15s só para somar pontos. O primeiro carregamento completo garante que
+    // alunos antigos que ainda não têm resumo salvo continuem contando na meta.
+    const pointsByName = new Map();
+    let fullLoaded = false;
     const loadClass = async () => {
       try {
-        const all = await listStudents();
-        const mine = all.filter(s => (s.shift || "sem-turno") === (shift || "sem-turno"));
-        const total = mine.reduce((sum, s) => sum + (s.nyxPoints || 0), 0);
+        const all = fullLoaded ? await listStudentSummaries() : await listStudents();
+        if (!fullLoaded && all.length) fullLoaded = true;
+        all.filter(s => (s.shift || "sem-turno") === (shift || "sem-turno"))
+          .forEach(s => pointsByName.set(s.name, s.nyxPoints || 0));
+        const total = [...pointsByName.values()].reduce((sum, p) => sum + p, 0);
         if (!alive) return;
         setClassPointsSum(total);
         // a turma subiu de nível na meta? festa com confete para todo mundo online 🎉
@@ -1485,7 +1521,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       } catch {}
     };
     loadClass();
-    const iv = setInterval(loadClass, 15000);
+    const iv = setInterval(loadClass, 60000);
     return () => { alive = false; clearInterval(iv); };
   }, [shift]);
 
@@ -1495,6 +1531,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     let active2 = true;
     let currentClassDays = myClassDays;
     const tick = async () => {
+      if (!active2) return;
+      // uma requisição só para todas as leituras abaixo (eram ~17, cada uma uma execução de função
+      // e uma linha de log); se o lote falhar, cada leitura vai ao servidor sozinha, como antes
+      await prefetchKeys(studentTickKeys(shift, studentName), 13000);
       if (!active2) return;
       if (await checkReset(shift, sessionStart.current)) { active2 = false; onLogout(); return; }
       // aviso do professor
@@ -5062,11 +5102,10 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [importText, setImportText] = useState("");
   const [backupBusy, setBackupBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const arr = await listStudents(teacherAuth);
-    setStudents(arr);
-    setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
-    try { const ec = await getExamState(shiftFilterRef.current, teacherAuth); setExamConfig(ec); } catch {}
+  // marca o dia de hoje como aula. Roda tanto na carga completa (abrir o painel) quanto em cada
+  // atualização leve dos resumos — antes só rodava na carga completa, então se o professor abrisse
+  // o painel ANTES dos alunos entrarem (o normal), o dia de hoje nunca era marcado naquela sessão.
+  const markClassDayFromStudents = useCallback((arr) => {
     // marca o dia de hoje como aula (NA TURMA de cada aluno) se ele foi visto ONLINE hoje (não só
     // se a turma tem algum aluno cadastrado — isso ficava true pra sempre depois do primeiro aluno
     // criado, e marcava "teve aula" mesmo em dias sem ninguém online, além de desfazer sozinho em
@@ -5090,9 +5129,18 @@ function TeacherView({ onLogout, teacherAuth }) {
     }
   }, []);
 
+  const load = useCallback(async () => {
+    const arr = await listStudents(teacherAuth);
+    setStudents(arr);
+    setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
+    try { const ec = await getExamState(shiftFilterRef.current, teacherAuth); setExamConfig(ec); } catch {}
+    markClassDayFromStudents(arr);
+  }, []);
+
   const refreshStudentSummaries = useCallback(async () => {
     const summaries = await listStudentSummaries(teacherAuth);
     if (!summaries.length) return;
+    markClassDayFromStudents(summaries);
     setStudents(current => {
       const byKey = new Map(current.map(student => [`${student.shift || "sem-turno"}::${student.name}`, student]));
       for (const summary of summaries) {

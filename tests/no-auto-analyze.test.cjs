@@ -3,7 +3,7 @@
 // (havia uma checagem silenciosa a cada 15min de inatividade) nem sozinho depois que o aluno edita
 // uma linha marcada como erro (havia uma reverificação automática debounced). Esse teste conta
 // quantas vezes o /api/claude foi chamado pra análise e confirma que só o clique manual dispara.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 const csharpCodeComErro = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi") } }'; // falta ";"
 const csharpCodeCorrigido = 'using System;\nclass Program { static void Main() { Console.WriteLine("oi"); } }';
@@ -44,13 +44,7 @@ const csharpCodeCorrigido = 'using System;\nclass Program { static void Main() {
   await page.waitForSelector('text=AlunoSemAuto', { timeout: 10000 });
   await page.click('text=AlunoSemAuto');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   // não digita nada por alguns segundos: nenhuma análise deve disparar sozinha nesse tempo parado
   await page.waitForTimeout(3000);

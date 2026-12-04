@@ -4,7 +4,7 @@
 // pra uma tela cheia; foi substituído pela entrega direta no Caderno, igual ao código da turma). O
 // que importa aqui: o resumo ANTIGO do aluno continua intacto no próprio dia dele, e o de hoje entra
 // como uma entrada NOVA, sem apagar nem misturar com o histórico anterior.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const now = new Date();
@@ -51,13 +51,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await pageA.waitForSelector('text=AlunoFaltou', { timeout: 10000 });
   await pageA.click('text=AlunoFaltou');
   await pageA.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = pageA.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageA.waitForTimeout(300); continue; }
-    const skipCheckin = pageA.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await pageA.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(pageA);
   await pageA.waitForTimeout(1500);
   check('Aluno que faltou CONTINUA no editor (sem tela cheia forçada)', (await pageA.locator('[data-tour="editor"]').count()) > 0);
   check('SEM erro de JS (AlunoFaltou)', jsErrorsA.length === 0, jsErrorsA.slice(0, 3).join(' | '));

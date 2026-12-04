@@ -1,7 +1,7 @@
 // Trilha de aprendizado: linha do tempo visual com um "nó" por dia de aula salvo, mostrando os
 // conceitos (secoes) daquele dia. Testa aluno já existente (com summaryHistory de 2 dias) abrindo
 // o modal a partir do card "Turma & Você".
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20', '2026-07-22'] });
@@ -35,13 +35,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForTimeout(1200);
 
   // dispensa check-in de humor se aparecer (aluno já existente não passa por onboarding/tour)
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   check('Botão "Trilha de aprendizado" aparece no card Turma & Você', (await page.locator('button:has-text("Trilha de aprendizado")').count()) > 0);
 

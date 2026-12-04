@@ -2,7 +2,7 @@
 // do professor notar), (2) aluno pede um parceiro sozinho e o professor vê/pareia/dispensa,
 // (3) o painel do professor avisa (de forma neutra, sem soar como "dificuldade") quem está online
 // faz tempo sem escrever nada.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -37,13 +37,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await a.waitForTimeout(500);
   await a.click('text=AlunoApoio');
   await a.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = a.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await a.waitForTimeout(300); continue; }
-    const skipCheckin = a.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await a.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(a);
 
   check('Ranking da turma aparece ANTES de ligar o Foco', (await a.locator('button:has-text("Ranking da turma")').count()) > 0);
   await a.click('text=Preciso de um ajuste hoje?');
@@ -112,13 +106,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await b.waitForTimeout(500);
   await b.click('text=AlunoApoio');
   await b.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = b.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await b.waitForTimeout(300); continue; }
-    const skipCheckin = b.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await b.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(b);
   check('Depois que o professor dispensou, o botão volta a ser "Pedir um parceiro" (relogando)', (await b.locator('button:has-text("Pedir um parceiro pra me ajudar")').count()) > 0);
   check('SEM erro de JS (aluno, 2ª sessão)', errB.length === 0, errB.slice(0, 3).join(' | '));
   await ctxB.close();

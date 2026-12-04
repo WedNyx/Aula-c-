@@ -2,7 +2,7 @@
 // sistema não pode simplesmente substituir tudo — precisa analisar o que o aluno já tem, corrigir
 // o que faltava (comparando com o código do professor) e completar, sem apagar o esforço dele
 // (App.jsx: doSendClassCode + o handler dentro de tick() que chama askClaudeJson pra mesclar).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -76,13 +76,7 @@ class Program
   await pageS.waitForSelector('text=AlunoCodigo', { timeout: 10000 });
   await pageS.click('text=AlunoCodigo');
   await pageS.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const closeSanctuary = pageS.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await pageS.waitForTimeout(300); continue; }
-    const skipCheckin = pageS.locator('button:has-text("Pular hoje")');
-    if (await skipCheckin.count()) { await skipCheckin.click(); await pageS.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(pageS);
   await pageS.waitForSelector('textarea', { timeout: 10000 });
   const before = await pageS.locator('textarea').first().inputValue();
   check('Aluno abriu a sala já com o código próprio dele (não vazio)', before.includes('e tenho "+ peso +" kg'));
@@ -106,9 +100,17 @@ class Program
   check('Professor recebe confirmação de envio', (await pageT.locator('text=/Código da turma enviado/').count()) > 0);
 
   // espera o tick() do aluno (a cada 12s) detectar o codesend e mesclar via IA
-  await pageS.waitForSelector('text=/completei o que faltava|apliquei o código dele direto/', { timeout: 20000 });
-  const successMerge = (await pageS.locator('text=/completei o que faltava/').count()) > 0;
-  check('Mesclagem por IA teve sucesso (não caiu no fallback de substituir tudo)', successMerge, successMerge ? '' : 'caiu no fallback — ver texto exibido');
+  // Espera pelo RESULTADO que fica (o codesend: aplicado e apagado do banco), não pela mensagem do
+  // Nyx: ela some depois de 5s e o aluno só confere a cada 12s, então o teste às vezes chegava tarde
+  // demais pra ver a mensagem mesmo com a mesclagem tendo funcionado (falhava ~2 de cada 3 vezes).
+  const deadline = Date.now() + 40000;
+  while (kvStore.has('codesend:matutino:AlunoCodigo') && Date.now() < deadline) await pageS.waitForTimeout(500);
+  await pageS.waitForFunction(() => document.querySelector('textarea')?.value.includes('[MOCK] completado pelo Nyx'), null, { timeout: 10000 }).catch(() => {});
+  // a mesclagem por IA mantém a linha que só o aluno tinha E acrescenta o marcador do mock; o
+  // fallback (substituir tudo pelo código do professor) perderia a linha do aluno
+  const merged = await pageS.locator('textarea').first().inputValue();
+  const successMerge = merged.includes('e tenho "+ peso +" kg') && merged.includes('[MOCK] completado pelo Nyx');
+  check('Mesclagem por IA teve sucesso (não caiu no fallback de substituir tudo)', successMerge, successMerge ? '' : 'caiu no fallback — ver código no editor');
 
   await pageS.waitForTimeout(500);
   const after = await pageS.locator('textarea').first().inputValue();

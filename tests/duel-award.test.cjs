@@ -2,7 +2,7 @@
 // DOIS jogadores quando o duelo termina — antes da correção, só quem enviasse as respostas por
 // ÚLTIMO ganhava os pontos (o primeiro a responder via submitDuelAnswers() nunca disparava
 // onAward(), mesmo a tela mostrando "+X pontos do Nyx" pra ele também).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -40,13 +40,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
     await page.waitForSelector(`text=${name}`, { timeout: 10000 });
     await page.click(`text=${name}`);
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-      if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      const skipCheckin = page.locator('button:has-text("Pular hoje")');
-      if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
   }
 
   // clica sempre na 1ª opção de cada pergunta (posição no DOM, não o texto — as opções são

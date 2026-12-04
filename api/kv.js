@@ -1034,6 +1034,9 @@ const replicaStore = {
 
 async function markReplicaDirty(key, deleted = false) {
   if (!REPLICA_BACKEND) return
+  mirroredHere.delete(key)
+  dirtyCheck.pending = true
+  dirtyCheck.at = Date.now()
   if (deleted) await redis('SET', tombstoneKey(key), '1')
   else await redis('DEL', tombstoneKey(key))
   await redis('SADD', FAILOVER_DIRTY_SET, key)
@@ -1050,6 +1053,8 @@ async function mirrorValue(key, value) {
     if (value == null) await replicaStore.delete(key)
     else await replicaStore.set(key, value)
     await clearReplicaDirty(key)
+    if (value == null) mirroredHere.delete(key)
+    else rememberMirrored(key, value)
   } catch {
     lastReplicaFailureAt = new Date().toISOString()
   }
@@ -1071,6 +1076,8 @@ async function syncDirtyKeys(limit = 50) {
     }
     const pending = Number(await redis('SCARD', FAILOVER_DIRTY_SET)) || 0
     if (synced) lastPrimaryFailureAt = null
+    dirtyCheck.pending = pending > 0
+    dirtyCheck.at = Date.now()
     return { synced, pending }
   })().catch(() => {
     lastPrimaryFailureAt = new Date().toISOString()
@@ -1091,6 +1098,7 @@ async function syncAllDirtyKeys() {
 
 async function trySyncInBackground() {
   if (!REPLICA_BACKEND || syncInFlight) return
+  if (!(await replicaMayHaveDirtyKeys())) return
   void syncDirtyKeys(20)
 }
 
@@ -1099,10 +1107,57 @@ async function replicaKeyIsDirty(key) {
   return Number(await redis('SISMEMBER', FAILOVER_DIRTY_SET, key)) === 1
 }
 
+// ─── economia de comandos no Redis ───────────────────────────────────────────────────────────
+// Com o banco principal saudável, cada leitura gastava ~7 comandos no Redis (conferir a cópia,
+// conferir/listar pendências, regravar o valor e limpar duas marcas) — o plano grátis do Upstash
+// tem 500 mil comandos por mês. Três memórias por instância da função cortam quase tudo isso sem
+// mudar a garantia de recuperação depois de uma queda:
+//  • replicaSeededHere: a marca "cópia pronta" nunca é apagada depois de criada; basta ler uma vez.
+//  • dirtyCheck: a lista de pendências só cresce quando o banco principal falha; é conferida no
+//    máximo a cada 30s (e na hora, nesta instância, se ela mesma registrou uma pendência). As
+//    gravações (compareAndSet) continuam conferindo sempre, chave por chave.
+//  • mirroredHere: numa LEITURA, só regrava a cópia se o valor mudou desde a última vez que esta
+//    instância a gravou. As gravações continuam espelhando sempre, como antes.
+let replicaSeededHere = false
+const DIRTY_CHECK_MS = 30000
+const dirtyCheck = { at: 0, pending: true }
+const mirroredHere = new Map()
+const MIRRORED_MAX = 3000
+
+async function replicaMayHaveDirtyKeys() {
+  if (Date.now() - dirtyCheck.at < DIRTY_CHECK_MS) return dirtyCheck.pending
+  try {
+    dirtyCheck.pending = (Number(await redis('SCARD', FAILOVER_DIRTY_SET)) || 0) > 0
+  } catch {
+    dirtyCheck.pending = true
+  }
+  dirtyCheck.at = Date.now()
+  return dirtyCheck.pending
+}
+
+function rememberMirrored(key, value) {
+  if (mirroredHere.size >= MIRRORED_MAX) mirroredHere.delete(mirroredHere.keys().next().value)
+  mirroredHere.delete(key)
+  mirroredHere.set(key, value)
+}
+
+// espelho usado nas LEITURAS: a chave não está pendente (conferido antes), então só falta regravar
+// o valor na cópia — e só se ele mudou desde a última gravação feita por esta instância
+async function mirrorOnRead(key, value) {
+  if (!REPLICA_BACKEND || mirroredHere.get(key) === value) return
+  try {
+    await replicaStore.set(key, value)
+    rememberMirrored(key, value)
+  } catch {
+    lastReplicaFailureAt = new Date().toISOString()
+  }
+}
+
 async function ensureReplicaSeeded() {
   if (!REPLICA_BACKEND) return false
+  if (replicaSeededHere) return true
   try {
-    if (await redis('GET', FAILOVER_SEEDED_KEY)) return true
+    if (await redis('GET', FAILOVER_SEEDED_KEY)) { replicaSeededHere = true; return true }
     const locked = await redis('SET', FAILOVER_SEED_LOCK, String(Date.now()), 'NX', 'EX', 60)
     if (!locked) {
       // Outra instância da função está copiando. Espera pouco; se ainda não terminou,
@@ -1121,6 +1176,7 @@ async function ensureReplicaSeeded() {
       const items = await primaryStore.listWithValues('')
       for (const item of items) await replicaStore.set(item.key, item.value)
       await redis('SET', FAILOVER_SEEDED_KEY, new Date().toISOString())
+      replicaSeededHere = true
       return true
     } finally {
       await redis('DEL', FAILOVER_SEED_LOCK).catch(() => {})
@@ -1131,10 +1187,15 @@ async function ensureReplicaSeeded() {
   }
 }
 
+// Contadores passageiros (limite de requisições, tentativas de senha) mudam em TODA requisição e
+// não precisam de cópia: espelhá-los gastava ~4 comandos do Redis por requisição à toa. Ficam só
+// no banco principal; se ele cair, o rateLimitCheck já libera o uso normal (ver o catch dele).
+const NOT_MIRRORED = /^(ratelimit:|loginfail:)/
+
 // ─── Operações resilientes ───────────────────────────────────────────────────
 const store = {
   async compareAndSet(key, expected, value) {
-    if (!REPLICA_BACKEND) return primaryStore.compareAndSet(key, expected, value)
+    if (!REPLICA_BACKEND || NOT_MIRRORED.test(key)) return primaryStore.compareAndSet(key, expected, value)
     const replicaReady = await ensureReplicaSeeded()
     if (replicaReady && await replicaKeyIsDirty(key)) await syncDirtyKeys(50)
     else if (replicaReady) await trySyncInBackground()
@@ -1151,7 +1212,7 @@ const store = {
     }
   },
   async set(key, value) {
-    if (!REPLICA_BACKEND) return primaryStore.set(key, value)
+    if (!REPLICA_BACKEND || NOT_MIRRORED.test(key)) return primaryStore.set(key, value)
     const replicaReady = await ensureReplicaSeeded()
     if (replicaReady) await trySyncInBackground()
     try {
@@ -1165,17 +1226,20 @@ const store = {
     }
   },
   async get(key) {
-    if (!REPLICA_BACKEND) return primaryStore.get(key)
+    if (!REPLICA_BACKEND || NOT_MIRRORED.test(key)) return primaryStore.get(key)
     const replicaReady = await ensureReplicaSeeded()
     // Uma gravação feita durante a queda ainda é a versão mais nova, mesmo se o
     // Supabase acabou de voltar. Tenta sincronizá-la antes de ler o primário.
-    if (replicaReady && await replicaKeyIsDirty(key)) await syncDirtyKeys(50)
-    else if (replicaReady) await trySyncInBackground()
+    // (Só confere chave por chave quando pode haver pendência — ver replicaMayHaveDirtyKeys.)
+    const mayBeDirty = replicaReady && await replicaMayHaveDirtyKeys()
+    if (mayBeDirty && await replicaKeyIsDirty(key)) await syncDirtyKeys(50)
+    else if (mayBeDirty) await trySyncInBackground()
     try {
       const value = await primaryStore.get(key)
       // Não cai para uma cópia possivelmente antiga quando o primário respondeu
-      // legitimamente "não existe".
-      if (value != null) await mirrorValue(key, value)
+      // legitimamente "não existe". Se a chave estava pendente, o syncDirtyKeys acima já
+      // limpou a marca; aqui só falta manter a cópia em dia.
+      if (value != null) await mirrorOnRead(key, value)
       return value
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
@@ -1188,10 +1252,10 @@ const store = {
     const replicaReady = await ensureReplicaSeeded()
     // Listagens (perfis, turmas, placares) não podem omitir itens criados durante
     // a indisponibilidade. Aguarda um lote de reconciliação antes de consultar.
-    if (replicaReady) await syncDirtyKeys(100)
+    if (replicaReady && await replicaMayHaveDirtyKeys()) await syncDirtyKeys(100)
     try {
       const items = await primaryStore.listWithValues(prefix)
-      await Promise.all(items.map(item => mirrorValue(item.key, item.value)))
+      await Promise.all(items.map(item => mirrorOnRead(item.key, item.value)))
       return items
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
@@ -1421,6 +1485,15 @@ async function checkTeacherAuth(ip, auth) {
 // nenhum freio. Os números são bem folgados de propósito — uma sala inteira de alunos compartilhando
 // o wifi da escola gera bem menos que isso por minuto — servem só pra barrar um loop descontrolado.
 const KV_RATE_LIMITS = { kvset: [600, 60], kvget: [1200, 60], kvdelete: [300, 60], kvlist: [300, 60] }
+// leitura de uma chave do jeito que o cliente pode ver: cadastro sem data de nascimento/CPF,
+// prova/quiz/torneio/duelo sem gabarito (quando não é o professor). Usada pelo 'get' e pelo 'mget'.
+async function readForClient(key, authorized) {
+  const raw = redactStudentValue(key, await store.get(key), authorized)
+  return redactDuelQuestions(key, redactTourneyConfig(key, redactQuizRoom(key, redactExamConfig(key, raw, authorized), authorized), authorized), authorized)
+}
+// a batida do aluno usa ~30 chaves; o teto evita que um pedido só vire uma varredura do banco
+const MGET_MAX_KEYS = 40
+
 async function checkKvRateLimit(res, bucket, ip) {
   const [max, windowSeconds] = KV_RATE_LIMITS[bucket]
   const within = await rateLimitCheck(`ratelimit:${bucket}:${ip}`, max, windowSeconds)
@@ -1777,9 +1850,25 @@ export default async function handler(req, res) {
       case 'get': {
         if (!(await checkKvRateLimit(res, 'kvget', ip))) return
         const authorized = await checkTeacherAuth(ip, auth)
-        const raw = redactStudentValue(key, await store.get(key), authorized)
-        const redacted = redactDuelQuestions(key, redactTourneyConfig(key, redactQuizRoom(key, redactExamConfig(key, raw, authorized), authorized), authorized), authorized)
-        return res.json({ value: redacted })
+        return res.json({ value: await readForClient(key, authorized) })
+      }
+      case 'mget': {
+        // Leitura em lote: a batida do aluno lia ~17 chaves, cada uma numa requisição (= uma
+        // execução de função, uma linha de log e uma cota do limite por IP, que a escola inteira
+        // divide). Aqui vão todas de uma vez, com EXATAMENTE as mesmas regras do 'get' acima:
+        // chave protegida sem senha volta null e é listada em "denied" (o cliente então cai no
+        // 'get' normal), e todo valor passa pelas mesmas funções de ocultação.
+        if (!(await checkKvRateLimit(res, 'kvget', ip))) return
+        const keys = Array.isArray(req.body?.keys) ? [...new Set(req.body.keys.filter(k => typeof k === 'string' && k && k.length <= 300))] : []
+        if (!keys.length || keys.length > MGET_MAX_KEYS) return res.status(400).json({ error: 'invalid_keys', max: MGET_MAX_KEYS })
+        const authorized = await checkTeacherAuth(ip, auth)
+        const values = {}
+        const denied = []
+        await Promise.all(keys.map(async k => {
+          if (!authorized && needsTeacherAuth('get', k)) { denied.push(k); return }
+          values[k] = await readForClient(k, authorized)
+        }))
+        return res.json({ values, denied })
       }
       case 'grade_exam': {
         // corrige a prova no SERVIDOR: o aluno manda só as respostas que escolheu (nunca o

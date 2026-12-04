@@ -2,7 +2,7 @@
 // 3 cenários: (1) aluno liga o opt-in no próprio painel e o link fica acessível com os dados certos,
 // (2) sem opt-in o link mostra "não disponível" em vez do progresso, (3) professor consegue ver e
 // desativar o portfólio de um aluno que ligou (moderação).
-const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, TEACHER_PASSWORD } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, TEACHER_PASSWORD, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20', '2026-07-22'] });
@@ -48,13 +48,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, TE
     await page.waitForTimeout(500);
     await page.click('text=AlunoPortfolio');
     await page.waitForTimeout(1200);
-    for (let i = 0; i < 5; i++) {
-      const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-      if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-      const skipCheckin = page.locator('button:has-text("Pular hoje")');
-      if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
-      else break;
-    }
+    await closeStudentOverlays(page);
     check('Checkbox do portfólio aparece desmarcado', !(await page.locator('input[type="checkbox"]').first().isChecked()));
     await page.click('text=Criar link público do meu progresso');
     await page.waitForTimeout(500);

@@ -1,6 +1,6 @@
 // Tutorial de teclado: quando o aluno erra a tecla, a Nyx repete a explicação em voz alta (indicado
 // na tela com "🔊 Sem pressa...") e o alvo NÃO avança até ele acertar — repete quantas vezes precisar.
-const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./helpers.cjs');
+const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
   const kvStore = baseKvStore({ city: 'Sobradinho', classDays: ['2026-07-20'] });
@@ -22,13 +22,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.waitForTimeout(500);
   await page.click('text=AlunoTeclado');
   await page.waitForTimeout(1200);
-  for (let i = 0; i < 5; i++) {
-    const skip = page.locator('button:has-text("Pular hoje")');
-    const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    if (await skip.count()) { await skip.click(); await page.waitForTimeout(300); }
-    else break;
-  }
+  await closeStudentOverlays(page);
 
   await page.click('button:has-text("⌨️ Tutorial de Teclado")');
   await page.waitForTimeout(500);
