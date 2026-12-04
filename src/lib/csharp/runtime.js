@@ -53,7 +53,14 @@ export class CsDict {
   constructor(keyType, valType) { this.keyType = keyType; this.valType = valType; this.map = new Map(); this.version = 0; }
 }
 export class CsSet {
-  constructor(elemType, sorted = false) { this.elemType = elemType; this.set = new Set(); this.sorted = sorted; }
+  // chave (keyOf) -> valor original: record/struct iguais contam uma vez, mas percorrer devolve o objeto
+  constructor(elemType, sorted = false) { this.elemType = elemType; this.map = new Map(); this.sorted = sorted; }
+  add(v) { const k = keyOf(v); if (this.map.has(k)) return false; this.map.set(k, v); return true; }
+  has(v) { return this.map.has(keyOf(v)); }
+  del(v) { return this.map.delete(keyOf(v)); }
+  clear() { this.map.clear(); }
+  get size() { return this.map.size; }
+  values() { return [...this.map.values()]; }
 }
 export class CsQueue { constructor(elemType) { this.elemType = elemType; this.items = []; } }
 export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; } }
@@ -461,8 +468,25 @@ export function valuesEqual(a, b) {
 export function keyOf(v) {
   if (v instanceof CsEnumVal) return v;
   if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
+  // record e struct comparam pelo valor dos campos (new P(1) é a mesma chave que outro new P(1))
+  if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) return "obj:" + structuralKey(v);
+  if (v instanceof CsKeyValue) return "kv:" + structuralKey(v.Key) + "|" + structuralKey(v.Value);
   return v;
 }
+function structuralKey(v) {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "string") return "s" + JSON.stringify(v);
+  if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
+  if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
+  if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) {
+    return v.cls.name + "{" + Object.keys(v.f).sort().map(k => k + "=" + structuralKey(v.f[k])).join(",") + "}";
+  }
+  // objeto de classe comum: identidade (cada objeto ganha um número)
+  if (typeof v === "object") { if (!refIds.has(v)) refIds.set(v, ++refCounter); return "#" + refIds.get(v); }
+  return String(v);
+}
+const refIds = new WeakMap();
+let refCounter = 0;
 
 // ---------------- console ----------------
 export const CONSOLE_COLORS = ["Black", "DarkBlue", "DarkGreen", "DarkCyan", "DarkRed", "DarkMagenta", "DarkYellow", "Gray", "DarkGray", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White"];

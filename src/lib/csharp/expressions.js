@@ -756,7 +756,27 @@ export function installExpressions(Compiler) {
       return s;
     };
     let best = null, bestS = -1;
-    for (const m of cands) { const s = score(m); if (s > bestS) { best = m; bestS = s; } }
+    const scored = cands.map(m => ({ m, s: score(m) }));
+    for (const { m, s } of scored) if (s > bestS) { best = m; bestS = s; }
+    const tied = scored.filter(x => x.s === bestS && bestS >= 0).map(x => x.m);
+    if (tied.length > 1) {
+      // regra do C#: vence a sobrecarga cujos parâmetros convertem implicitamente para os das outras
+      // (F(long) ganha de F(double) para F(1), porque long vira double mas não o contrário)
+      const paramT = (m, i) => { const p = m.params[Math.min(i, m.params.length - 1)]; return p.mod === "params" && !(pre[i] && pre[i].t && pre[i].t.arr) ? (p.type.arr || p.type) : p.type; };
+      const better = (a, b) => {
+        let strictly = false;
+        for (let i = 0; i < n; i++) {
+          const ta = paramT(a, i), tb = paramT(b, i);
+          if (sameType(ta, tb)) continue;
+          if (canImplicit(ta, tb) && !canImplicit(tb, ta)) strictly = true;
+          else return false;
+        }
+        return strictly;
+      };
+      const winners = tied.filter(a => tied.every(b => a === b || better(a, b)));
+      if (winners.length !== 1) this.unsupported(node, `escolha entre sobrecargas de ${name}`);
+      best = winners[0];
+    }
     if (!best) {
       // explica o argumento incompatível com a primeira sobrecarga que tem a quantidade certa
       const m = cands[0];
@@ -944,21 +964,34 @@ export function installExpressions(Compiler) {
 
   // ============================================================ operadores
   P.compileUnary = function (e, sc) {
-    const c = this.compileExpr(e.e, sc);
+    const c0 = this.compileExpr(e.e, sc);
+    const op = e.op;
+    if (c0.t && c0.t.nullable) {
+      // int? / bool?: null continua null e o resultado continua anulável
+      const r = this.compileUnaryOn({ ...c0, t: c0.t.nullable }, e);
+      const f = r.fn;
+      return this.mapE(c0, { nullable: r.t }, v => (v === null || v === undefined ? null : f(v)));
+    }
+    const r = this.compileUnaryOn(c0, e);
+    return this.unaryE(c0, r.t, r.fn);
+  };
+
+  // devolve { t, fn } do operador unário para o tipo de c
+  P.compileUnaryOn = function (c, e) {
     const t = c.t;
     const op = e.op;
     if (op === "!") {
-      if (t !== "bool" && !isDyn(t) && !(t && t.nullable === "bool")) this.err(e, "CS0023", `O operador "!" não pode ser aplicado ao operando do tipo ${tq(t)}`);
-      return this.unaryE(c, "bool", v => !v);
+      if (t !== "bool" && !isDyn(t)) this.err(e, "CS0023", `O operador "!" não pode ser aplicado ao operando do tipo ${tq(t)}`);
+      return { t: "bool", fn: v => !v };
     }
-    if (isDyn(t)) return this.unaryE(c, "dynamic", op === "-" ? v => -codeOf(v) : op === "~" ? v => ~v : v => codeOf(v));
-    if (t && t.en && op === "~") return this.unaryE(c, t, v => enumValue(t.en, ~v.value));
-    const rt = unaryPromote(t && t.nullable ? t.nullable : t);
+    if (isDyn(t)) return { t: "dynamic", fn: op === "-" ? v => -codeOf(v) : op === "~" ? v => ~v : v => codeOf(v) };
+    if (t && t.en && op === "~") return { t, fn: v => enumValue(t.en, ~v.value) };
+    const rt = unaryPromote(t);
     if (!rt || (op === "~" && !isIntegral(rt))) this.err(e, "CS0023", `O operador ${Q(op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);
     const resT = op === "-" && rt === "uint" ? "long" : rt;
-    if (op === "+") return this.unaryE(c, resT, v => codeOf(v));
-    if (op === "-") return this.unaryE(c, resT, INT_TYPES.has(resT) ? v => wrap(-codeOf(v), resT) : v => -v);
-    return this.unaryE(c, resT, v => wrap(~codeOf(v), resT));
+    if (op === "+") return { t: resT, fn: v => codeOf(v) };
+    if (op === "-") return { t: resT, fn: INT_TYPES.has(resT) ? v => wrap(-codeOf(v), resT) : v => -codeOf(v) };
+    return { t: resT, fn: v => wrap(~codeOf(v), resT) };
   };
   P.unaryE = function (c, t, f) {
     const r = this.mapE(c, t, f);
@@ -1041,6 +1074,7 @@ export function installExpressions(Compiler) {
         const shr = (a, b) => Math.floor(codeOf(a) / 2 ** (codeOf(b) & 63));
         return lift(op === "<<" ? shl : shr, t);
       }
+      if (t === "uint") return lift(op === "<<" ? (a, b) => wrap(codeOf(a) << (codeOf(b) & 31), t) : (a, b) => codeOf(a) >>> (codeOf(b) & 31), t);
       return lift(op === "<<" ? (a, b) => wrap(codeOf(a) << (codeOf(b) & 31), t) : (a, b) => codeOf(a) >> (codeOf(b) & 31), t);
     }
     if (["&", "|", "^"].includes(op)) {

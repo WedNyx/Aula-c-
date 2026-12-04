@@ -18,6 +18,17 @@ const FLOAT_PRIMS = ["double", "float", "decimal"];
 const STATIC_TYPES = new Set(["Console", "Math", "Convert", "string", "char", "bool", "object", ...INT_PRIMS, ...FLOAT_PRIMS, "DateTime", "TimeSpan", "Thread", "Environment", "Array", "Random", "Encoding", "Enum", "Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "Exception", "StringBuilder", "BitConverter", "Enumerable", "Tuple", "CultureInfo", "Path"]);
 const UNSUPPORTED_STATIC = new Set(["Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "BitConverter", "Tuple", "CultureInfo", "Path", "Enum"]);
 
+// DateTime.Ticks: intervalos de 100 ns desde 01/01/0001, contando o horário "de parede" da data
+function dotnetTicks(d) {
+  const wall = new Date(0);
+  wall.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+  wall.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+  const epoch = new Date(0);
+  epoch.setUTCFullYear(1, 0, 1);
+  epoch.setUTCHours(0, 0, 0, 0);
+  return (wall.getTime() - epoch.getTime()) * 10000;
+}
+
 export class CsKeyInfo { constructor(ch) { this.keyChar = ch; } }
 
 const lambdaT = (params, ret = "dynamic") => ({ fn: true, params, ret });
@@ -719,7 +730,7 @@ export class Builtins {
         case "HashSet": {
           const args = cs();
           const sorted = !!t.sorted;
-          if (n === 1 && isEnumerable(args[0].t)) return this.fn(t, args, src => { const s = new CsSet(a0, sorted); for (const v of c.iterate(src).items) s.set.add(keyOf(v)); return s; });
+          if (n === 1 && isEnumerable(args[0].t)) return this.fn(t, args, src => { const s = new CsSet(a0, sorted); for (const v of c.iterate(src).items) s.add(v); return s; });
           return c.E(t, () => new CsSet(a0, sorted));
         }
         case "Queue": case "Stack": {
@@ -845,7 +856,7 @@ export class Builtins {
         if (name === "Values") return { t: { gen: "IEnumerable", args: [t.args[1]] }, get: v => new CsSeq(v.valType, self.dictEntries(v).map(e => e.v)) };
         break;
       case "set": case "queue": case "stack":
-        if (name === "Count") return { t: "int", get: v => (v.set ? v.set.size : v.items.length) };
+        if (name === "Count") return { t: "int", get: v => (v instanceof CsSet ? v.size : v.items.length) };
         break;
       case "kv":
         if (name === "Key") return { t: t.args ? t.args[0] : "dynamic", get: v => v.Key };
@@ -861,7 +872,7 @@ export class Builtins {
         if (g) return { t: "int", get: v => g(v.d) };
         if (name === "DayOfWeek") { const en = this.c.enums.get("DayOfWeek"); return { t: { en }, get: v => enumValue(en, v.d.getDay()) }; }
         if (name === "Date") return { t: "DateTime", get: v => new CsDateTime(new Date(v.d.getFullYear(), v.d.getMonth(), v.d.getDate())) };
-        if (name === "Ticks") return { t: "long", get: v => v.d.getTime() * 10000 };
+        if (name === "Ticks") return { t: "long", get: v => dotnetTicks(v.d) };
         break;
       }
       case "timespan": {
@@ -1306,18 +1317,18 @@ export class Builtins {
     const raw = i => c.compileExpr(argNodes[i].e, sc);
     if (kind === "set") {
       switch (name) {
-        case "Add": return F("bool", [arg(0, et)], (s, v) => { const k = keyOf(v); if (s.set.has(k)) return false; s.set.add(k); return true; });
-        case "Remove": return F("bool", [arg(0, et)], (s, v) => s.set.delete(keyOf(v)));
-        case "Contains": return F("bool", [arg(0, et)], (s, v) => s.set.has(keyOf(v)));
-        case "Clear": return F("void", [], s => s.set.clear());
-        case "UnionWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.set.add(keyOf(v)); });
-        case "IntersectWith": return F("void", [raw(0)], (s, o) => { const keep = new Set(c.iterate(o).items.map(keyOf)); for (const v of [...s.set]) if (!keep.has(v)) s.set.delete(v); });
-        case "ExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.set.delete(keyOf(v)); });
-        case "SymmetricExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) { const k = keyOf(v); if (s.set.has(k)) s.set.delete(k); else s.set.add(k); } });
-        case "IsSubsetOf": return F("bool", [raw(0)], (s, o) => { const os = new Set(c.iterate(o).items.map(keyOf)); return [...s.set].every(v => os.has(v)); });
-        case "IsSupersetOf": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.every(v => s.set.has(keyOf(v))));
-        case "Overlaps": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.some(v => s.set.has(keyOf(v))));
-        case "SetEquals": return F("bool", [raw(0)], (s, o) => { const os = new Set(c.iterate(o).items.map(keyOf)); return os.size === s.set.size && [...s.set].every(v => os.has(v)); });
+        case "Add": return F("bool", [arg(0, et)], (s, v) => s.add(v));
+        case "Remove": return F("bool", [arg(0, et)], (s, v) => s.del(v));
+        case "Contains": return F("bool", [arg(0, et)], (s, v) => s.has(v));
+        case "Clear": return F("void", [], s => s.clear());
+        case "UnionWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.add(v); });
+        case "IntersectWith": return F("void", [raw(0)], (s, o) => { const keep = new Set(c.iterate(o).items.map(keyOf)); for (const v of s.values()) if (!keep.has(keyOf(v))) s.del(v); });
+        case "ExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) s.del(v); });
+        case "SymmetricExceptWith": return F("void", [raw(0)], (s, o) => { for (const v of c.iterate(o).items) { if (s.has(v)) s.del(v); else s.add(v); } });
+        case "IsSubsetOf": return F("bool", [raw(0)], (s, o) => { const os = new Set(c.iterate(o).items.map(keyOf)); return s.values().every(v => os.has(keyOf(v))); });
+        case "IsSupersetOf": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.every(v => s.has(v)));
+        case "Overlaps": return F("bool", [raw(0)], (s, o) => c.iterate(o).items.some(v => s.has(v)));
+        case "SetEquals": return F("bool", [raw(0)], (s, o) => { const os = new Set(c.iterate(o).items.map(keyOf)); return os.size === s.size && s.values().every(v => os.has(keyOf(v))); });
         default: return null;
       }
     }
@@ -1576,7 +1587,7 @@ export class Builtins {
       }
       case "ToList": return F({ gen: "List", args: [et] }, [], xs => new CsList(et, xs.slice()));
       case "ToArray": return F({ arr: et, dims: 1 }, [], xs => new CsArray(et, xs.slice()));
-      case "ToHashSet": return F({ gen: "HashSet", args: [et] }, [], xs => { const s = new CsSet(et); for (const v of xs) s.set.add(keyOf(v)); return s; });
+      case "ToHashSet": return F({ gen: "HashSet", args: [et] }, [], xs => { const s = new CsSet(et); for (const v of xs) s.add(v); return s; });
       case "ToDictionary": {
         const ks = lam(0, [et]);
         const vs = n > 1 ? lam(1, [et]) : null;
@@ -1623,7 +1634,8 @@ export class Builtins {
         const f = lam(1, [seed.t, et]);
         return G(seed.t, [seed, f], function* (xs, s, fn) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return acc; });
       }
-      case "Chunk": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT({ arr: et, dims: 1 }), [k], (xs, m) => { const out = []; for (let i = 0; i < xs.length; i += m) out.push(new CsArray(et, xs.slice(i, i + m))); return new CsSeq({ arr: et, dims: 1 }, out); }); }
+      case "Chunk": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT({ arr: et, dims: 1 }), [k], (xs, m) => {
+        if (m < 1) throw exc("ArgumentOutOfRangeException", `size ('${m}') must be greater than or equal to '1'. (Parameter 'size')`); const out = []; for (let i = 0; i < xs.length; i += m) out.push(new CsArray(et, xs.slice(i, i + m))); return new CsSeq({ arr: et, dims: 1 }, out); }); }
       case "Zip": this.unsupported(node.callee || node, "Zip"); break;
       case "GroupBy": this.unsupported(node.callee || node, "GroupBy"); break;
       default: return null;

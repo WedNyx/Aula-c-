@@ -229,6 +229,21 @@ class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()
   await expectOut('catch com when não cobre os seguintes', 'try { throw new Exception(); } catch (Exception) when (false) { } catch (Exception) { Console.WriteLine("handled"); }', 'handled\n')
   await expectOut('using chama Dispose', 'class R : IDisposable { public void Dispose() { Console.WriteLine("disposed"); } } class Program { static void Main() { using (var r = new R()) { Console.WriteLine("body"); } } }', 'body\ndisposed\n')
   await expectException('CopyTo para vetor pequeno', 'int[] dst = new int[1]; new List<int>{1,2}.CopyTo(dst);', 'ArgumentException')
+  // terceira rodada da revisão do Codex
+  await expectOut('>> de uint é sem sinal', 'uint n = uint.MaxValue; Console.WriteLine(n >> 1);', '2147483647\n')
+  await expectOut('operador unário em int?/bool? null', 'int? n = null; Console.WriteLine(-n); bool? b = null; Console.WriteLine(!b); int? m = 3; Console.WriteLine(-m);', '\n\n-3\n')
+  await expectOut('exceção dentro do when conta como falso', 'static bool F() => throw new Exception("filter"); try { throw new Exception("original"); } catch (Exception) when (F()) { } catch (Exception e) { Console.WriteLine(e.Message); }', 'original\n')
+  await expectOut('record e struct como chave de Dictionary/HashSet', `record P(int X);
+struct S { public int A; public S(int a) { A = a; } }
+class Program { static void Main() {
+  var d = new Dictionary<P, string>(); d.Add(new P(1), "found"); Console.WriteLine(d.ContainsKey(new P(1)));
+  var hs = new HashSet<P> { new P(2), new P(2), new P(3) }; foreach (var p in hs) Console.Write(p.X); Console.WriteLine();
+  var ds = new Dictionary<S, int>(); ds[new S(1)] = 5; Console.WriteLine(ds.ContainsKey(new S(1)));
+} }`, 'True\n23\nTrue\n')
+  await expectOut('sobrecarga mais específica vence', 'class Program { static string F(double x) => "double"; static string F(long x) => "long"; static void Main() { Console.WriteLine(F(1)); } }', 'long\n')
+  await expectOut('foreach em vetor vê mudanças nos elementos', 'int[] a = {1,2,3}; foreach (int x in a) { Console.Write(x); a[1] = 9; } Console.WriteLine();', '193\n')
+  await expectOut('DateTime.Ticks desde o ano 1', 'Console.WriteLine(new DateTime(1970, 1, 1).Ticks); Console.WriteLine(new DateTime(2024, 2, 29, 10, 30, 0).Ticks);', '621355968000000000\n638447994000000000\n')
+  await expectException('Chunk(0)', 'Console.WriteLine(new int[]{1}.Chunk(0).First().Length);', 'ArgumentOutOfRangeException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
@@ -283,7 +298,7 @@ class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()
   count++
 
   // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
-  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;']) {
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;']) {
     const c = compileCSharp([{ name: 'Program.cs', code }])
     assert.equal(c.ok, false)
     assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)

@@ -184,6 +184,17 @@ export class Compiler {
       for (let c = cls; c; c = c.base) { if (seen.has(c)) { this.file = cls.file; this.err(cls.decl, "CS0146", `Dependência circular de classe base envolvendo ${Q(cls.name)}`); } seen.add(c); }
     }
     for (const cls of this.classes.values()) this.declareMembers(cls);
+    // campo/propriedade com o mesmo nome de um da classe base ("new int X") fica com o servidor
+    for (const cls of this.classes.values()) {
+      for (const name of [...cls.fields.keys(), ...cls.props.keys()]) {
+        for (let b = cls.base; b; b = b.base) {
+          if (b.fields.has(name) || (b.props.has(name) && !(cls.props.get(name) || {}).isVirtual)) {
+            this.file = cls.file;
+            this.unsupported((cls.fields.get(name) || cls.props.get(name)).decl, `membro que esconde outro da classe base (${name})`);
+          }
+        }
+      }
+    }
 
     // 4) ponto de entrada
     const withTop = units.filter(u => u.ast.stmts.length);
@@ -1192,7 +1203,7 @@ export class Compiler {
   // devolve os itens de uma coleção + verificação de "coleção modificada durante o foreach"
   iterate(src) {
     if (typeof src === "string") return { items: [...src] };
-    if (src instanceof CsArray) return { items: src.data.slice() };
+    if (src instanceof CsArray) return { items: src.data }; // vetor: lê ao vivo (pode mudar elementos durante o foreach)
     if (src instanceof CsList) {
       const ver = src.version;
       return { items: src.items.slice(), check: () => { if (src.version !== ver) throw exc("InvalidOperationException", "Collection was modified; enumeration operation may not execute."); } };
@@ -1203,7 +1214,7 @@ export class Compiler {
       if (src.sorted) entries.sort((a, b) => compareValues(a.Key, b.Key));
       return { items: entries, check: () => { if (src.version !== ver) throw exc("InvalidOperationException", "Collection was modified; enumeration operation may not execute."); } };
     }
-    if (src instanceof CsSet) { const items = [...src.set.values()]; if (src.sorted) items.sort(compareValues); return { items }; }
+    if (src instanceof CsSet) { const items = src.values(); if (src.sorted) items.sort(compareValues); return { items }; }
     if (src instanceof CsQueue) return { items: src.items.slice() };
     if (src instanceof CsStack) return { items: src.items.slice().reverse() };
     if (src instanceof CsSeq) return { items: src.items.slice() };
@@ -1311,7 +1322,13 @@ export class Compiler {
         for (const c of catches) {
           if (!excIsA(ex.csType, c.typeName, self.classes)) continue;
           fr.v[c.slot] = ex.obj || ex;
-          if (c.when) { const ok = c.when.s ? c.when.s(fr) : yield* c.when.g(fr); if (!ok) continue; }
+          if (c.when) {
+            // exceção dentro do "when" conta como falso (o .NET segue procurando outro catch)
+            let ok = false;
+            try { ok = c.when.s ? c.when.s(fr) : yield* c.when.g(fr); }
+            catch (fe) { if (!(fe instanceof CsException) || fe.fatal) throw fe; ok = false; }
+            if (!ok) continue;
+          }
           handled = true;
           r = c.body.s ? c.body.s(fr) : yield* c.body.g(fr);
           break;
