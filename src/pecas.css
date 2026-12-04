@@ -120,3 +120,19 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .editor-terminal-app { padding: 0 12px 12px; }
 .mesa-topo-app { margin: 0; }
 .mesa-topo-app .titulo-aula h1 { font-size: 19px; margin: 0; }
+
+/* ---------- Mesa do professor (filtros por estado, faixa de estado nos cartões, fila de ajuda) ---------- */
+.mesa-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.mesa-filtros button { border: 1px solid var(--borda); background: transparent; border-radius: 999px; padding: 5px 11px; cursor: pointer; color: var(--texto-2); font: inherit; font-size: 12.5px; font-weight: 600; }
+.mesa-filtros button[aria-pressed="true"] { background: var(--primaria); border-color: var(--primaria-clara); color: #fff; }
+.teacher-student-card[class*="estado-"] { overflow: hidden; }
+.teacher-student-card[class*="estado-"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+.teacher-student-card.estado-ajuda::before { background: var(--ouro); }
+.teacher-student-card.estado-dif::before { background: var(--perigo); }
+.teacher-student-card.estado-bem::before { background: var(--ok); }
+.teacher-student-card.estado-neutro::before { background: var(--texto-4); }
+.fila-ajuda-app { padding: 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; border-color: var(--ouro); }
+.fila-ajuda-app p { margin: 0; }
+.fila-ajuda-linha { display: flex; gap: 10px; align-items: center; }
+.fila-ajuda-pos { color: var(--ouro-claro); width: 22px; }
+.fila-ajuda-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: var(--cartao-forte); display: inline-flex; }

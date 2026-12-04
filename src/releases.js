@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.7.1', title: 'Mesa do professor', date: '2026-12-04', changes: [
+    'Painel do professor com os ícones de linha do novo visual na barra lateral.',
+    'Filtros por estado no monitoramento: Todos, Pediu ajuda, Precisa de ajuda, Indo bem e Começando, cada um com a contagem.',
+    'Cada aluno ganhou uma faixa colorida no topo do cartão mostrando o estado dele.',
+    'Fila de ajuda: quem levantou a mão aparece em ordem de chegada, com o botão Atender que abre os detalhes do aluno.',
+  ], highlights: [
+    'O monitoramento virou uma mesa: filtros por estado e fila de ajuda em ordem de chegada.',
+  ] },
   { version: '1.7.0', title: 'Céu Lunar', date: '2026-12-04', changes: [
     'Visual novo inspirado no PRG System: céu noturno com estrelas, constelações, lua e colinas atrás de tudo, cartões de vidro e títulos na fonte Cinzel.',
     'Página inicial do aluno com blocos para cada lugar da plataforma (Aprender, Explorar e Perfil), conquistas recentes e novidades; o aluno entra por ela.',
