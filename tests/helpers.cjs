@@ -144,10 +144,14 @@ function readMockFrom(kvStore, key, auth) {
   return v;
 }
 
-async function mockRoutes(page, kvStore) {
+async function mockRoutes(page, kvStore, opts = {}) {
   const readMock = (key, auth) => readMockFrom(kvStore, key, auth);
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
+  // por padrão os testes simulam o aluno que já está na aula (editor aberto), como quem recarrega
+  // a página no meio da aula. O teste da página inicial passa { telaInicial: true } para ver a
+  // entrada de verdade pela página inicial.
+  if (!opts.telaInicial) await page.addInitScript(() => { try { sessionStorage.setItem('aula-csharp:tela-aluno', 'aula'); } catch {} });
 
   // nada sai para a internet: no CI os players do YouTube/Spotify, fontes e APIs públicas
   // carregavam de verdade e o player do YouTube soltava "A network error occurred." na página
