@@ -42,6 +42,17 @@ export async function purgeStudentCpfs(auth) {
 // ela mesma acabou de mudar. Se o lote falhar, nada muda: cada 'get' vai ao servidor como antes.
 const batchCache = new Map() // chave -> { value, until }
 let batchSupported = true
+// contador de gravações: cada gravação (no envio E na resposta) marca a chave/prefixo com um
+// número novo; um lote que começou antes dessa marca não pode guardar aquela chave, senão traria
+// de volta o valor de antes do salvamento
+let writeGen = 0
+const keyWriteGen = new Map()
+const prefixWriteGen = new Map()
+function writtenSince(key, gen) {
+  if ((keyWriteGen.get(key) || 0) > gen) return true
+  for (const [prefix, g] of prefixWriteGen) if (g > gen && key.startsWith(prefix)) return true
+  return false
+}
 
 function cachedGet(body) {
   if (body.action !== 'get' || body.auth || body.fresh || !batchCache.size) return null
@@ -52,6 +63,9 @@ function cachedGet(body) {
 }
 
 function forgetCached(body) {
+  writeGen++
+  if (body.key) keyWriteGen.set(body.key, writeGen)
+  if (body.prefix && body.action !== 'list_with_values') prefixWriteGen.set(body.prefix, writeGen)
   if (!batchCache.size) return
   if (body.key) batchCache.delete(body.key)
   if (body.prefix && body.action !== 'list_with_values') {
@@ -62,12 +76,13 @@ function forgetCached(body) {
 export async function prefetchKeys(keys, ttlMs) {
   const unique = [...new Set(keys.filter(Boolean))]
   if (!batchSupported || !unique.length) return false
+  const startGen = writeGen
   try {
     const r = await kvCall({ action: 'mget', keys: unique })
     const until = Date.now() + ttlMs
     const values = r?.values || {}
     for (const k of unique) {
-      if (Object.hasOwn(values, k)) batchCache.set(k, { value: values[k], until })
+      if (Object.hasOwn(values, k) && !writtenSince(k, startGen)) batchCache.set(k, { value: values[k], until })
     }
     return true
   } catch (e) {
@@ -78,6 +93,8 @@ export async function prefetchKeys(keys, ttlMs) {
 }
 
 export function clearBatchCache() { batchCache.clear() }
+// só para os testes: o mesmo caminho de leitura/gravação que o app usa
+export const __kvForTests = (body) => kvCall(body)
 
 // chaves que mudam pelo professor e precisam chegar rápido (teclado travado, resumo, status da IA,
 // lembretes): o lote rápido roda a cada 6s com a aba visível
@@ -104,12 +121,20 @@ export function studentTickKeys(shift, name) {
 async function kvCall(body) {
   const cached = cachedGet(body)
   if (cached) return cached
-  if (body.action !== 'get' && body.action !== 'mget') forgetCached(body)
-  const resp = await fetch('/api/kv', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  const isWrite = body.action !== 'get' && body.action !== 'mget'
+  if (isWrite) forgetCached(body)
+  let resp
+  try {
+    resp = await fetch('/api/kv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } finally {
+    // marca de novo quando a gravação termina: um lote que saiu enquanto ela viajava também
+    // pode ter lido o valor antigo
+    if (isWrite) forgetCached(body)
+  }
   if (!resp.ok) {
     // tenta trazer o texto do erro que veio no corpo da resposta (ex: mensagem de cota do
     // Supabase) além do status — ajuda o diagnóstico a identificar a causa real, não só o número

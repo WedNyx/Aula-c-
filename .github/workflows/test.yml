@@ -10,7 +10,7 @@ jobs:
   test:
     name: Build + suíte de testes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60  # a suíte de navegador sozinha leva ~40 min
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +27,9 @@ jobs:
 
       - name: Instala o navegador do Playwright
         run: npx playwright install --with-deps chromium
+
+      - name: Instala o xmllint (o teste da planilha confere o XML gerado)
+        run: sudo apt-get install -y --no-install-recommends libxml2-utils
 
       # três etapas separadas (mesma cobertura do `npm test`): quando algo quebra, o nome da etapa
       # já diz em qual grupo foi, e os testes rápidos falham em segundos em vez de no fim da suíte

@@ -20,6 +20,11 @@ const server = http.createServer((req, res) => {
     const cmds = JSON.parse(body);
     json(cmds.map(([cmd, ...args]) => {
       total++; porComando[cmd] = (porComando[cmd] || 0) + 1;
+      if (cmd === 'EVAL' && String(args[0]).includes('mirror-if-clean')) {
+        const [, , key, dirtySet, value] = args;
+        if (sets.get(dirtySet)?.has(key)) return { result: 0 };
+        mem.set(key, value); return { result: 1 };
+      }
       if (cmd === 'EVAL') {
         const [, , key, presence, expected, value] = args;
         if ((presence === 'missing' && !mem.has(key)) || (presence === 'present' && mem.get(key) === expected)) { mem.set(key, value); return { result: 1 }; }

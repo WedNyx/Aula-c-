@@ -1143,14 +1143,23 @@ function rememberMirrored(key, value) {
 
 // espelho usado nas LEITURAS: a chave não está pendente (conferido antes), então só falta regravar
 // o valor na cópia — e só se ele mudou desde a última gravação feita por esta instância
+// Grava só se a chave NÃO estiver na lista de pendências, num passo atômico: outra instância pode
+// ter aceitado uma gravação no Redis durante uma queda que esta instância ainda não viu (ela guarda
+// "sem pendências" por até 30s), e esse valor não pode ser coberto pelo valor antigo do primário.
+// Devolve false quando a chave está pendente — quem leu deve sincronizar e ler de novo.
+const MIRROR_IF_CLEAN = `-- mirror-if-clean
+    if redis.call('SISMEMBER', KEYS[2], KEYS[1]) == 1 then return 0 end
+    redis.call('SET', KEYS[1], ARGV[1]); return 1`
 async function mirrorOnRead(key, value) {
-  if (!REPLICA_BACKEND || mirroredHere.get(key) === value) return
+  if (!REPLICA_BACKEND || mirroredHere.get(key) === value) return true
   try {
-    await replicaStore.set(key, value)
+    const written = Number(await redis('EVAL', MIRROR_IF_CLEAN, 2, key, FAILOVER_DIRTY_SET, value)) === 1
+    if (!written) { dirtyCheck.pending = true; dirtyCheck.at = Date.now(); return false }
     rememberMirrored(key, value)
   } catch {
     lastReplicaFailureAt = new Date().toISOString()
   }
+  return true
 }
 
 async function ensureReplicaSeeded() {
@@ -1235,11 +1244,15 @@ const store = {
     if (mayBeDirty && await replicaKeyIsDirty(key)) await syncDirtyKeys(50)
     else if (mayBeDirty) await trySyncInBackground()
     try {
-      const value = await primaryStore.get(key)
+      let value = await primaryStore.get(key)
       // Não cai para uma cópia possivelmente antiga quando o primário respondeu
       // legitimamente "não existe". Se a chave estava pendente, o syncDirtyKeys acima já
       // limpou a marca; aqui só falta manter a cópia em dia.
-      if (value != null) await mirrorOnRead(key, value)
+      if (value != null && !(await mirrorOnRead(key, value))) {
+        // outra instância gravou esta chave no Redis durante uma queda: leva para o primário e relê
+        await syncDirtyKeys(50)
+        value = await primaryStore.get(key)
+      }
       return value
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
@@ -1255,8 +1268,10 @@ const store = {
     if (replicaReady && await replicaMayHaveDirtyKeys()) await syncDirtyKeys(100)
     try {
       const items = await primaryStore.listWithValues(prefix)
-      await Promise.all(items.map(item => mirrorOnRead(item.key, item.value)))
-      return items
+      const clean = await Promise.all(items.map(item => mirrorOnRead(item.key, item.value)))
+      if (clean.every(Boolean)) return items
+      await syncDirtyKeys(100)
+      return await primaryStore.listWithValues(prefix) // await: uma falha aqui ainda cai na cópia
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
       if (!replicaReady) throw error
