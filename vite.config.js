@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
@@ -30,7 +31,10 @@ export default defineConfig(() => {
       workbox: {
         // não guarda em cache as chamadas de API: o app é online por natureza (turma ao vivo),
         // cachear /api/* faria o aluno ver dados velhos ou travar em telas antigas
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/prototipo/],
+        // o protótipo visual é uma página à parte: fica fora do cache offline, pra não
+        // aumentar o download de quem só usa o app
+        globIgnores: ['**/prototipo*', '**/prototipo/**', '**/node_modules/**'],
         runtimeCaching: [
           {
             urlPattern: /^\/api\//,
@@ -53,6 +57,11 @@ export default defineConfig(() => {
   build: {
     sourcemap: sentryConfigured ? 'hidden' : false,
     rollupOptions: {
+      // duas páginas: o app (index.html) e o protótipo visual (prototipo/index.html)
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        prototipo: fileURLToPath(new URL('./prototipo/index.html', import.meta.url)),
+      },
       output: {
         // separa o React e as bibliotecas de avatar (@dicebear) do resto do app: como elas
         // quase nunca mudam, o navegador consegue guardar esses pedaços em cache entre uma
