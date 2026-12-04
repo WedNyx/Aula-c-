@@ -112,7 +112,9 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .arquivo-aba { cursor: pointer; color: var(--texto); }
 .arquivo-aba.inativa { background: transparent; border-color: var(--borda); color: var(--texto-3); }
 .arquivo-aba:focus-visible { outline: 2px solid var(--primaria-clara); outline-offset: 2px; }
-.editor-cartao-app { border-radius: 20px; margin: 10px 0; }
+/* sem desfoque nem corte no cartão do editor: backdrop-filter cria um "bloco de contenção" para
+   position:fixed, e o editor ampliado (VSEditor em tela cheia) ficava preso e cortado dentro do cartão */
+.editor-cartao-app { border-radius: 20px; margin: 10px 0; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .editor-corpo-app { padding: 10px 12px 0; }
 .editor-status-app { display: flex; flex-direction: column; gap: 4px; padding: 8px 14px 4px; }
 .editor-terminal-app { padding: 0 12px 12px; }
