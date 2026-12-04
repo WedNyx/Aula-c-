@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24  # mesma versão da Vercel (o Supabase precisa de WebSocket nativo, Node 22+)
           cache: npm
 
       - name: Instala dependências
