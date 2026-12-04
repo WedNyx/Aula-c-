@@ -19,7 +19,8 @@ import { DEFAULT_AVATAR, Avatar, AvatarPreview, AvatarControls, AvatarBuilder, P
 import { AvatarStudio3D } from "./components/AvatarStudio3D.jsx";
 import { AttendancePanel } from "./components/AttendancePanel.jsx";
 import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
-import { PLATFORM_VERSION, CURRENT_RELEASE } from "./releases.js";
+import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
+import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
 import { setAttendance } from "./storage.js";
 import { applyAttendanceOverrides, lessonsForShift, petNameFor } from "./lib/classroomUpdates.js";
 import { VSEditor, CodeBlock, GUIDED_BLOCKS, GUIDED_PARTICIPATION_QUIZ } from "./components/CodeEditor.jsx";
@@ -153,6 +154,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const studyLang = isLangRoom ? langById(programmingLanguage) : null;
   const [files, setFiles] = useState([{ name:"Program.cs", code:"" }]);
   const [active, setActive] = useState(0);
+  // 🏠 "inicio" = página inicial com os blocos (estética do PRG System); "aula" = editor de código.
+  // Começa no editor, como sempre foi: a aula não muda de lugar para quem já está programando.
+  const [studentView, setStudentView] = useState("aula");
   const [renaming, setRenaming] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [avatar, setAvatar] = useState(initialAvatar || DEFAULT_AVATAR);
@@ -236,6 +240,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [spartanIntroShown, setSpartanIntroShown] = useState(false);
   // tour guiado do Nyx
   const [tourStep, setTourStep] = useState(-1);
+  // o tour aponta para o editor, os arquivos, o Nyx e o terminal: com ele aberto, a tela da aula
+  // precisa estar visível (senão ele destaca botões escondidos na página inicial)
+  useEffect(() => { if (tourStep >= 0) setStudentView("aula"); }, [tourStep]);
   // 🔥 aquecimento do dia: 3 perguntinhas de revisão sobre a aula ANTERIOR, logo que o aluno entra
   const [warmup, setWarmup] = useState(null);           // { questions:[{pergunta, alternativas, correta, explicacao}] }
   const [warmupOpen, setWarmupOpen] = useState(false);
@@ -3603,25 +3610,30 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     ? "✍️ Escreva um pouco mais de código neste arquivo para poder pedir a análise do Nyx"
     : "✅ Verificação básica sem IA: nenhum erro evidente. Você ainda pode pedir a análise completa do Nyx.";
 
+  const goToClass = () => { setStudentView("aula"); window.scrollTo({ top: 0, behavior: calmMode ? "auto" : "smooth" }); };
+  const studentNavGroup = { id:"nav", label:"Painel", items:[
+    { id:"inicio", label:"Início", icon:<ItemIcon id="inicio" />, active:studentView==="inicio", onClick:()=>{ setStudentView("inicio"); window.scrollTo({ top: 0 }); } },
+    { id:"aula", label:"Aula ao vivo", icon:<ItemIcon id="aula" style={{ color:"var(--ok)" }} />, active:studentView==="aula", onClick:goToClass },
+  ]};
   const studentSidebarGroups = [
     { id:"learn", label:"Aprender", items:[
-      { id:"notebook", label:"Caderno", icon:"📒", badge:examNoticeVisible ? "prova" : (notebookUnseen ? "novo" : null), onClick:()=>setShowNotebook(true), tour:"caderno" },
-      { id:"notifications", label:"Novidades", icon:"🔔", badge:(hasNyxNews||showNudge) ? "nova" : null, onClick:()=>setShowStudentNotifications(true), tour:"novidades" },
-      { id:"feedback", label:"Feedback da aula", icon:"💬", badge:classSent ? "✓" : null, onClick:()=>setShowClassFeedback(true), tour:"feedback-aula" },
-      { id:"sites", label:"Sites da turma", icon:"🔗", badge:classLinks.length || null, onClick:()=>setShowClassLinks(true), tour:"sites-turma" },
-      ...(classMusic?.enabled ? [{ id:"music", label:"Central de músicas", icon:"🎵", badge:classMusic.tracks.length||null, onClick:()=>setShowClassMusic(true), tour:"musica-turma" }] : []),
-      { id:"missions", label:"Missões de hoje", icon:"☀️", onClick:()=>setShowDailyMissions(true), tour:"missoes" },
+      { id:"notebook", label:"Caderno", icon:<ItemIcon id="notebook" />, badge:examNoticeVisible ? "prova" : (notebookUnseen ? "novo" : null), onClick:()=>setShowNotebook(true), tour:"caderno" },
+      { id:"notifications", label:"Novidades", icon:<ItemIcon id="notifications" />, badge:(hasNyxNews||showNudge) ? "nova" : null, onClick:()=>setShowStudentNotifications(true), tour:"novidades" },
+      { id:"feedback", label:"Feedback da aula", icon:<ItemIcon id="feedback" />, badge:classSent ? "✓" : null, onClick:()=>setShowClassFeedback(true), tour:"feedback-aula" },
+      { id:"sites", label:"Sites da turma", icon:<ItemIcon id="sites" />, badge:classLinks.length || null, onClick:()=>setShowClassLinks(true), tour:"sites-turma" },
+      ...(classMusic?.enabled ? [{ id:"music", label:"Central de músicas", icon:<ItemIcon id="music" />, badge:classMusic.tracks.length||null, onClick:()=>setShowClassMusic(true), tour:"musica-turma" }] : []),
+      { id:"missions", label:"Missões de hoje", icon:<ItemIcon id="missions" />, onClick:()=>setShowDailyMissions(true), tour:"missoes" },
     ]},
     { id:"explore", label:"Explorar", items:[
-      { id:"trail", label:"Jornada", icon:"🗺️", onClick:()=>setShowTrail(true), tour:"jornada" },
-      ...(!studyMode ? [{ id:"games", label:"Sala de desafios", icon:"🎮", onClick:()=>setShowGamesMenu(true), tour:"games" }, { id:"sanctuary", label:"Santuário Lunar", icon:"🌙", onClick:()=>setShowLunarSanctuary(true) }] : []),
-      { id:"knowledge", label:"Testar conhecimento", icon:"🧠", onClick:()=>setShowKnowledgeTest(true), tour:"conhecimento" },
-      { id:"free-build", label:"Desafio livre", icon:"🏗️", badge:weeklyChallenge?.weekKey===weekKey()&&weeklyChallenge?.status==="done" ? "✓" : null, onClick:()=>setShowFreeBuild(true), tour:"desafio-livre" },
+      { id:"trail", label:"Jornada", icon:<ItemIcon id="trail" />, onClick:()=>setShowTrail(true), tour:"jornada" },
+      ...(!studyMode ? [{ id:"games", label:"Sala de desafios", icon:<ItemIcon id="games" />, onClick:()=>setShowGamesMenu(true), tour:"games" }, { id:"sanctuary", label:"Santuário Lunar", icon:<ItemIcon id="sanctuary" />, onClick:()=>setShowLunarSanctuary(true) }] : []),
+      { id:"knowledge", label:"Testar conhecimento", icon:<ItemIcon id="knowledge" />, onClick:()=>setShowKnowledgeTest(true), tour:"conhecimento" },
+      { id:"free-build", label:"Desafio livre", icon:<ItemIcon id="free-build" />, badge:weeklyChallenge?.weekKey===weekKey()&&weeklyChallenge?.status==="done" ? "✓" : null, onClick:()=>setShowFreeBuild(true), tour:"desafio-livre" },
     ]},
     { id:"profile", label:"Perfil", items:[
-      { id:"profile", label:"Meu perfil", icon:"🌌", onClick:()=>setShowStudentProfile(true), tour:"perfil-jornada" },
-      ...(!studyMode ? [{ id:"achievements", label:"Conquistas", icon:"🎖️", badge:`${achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/${visibleAchievements(isLangRoom).length}`, onClick:()=>setShowAchievements(true), tour:"conquistas" }, { id:"shop", label:"Loja do Nyx", icon:"🎁", onClick:()=>setShowNyxShop(true) }, { id:"ranking", label:"Ranking da turma", icon:"📊", onClick:()=>setShowRanking(true), tour:"ranking" }, { id:"hall", label:"Hall da Fama", icon:"👑", onClick:()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); } }] : []),
-      { id:"tour", label:"Repetir tour", icon:"🧭", onClick:()=>setTourStep(0), tour:"repetir-tour" },
+      { id:"profile", label:"Meu perfil", icon:<ItemIcon id="profile" />, onClick:()=>setShowStudentProfile(true), tour:"perfil-jornada" },
+      ...(!studyMode ? [{ id:"achievements", label:"Conquistas", icon:<ItemIcon id="achievements" />, badge:`${achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/${visibleAchievements(isLangRoom).length}`, onClick:()=>setShowAchievements(true), tour:"conquistas" }, { id:"shop", label:"Loja do Nyx", icon:<ItemIcon id="shop" />, onClick:()=>setShowNyxShop(true) }, { id:"ranking", label:"Ranking da turma", icon:<ItemIcon id="ranking" />, onClick:()=>setShowRanking(true), tour:"ranking" }, { id:"hall", label:"Hall da Fama", icon:<ItemIcon id="hall" />, onClick:()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); } }] : []),
+      { id:"tour", label:"Repetir tour", icon:<ItemIcon id="tour" />, onClick:()=>setTourStep(0), tour:"repetir-tour" },
     ]},
   ];
   const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : studyMode ? TOUR_STEPS.filter(step=>!["games","santuario","conquistas","ranking","loja","hall"].some(target=>step.sel.includes(`\"${target}\"`))) : TOUR_STEPS;
@@ -3632,7 +3644,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <Sparkles id="nyx-student-sparkles" position="absolute" count={26} />
       {/* navegação lateral — mesma gamificação da barra rápida de baixo, só que fixa à esquerda
           em telas largas; em celular (vw<=700) some daqui e a barra horizontal assume sozinha. */}
-      {!focusMode && vw > 700 && <DashboardSidebar ariaLabel="Navegação do aluno" groups={studentSidebarGroups} />}
+      {!focusMode && vw > 700 && <DashboardSidebar ariaLabel="Navegação do aluno" groups={[studentNavGroup, ...studentSidebarGroups]} />}
       {routineBar}
       {renderHiddenEggs()}
       {classFeedbackModal}
@@ -3781,6 +3793,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           onde já estava. Some no modo foco. */}
       {!focusMode && vw <= 700 && (
         <div style={{ maxWidth:1180, margin:"12px auto 0", padding:"0 14px", display:"flex", gap:8, flexWrap:"wrap" }}>
+          <button type="button" aria-pressed={studentView==="inicio"} onClick={()=>{ setStudentView("inicio"); window.scrollTo({ top:0 }); }} style={{ ...(studentView==="inicio" ? styles.btn("#8b5cf6") : styles.btnGhost), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}><ItemIcon id="inicio" size={15} /> Início</button>
+          <button type="button" aria-pressed={studentView==="aula"} onClick={goToClass} style={{ ...(studentView==="aula" ? styles.btn("#8b5cf6") : styles.btnGhost), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}><ItemIcon id="aula" size={15} /> Aula</button>
           <button onClick={()=>{ setShowTrail(true); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🗺️ Jornada</button>
           <button onClick={()=>setShowAchievements(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎖️ Conquistas · {achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/{visibleAchievements(isLangRoom).length}</button>
           <button onClick={()=>setShowNyxShop(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎁 Loja do Nyx</button>
@@ -3941,6 +3955,28 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         </div>
       )}
 
+      {/* 🏠 página inicial: os mesmos itens da barra lateral, em blocos. O editor continua montado
+          (só escondido) para não perder nada do que estava aberto. */}
+      {studentView === "inicio" && !focusMode && (
+        <StudentHome
+          name={studentName}
+          avatar={avatar}
+          nyxPoints={nyxPoints - nyxSpent}
+          streak={streakCount}
+          fileName={files[active]?.name || "Program.cs"}
+          lines={activeCode.trim() ? activeCode.split("\n").length : 0}
+          hasCode={activeCode.trim().length > 0}
+          todayTopic={contentNameFor((myContentNames||{})[todayKey()], shift)}
+          recap={recapText}
+          turmaLabel={shiftMeta(shift, myTurmas)?.label}
+          groups={studentSidebarGroups}
+          recentAchievements={achievements.slice(-3).reverse().map(id=>achievementInfo(id)).filter(a=>a && visibleAchievements(isLangRoom).some(v=>v.id===a.id))}
+          releases={RELEASES.slice(0, 2)}
+          onGoToClass={goToClass}
+          calm={calmMode}
+        />
+      )}
+      <div style={studentView === "inicio" && !focusMode ? { display:"none" } : undefined}>
       {!focusMode && vw > 700 && (
         <section data-tour="atividade-atual" className="student-current-activity" aria-labelledby="student-current-activity-title">
           <div className="student-current-activity-copy">
@@ -4305,6 +4341,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             <div><code style={{color:"#d4d4d4"}}>Enter</code> → começa uma linha nova já no lugar certo</div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* 🎁 retrospectiva do mês: liberada pelo professor, os números vêm do próprio perfil */}

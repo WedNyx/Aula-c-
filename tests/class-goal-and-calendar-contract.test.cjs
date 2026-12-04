@@ -16,3 +16,7 @@ assert.ok(app.includes('removedClassDaysRef.current.has(`${turmaId}|${tk}`)'))
 assert.ok(app.includes('if (has) removedClassDaysRef.current.add('))
 
 console.log('Meta da turma recalcula do zero e o calendário respeita o dia removido pelo professor.')
+
+// página inicial: o tour sempre volta para a tela da aula (os passos apontam para o editor)
+assert.ok(app.includes('useEffect(() => { if (tourStep >= 0) setStudentView("aula"); }, [tourStep]);'))
+assert.ok(app.indexOf('const [tourStep, setTourStep]') < app.indexOf('if (tourStep >= 0) setStudentView("aula")'), 'o efeito vem depois da declaração de tourStep')
