@@ -1087,8 +1087,15 @@ export function installExpressions(Compiler) {
     }
     if (["&", "|", "^"].includes(op)) {
       if (!isIntegral(L) || !isIntegral(R)) err();
+      if (t === "long" || t === "ulong") {
+        // 64 bits com BigInt (o & | ^ do JavaScript corta em 32 bits)
+        const B = v => BigInt(Math.trunc(codeOf(v)));
+        const g = op === "&" ? (a, b) => B(a) & B(b) : op === "|" ? (a, b) => B(a) | B(b) : (a, b) => B(a) ^ B(b);
+        const conv = t === "long" ? r => Number(BigInt.asIntN(64, r)) : r => Number(BigInt.asUintN(64, r));
+        return lift((a, b) => conv(g(a, b)), t);
+      }
       const f = op === "&" ? (a, b) => codeOf(a) & codeOf(b) : op === "|" ? (a, b) => codeOf(a) | codeOf(b) : (a, b) => codeOf(a) ^ codeOf(b);
-      return lift(t === "long" || t === "ulong" ? f : (a, b) => wrap(f(a, b), t), t);
+      return lift((a, b) => wrap(f(a, b), t), t);
     }
     const isInt = INT_TYPES.has(t);
     const chars = L === "char" || R === "char";
@@ -1099,7 +1106,12 @@ export function installExpressions(Compiler) {
       case "-": f = isInt ? (a, b) => wrap(a - b, t) : (a, b) => a - b; break;
       case "*": f = isInt ? (t === "int" ? (a, b) => Math.imul(a, b) : (a, b) => wrap(a * b, t)) : (a, b) => a * b; break;
       case "/":
-        if (isInt) f = (a, b) => { if (b === 0) throw divZero(); return wrap(Math.trunc(a / b), t); };
+        if (isInt) f = (a, b) => {
+          if (b === 0) throw divZero();
+          // int.MinValue / -1 não cabe: o .NET lança OverflowException mesmo sem "checked"
+          if (b === -1 && ((t === "int" && a === -2147483648) || (t === "long" && a <= -9223372036854775808))) throw exc("OverflowException", "Arithmetic operation resulted in an overflow.");
+          return wrap(Math.trunc(a / b), t);
+        };
         else if (t === "decimal") f = (a, b) => { if (b === 0) throw divZero(); return a / b; };
         else f = (a, b) => a / b;
         break;
@@ -1352,6 +1364,14 @@ export function installExpressions(Compiler) {
       const self = this;
       this.checkBoxedTest(c.t, to, e);
       return this.mapE(c, to, v => self.dynConv(v, to, "unbox"));
+    }
+    // (B)a de classe base para filha: confere o objeto de verdade, como o .NET
+    if (c.t && c.t.cls && to && to.cls && !canImplicit(c.t, to)) {
+      const test = this.typeTest(to);
+      return this.mapE(c, to, v => {
+        if (v === null || v === undefined || test(v)) return v;
+        throw exc("InvalidCastException", `Unable to cast object of type '${v.cls ? v.cls.name : "?"}' to type '${to.cls.name}'.`);
+      });
     }
     return this.convert(c, c.t, to, true);
   };

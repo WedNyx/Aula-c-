@@ -676,6 +676,11 @@ export class Compiler {
       if ((to === "object" || to === "dynamic") && from === "float") return null;
       return null;
     }
+    if (to.nullable && from && from.nullable) {
+      // int? -> long?: null continua null, o resto converte normalmente
+      const inner = this.convFn(from.nullable, to.nullable, explicit);
+      return inner ? v => (v === null || v === undefined ? null : inner(v)) : null;
+    }
     if (to.nullable) return this.convFn(from, to.nullable, explicit);
     if (from && from.nullable) {
       const inner = this.convFn(from.nullable, to, explicit);
@@ -1202,7 +1207,7 @@ export class Compiler {
 
   // devolve os itens de uma coleção + verificação de "coleção modificada durante o foreach"
   iterate(src) {
-    if (typeof src === "string") return { items: [...src] };
+    if (typeof src === "string") return { items: src.split("") }; // char do C# = unidade UTF-16 (emoji conta 2)
     if (src instanceof CsArray) return { items: src.data }; // vetor: lê ao vivo (pode mudar elementos durante o foreach)
     if (src instanceof CsList) {
       const ver = src.version;

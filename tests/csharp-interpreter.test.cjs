@@ -251,6 +251,16 @@ class Program { static void Main() {
   await expectOut('sufixos u e UL', 'uint n = 1u; ulong m = 1UL; Console.WriteLine(n + m);', '2\n')
   await expectOut('break logo depois de mudar a lista', 'var xs = new List<int>{1,2,3}; foreach (int x in xs) { xs.Remove(x); break; } Console.WriteLine(xs.Count);', '2\n')
   await expectOut('Array.Copy no mesmo vetor', 'int[] a = {1,2,3,4}; Array.Copy(a, 0, a, 1, 3); Console.WriteLine(string.Join(",", a));', '1,1,2,3\n')
+  // quinta rodada da revisão do Codex
+  await expectOut('struct igual por valor em listas', 'struct S { public int X; } class Program { static void Main() { var a = new S(); var xs = new List<S>{a}; Console.WriteLine(xs.Contains(a)); Console.WriteLine(xs.IndexOf(a)); } }', 'True\n0\n')
+  await expectOut('object[] como lista de argumentos do formato', 'object[] values = {1, 2}; Console.WriteLine("{0} {1}", values); Console.WriteLine(string.Format("{0}-{1}", values));', '1 2\n1-2\n')
+  await expectOut('& | ^ em long com 64 bits', 'long n = 4294967296; Console.WriteLine(n | 1); Console.WriteLine(n & (n + 5)); Console.WriteLine(n ^ 3);', '4294967297\n4294967296\n4294967299\n')
+  await expectOut('emoji conta como 2 char (UTF-16)', 'int count = 0; foreach (char c in "😀") count++; Console.WriteLine(count); Console.WriteLine("😀".Count()); Console.WriteLine("😀".ToCharArray().Length);', '2\n2\n2\n')
+  await expectOut('DefaultIfEmpty com valor', 'Console.WriteLine(new int[]{}.DefaultIfEmpty(42).First()); Console.WriteLine(new int[]{7}.DefaultIfEmpty(42).First());', '42\n7\n')
+  await expectOut('int.MinValue / -1 dá OverflowException', 'int a = int.MinValue; int b = -1; try { Console.WriteLine(a / b); } catch (OverflowException) { Console.WriteLine("overflow"); }', 'overflow\n')
+  await expectOut('DateTime.MinValue é o ano 1', 'Console.WriteLine(DateTime.MinValue.Year);', '1\n')
+  await expectOut('(B)a de base para filha confere o objeto', 'class A {} class B : A {} class Program { static void Main() { A a = new A(); try { B b = (B)a; Console.WriteLine("cast succeeded"); } catch (InvalidCastException) { Console.WriteLine("invalid cast"); } A ok = new B(); B b2 = (B)ok; Console.WriteLine("ok"); } }', 'invalid cast\nok\n')
+  await expectOut('int? para long? mantém null', 'int? a = null; long? b = a; Console.WriteLine(b.HasValue); int? c = 5; long? d = c; Console.WriteLine(d);', 'False\n5\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

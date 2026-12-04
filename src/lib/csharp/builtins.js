@@ -29,6 +29,8 @@ function dotnetTicks(d) {
   return (wall.getTime() - epoch.getTime()) * 10000;
 }
 
+const isObjArray = t => !!(t && t.arr && (t.arr === "object" || t.arr === "dynamic") && (t.dims || 1) === 1);
+
 export class CsKeyInfo { constructor(ch) { this.keyChar = ch; } }
 
 const lambdaT = (params, ret = "dynamic") => ({ fn: true, params, ret });
@@ -146,7 +148,8 @@ export class Builtins {
     if (cs.length >= 2) {
       if (cs[0].t !== "string" && !isDyn(cs[0].t)) this.err(argNodes[0].e, "CS1503", `Argumento 1: não é possível converter de ${tq(cs[0].t)} para "string"`);
       const types = cs.slice(1).map(c => c.t);
-      // Console.WriteLine("{0}", vetor) com um único vetor de objetos
+      // Console.WriteLine("{0} {1}", vetorDeObject): o vetor É a lista de argumentos (params object[])
+      if (cs.length === 2 && isObjArray(cs[1].t)) return { cs, build: vals => this.composite(vals[0], vals[1] ? vals[1].data : [], vals[1] ? vals[1].data.map(() => "dynamic") : []) };
       return { cs, build: vals => this.composite(vals[0], vals.slice(1), types) };
     }
     if (cs.length === 1) {
@@ -199,7 +202,7 @@ export class Builtins {
         if (name === "Now") return this.c.E("DateTime", () => new CsDateTime(rt.now()));
         if (name === "UtcNow") return this.c.E("DateTime", () => { const d = rt.now(); return new CsDateTime(new Date(d.getTime() + d.getTimezoneOffset() * 60000)); });
         if (name === "Today") return this.c.E("DateTime", () => { const d = rt.now(); return new CsDateTime(new Date(d.getFullYear(), d.getMonth(), d.getDate())); });
-        if (name === "MinValue") return this.c.E("DateTime", () => new CsDateTime(new Date(1, 0, 1)));
+        if (name === "MinValue") return this.c.E("DateTime", () => { const d = new Date(2000, 0, 1); d.setFullYear(1, 0, 1); return new CsDateTime(d); });
         if (name === "MaxValue") return this.c.E("DateTime", () => new CsDateTime(new Date(9999, 11, 31, 23, 59, 59)));
         break;
       case "TimeSpan":
@@ -557,6 +560,7 @@ export class Builtins {
         if (argNodes.length < 1) this.arity(argNodes, at, "string", name, 1);
         const cs = this.args(argNodes, sc);
         const types = cs.slice(1).map(x => x.t);
+        if (cs.length === 2 && isObjArray(cs[1].t)) return this.fn("string", cs, (f, arr) => self.composite(f, arr ? arr.data : [], arr ? arr.data.map(() => "dynamic") : []));
         return this.fn("string", cs, (f, ...vals) => self.composite(f, vals, types));
       }
       case "Compare": {
@@ -1191,7 +1195,7 @@ export class Builtins {
         const cs = A();
         return S("string", cs, (s, w, ch = " ") => { if (w < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required. (Parameter 'totalWidth')"); return name === "PadLeft" ? s.padStart(w, ch) : s.padEnd(w, ch); });
       }
-      case "ToCharArray": { const cs = A(); return S({ arr: "char", dims: 1 }, cs, (s, i, k) => new CsArray("char", [...(i === undefined ? s : s.substr(i, k))])); }
+      case "ToCharArray": { const cs = A(); return S({ arr: "char", dims: 1 }, cs, (s, i, k) => new CsArray("char", (i === undefined ? s : s.substr(i, k)).split(""))); }
       case "Equals": {
         this.arity(argNodes, node, "string", name, 1, 2);
         const cs = A();
@@ -1655,7 +1659,11 @@ export class Builtins {
           throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')");
         });
       }
-      case "DefaultIfEmpty": return FD(seqT(et), [], xs => new CsSeq(et, xs.length ? xs : [c.defaultValue(et)]));
+      case "DefaultIfEmpty": {
+        const dv = n ? [c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e)] : [];
+        const def = c.defaultValue(et);
+        return FD(seqT(et), dv, (xs, v) => new CsSeq(et, xs.length ? xs : [n ? v : def]));
+      }
       case "Aggregate": {
         if (n === 1) { const f = lam(0, [et, et]); return G(et, [f], function* (xs, fn) { if (!xs.length) throw noElements(); let acc = xs[0]; for (const v of xs.slice(1)) acc = yield* call(fn, [acc, v]); return acc; }); }
         const seed = raw(0);

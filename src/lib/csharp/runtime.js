@@ -458,7 +458,8 @@ export function valuesEqual(a, b) {
   if (typeof a === "number" && typeof b === "number") return a === b || (Number.isNaN(a) && Number.isNaN(b));
   if (a instanceof CsDateTime && b instanceof CsDateTime) return a.d.getTime() === b.d.getTime();
   if (a instanceof CsKeyValue && b instanceof CsKeyValue) return valuesEqual(a.Key, b.Key) && valuesEqual(a.Value, b.Value);
-  if (a && b && a.cls && b.cls && a.cls === b.cls && a.cls.isRecord) {
+  // record e struct: iguais quando os campos são iguais; classe comum compara pela referência
+  if (a && b && a.cls && b.cls && a.cls === b.cls && (a.cls.isRecord || a.cls.kind === "struct")) {
     return Object.keys(a.f).every(k => valuesEqual(a.f[k], b.f[k]));
   }
   return false;
