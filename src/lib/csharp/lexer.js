@@ -164,8 +164,12 @@ export function tokenize(src, file = "Program.cs") {
       if (suf === "f") { kind = "float"; adv(); }
       else if (suf === "d") { kind = "double"; adv(); }
       else if (suf === "m") { kind = "decimal"; adv(); }
-      else if (suf === "l") { kind = "long"; adv(); if ((peek() || "").toLowerCase() === "u") adv(); }
-      else if (suf === "u") { kind = "long"; adv(); if ((peek() || "").toLowerCase() === "l") adv(); }
+      else if (suf === "l") { kind = "long"; adv(); if ((peek() || "").toLowerCase() === "u") { adv(); kind = "ulong"; } }
+      else if (suf === "u") {
+        adv();
+        if ((peek() || "").toLowerCase() === "l") { adv(); kind = "ulong"; }
+        else kind = Number(s.replace(/_/g, "")) > 4294967295 ? "ulong" : "uint";
+      }
       const num = Number(s.replace(/_/g, ""));
       if (kind === "int" && !Number.isFinite(num)) err("Número grande demais", "CS1021", tl, tc);
       if (kind === "int" && num > 2147483647) kind = num > 9223372036854775807 ? "double" : "long";

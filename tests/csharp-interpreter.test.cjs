@@ -244,6 +244,13 @@ class Program { static void Main() {
   await expectOut('foreach em vetor vê mudanças nos elementos', 'int[] a = {1,2,3}; foreach (int x in a) { Console.Write(x); a[1] = 9; } Console.WriteLine();', '193\n')
   await expectOut('DateTime.Ticks desde o ano 1', 'Console.WriteLine(new DateTime(1970, 1, 1).Ticks); Console.WriteLine(new DateTime(2024, 2, 29, 10, 30, 0).Ticks);', '621355968000000000\n638447994000000000\n')
   await expectException('Chunk(0)', 'Console.WriteLine(new int[]{1}.Chunk(0).First().Length);', 'ArgumentOutOfRangeException')
+  // quarta rodada da revisão do Codex
+  await expectOut('bool? com & e | (três valores)', 'bool? n = null; Console.WriteLine((false & n).HasValue); Console.WriteLine((true | n).HasValue); Console.WriteLine((true & n).HasValue);', 'True\nTrue\nFalse\n')
+  await expectOut('Array.Sort com início e tamanho', 'int[] a = {9,3,2,8}; Array.Sort(a, 1, 2); Console.WriteLine(string.Join(",", a));', '9,2,3,8\n')
+  await expectOut('Sum/Average/Max com int?', 'int?[] a = {1, null, 3}; Console.WriteLine(a.Average()); Console.WriteLine(a.Sum()); Console.WriteLine(a.Max()); int?[] z = {null}; Console.WriteLine(z.Average() == null);', '2\n4\n3\nTrue\n')
+  await expectOut('sufixos u e UL', 'uint n = 1u; ulong m = 1UL; Console.WriteLine(n + m);', '2\n')
+  await expectOut('break logo depois de mudar a lista', 'var xs = new List<int>{1,2,3}; foreach (int x in xs) { xs.Remove(x); break; } Console.WriteLine(xs.Count);', '2\n')
+  await expectOut('Array.Copy no mesmo vetor', 'int[] a = {1,2,3,4}; Array.Copy(a, 0, a, 1, 3); Console.WriteLine(string.Join(",", a));', '1,1,2,3\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

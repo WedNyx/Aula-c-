@@ -1155,7 +1155,7 @@ export class Compiler {
         const cv = conv ? conv(v) : v;
         if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
         const r = body.s ? body.s(fr) : yield* body.g(fr);
-        if (r === BRK) break;
+        if (r === BRK) return 0; // break não avança o enumerador: sem verificação final
         if (r === RET) return RET;
         rt.line = line;
       }
@@ -1177,7 +1177,7 @@ export class Compiler {
             const cv = conv ? conv(v) : v;
             if (perIter) fr.__iterVal = cv; else fr.v[slot] = cv;
             const r = bs(fr);
-            if (r === BRK) break;
+            if (r === BRK) return 0;
             if (r === RET) return RET;
             rt.line = line;
           }

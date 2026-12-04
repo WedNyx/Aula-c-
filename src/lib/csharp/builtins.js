@@ -609,6 +609,18 @@ export class Builtins {
           const [cmp] = rest(1, [lambdaT([et, et], "int")]);
           return this.gen("void", [first, cmp], function* (arr, f) { chkArr(arr); arr.data = yield* self.sortGen(arr.data, function* (a, b) { return yield* f.invoke([a, b]); }); });
         }
+        if (argNodes.length === 3) {
+          const [i0, n0] = rest(1, ["int", "int"]);
+          return this.fn("void", [first, i0, n0], (arr, i, n) => {
+            chkArr(arr);
+            if (i < 0 || n < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required. (Parameter 'index')");
+            if (i + n > arr.data.length) throw exc("ArgumentException", "Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection.");
+            const part = arr.data.slice(i, i + n);
+            self.sortSync(part, et);
+            arr.data.splice(i, n, ...part);
+          });
+        }
+        if (argNodes.length !== 1) this.unsupported(at, "essa forma de Array.Sort");
         return this.fn("void", [first], arr => { chkArr(arr); self.sortSync(arr.data, et); });
       }
       case "Reverse": return this.fn("void", [first, ...rest(1)], (arr, i, n) => { chkArr(arr); if (i === undefined) arr.data.reverse(); else { const part = arr.data.slice(i, i + n).reverse(); arr.data.splice(i, n, ...part); } });
@@ -620,8 +632,16 @@ export class Builtins {
         const r = rest(1);
         return this.fn("void", [first, ...r], (src, a, b, d, e) => {
           chkArr(src);
-          if (r.length === 2) { const dst = a, len = b; if (len > src.data.length || len > dst.data.length) throw exc("ArgumentException", "Source array was not long enough. Check the source index, length, and the array's lower bounds. (Parameter 'sourceArray')"); for (let i = 0; i < len; i++) dst.data[i] = src.data[i]; }
-          else { const si = a, dst = b, di = d, len = e; for (let i = 0; i < len; i++) { if (si + i >= src.data.length || di + i >= dst.data.length) throw exc("ArgumentException", "Destination array was not long enough."); dst.data[di + i] = src.data[si + i]; } }
+          // copia a partir de uma foto da origem: funciona mesmo quando origem e destino se sobrepõem
+          if (r.length === 2) { const dst = a, len = b; if (len > src.data.length || len > dst.data.length) throw exc("ArgumentException", "Source array was not long enough. Check the source index, length, and the array's lower bounds. (Parameter 'sourceArray')"); const snap = src.data.slice(0, len); for (let i = 0; i < len; i++) dst.data[i] = snap[i]; }
+          else {
+            const si = a, dst = b, di = d, len = e;
+            if (si < 0 || di < 0 || len < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required.");
+            if (si + len > src.data.length) throw exc("ArgumentException", "Source array was not long enough. Check the source index, length, and the array's lower bounds. (Parameter 'sourceArray')");
+            if (di + len > dst.data.length) throw exc("ArgumentException", "Destination array was not long enough. Check the destination index, length, and the array's lower bounds. (Parameter 'destinationArray')");
+            const snap = src.data.slice(si, si + len);
+            for (let i = 0; i < len; i++) dst.data[di + i] = snap[i];
+          }
         });
       }
       case "Resize": {
@@ -1539,11 +1559,19 @@ export class Builtins {
       case "Sum": case "Average": case "Min": case "Max": {
         const s = n ? lam(0, [et]) : null;
         let vt = s ? selRet(s) : et;
+        // int?/double?: os null são ignorados; Average/Min/Max de nada dá null, Sum dá 0
+        const nullableT = vt && vt.nullable ? vt.nullable : null;
+        if (nullableT) vt = nullableT;
         if (!s && !isNumLike(vt) && !isDyn(vt) && (name === "Sum" || name === "Average")) this.err(node.callee || node, "CS1929", `${tq(t)} não contém uma definição para ${Q(name)} que aceite números (os itens são ${tq(vt)})`);
-        const rt = name === "Average" ? (vt === "decimal" ? "decimal" : vt === "float" ? "float" : "double") : (name === "Sum" ? numT(vt) : vt);
+        let rt = name === "Average" ? (vt === "decimal" ? "decimal" : vt === "float" ? "float" : "double") : (name === "Sum" ? numT(vt) : vt);
+        if (nullableT) rt = { nullable: rt };
         return G(rt, s ? [s] : [], function* (xs, f) {
-          const vals = [];
+          let vals = [];
           for (const v of xs) vals.push(f ? yield* call(f, [v]) : v);
+          if (nullableT) {
+            vals = vals.filter(v => v !== null && v !== undefined);
+            if (!vals.length) return name === "Sum" ? 0 : null;
+          }
           const nums = vals.map(v => (typeof v === "string" && v.length === 1 && vt === "char" && name !== "Min" && name !== "Max" ? v.charCodeAt(0) : v));
           if (name === "Sum") { let sum = 0; for (const v of nums) sum += v; if (rt === "int") { if (sum > 2147483647 || sum < -2147483648) throw exc("OverflowException", "Arithmetic operation resulted in an overflow."); } return sum; }
           if (!nums.length) throw noElements();

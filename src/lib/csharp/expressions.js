@@ -1046,6 +1046,14 @@ export function installExpressions(Compiler) {
       if ((L && L.en) !== (R && R.en) && (isNumLike(L) || isNumLike(R))) err();
       return { t: "bool", f: (a, b) => valuesEqual(a, b) !== neg };
     }
+    // bool? com & e |: lógica de três valores (false & null = false, true | null = true)
+    if ((op === "&" || op === "|") && L === "bool" && R === "bool" && nullable) {
+      const isNull = v => v === null || v === undefined;
+      const f = op === "&"
+        ? (a, b) => (a === false || b === false ? false : isNull(a) || isNull(b) ? null : true)
+        : (a, b) => (a === true || b === true ? true : isNull(a) || isNull(b) ? null : false);
+      return { t: { nullable: "bool" }, f };
+    }
     // lógicos sem curto-circuito
     if ((op === "&" || op === "|" || op === "^") && L === "bool" && R === "bool") {
       return lift(op === "&" ? (a, b) => a && b : op === "|" ? (a, b) => a || b : (a, b) => a !== b, "bool");
