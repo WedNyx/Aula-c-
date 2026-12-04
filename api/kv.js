@@ -1271,7 +1271,7 @@ const store = {
       const clean = await Promise.all(items.map(item => mirrorOnRead(item.key, item.value)))
       if (clean.every(Boolean)) return items
       await syncDirtyKeys(100)
-      return primaryStore.listWithValues(prefix)
+      return await primaryStore.listWithValues(prefix) // await: uma falha aqui ainda cai na cópia
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
       if (!replicaReady) throw error

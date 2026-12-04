@@ -8,6 +8,7 @@ const app = fs.readFileSync('src/App.jsx', 'utf8')
 assert.ok(!app.includes('const pointsByName = new Map();'), 'a soma não pode acumular nomes antigos num mapa que nunca encolhe')
 assert.ok(app.includes('points = new Map(legacy.map(n => [n, fullPoints.get(n)]));'))
 assert.ok(app.includes('Date.now() - lastFull > 10 * 60 * 1000'))
+assert.ok(app.includes('if (!all.length && fullPoints) return;'), 'releitura completa que falha não pode trocar o total por uma foto antiga')
 
 // calendário: dia tirado à mão pelo professor não volta sozinho na próxima atualização
 assert.ok(app.includes('const removedClassDaysRef = useRef(new Set());'))

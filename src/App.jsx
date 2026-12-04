@@ -1511,6 +1511,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         let points;
         if (!fullPoints || Date.now() - lastFull > 10 * 60 * 1000) {
           const all = await listStudents();
+          // falha na releitura de 10 em 10 min: mantém o total que já está na tela (a foto antiga
+          // da lista completa não tem os pontos que vieram pelos resumos depois dela)
+          if (!all.length && fullPoints) return;
           if (all.length) {
             fullPoints = new Map(all.filter(sameShift).map(s => [s.name, s.nyxPoints || 0]));
             lastFull = Date.now();
