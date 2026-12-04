@@ -4,7 +4,7 @@
 //    pode precisar esperar o aluno digitar — Console.ReadLine — ou Thread.Sleep).
 import { CompileError, UnsupportedError, CsException } from "./errors.js";
 import {
-  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
+  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
 } from "./runtime.js";
@@ -226,7 +226,8 @@ export class Compiler {
     return {
       rt: this.rt,
       *run() {
-        for (const cls of self.classes.values()) self.ensureStatics(cls);
+        // classes são inicializadas no primeiro uso (static C() roda quando C é usada pela primeira vez)
+        if (entry.cls) self.ensureStatics(entry.cls);
         const args = entry.params && entry.params.length ? [new CsArray("string", [])] : [];
         return yield* self.invoke(entry, null, args);
       },
@@ -640,6 +641,17 @@ export class Compiler {
     const from = c.t;
     if (from === "void") this.err(node, "CS0029", `Não é possível converter implicitamente tipo "void" em ${tq(to)} (o método não devolve valor)`);
     if (c.lambda && to.fn) return c;
+    if (c.group && c.group.length > 1 && to && to.fn && to.params) {
+      // grupo de métodos sobrecarregados: escolhe a versão que combina com o delegate (Func<int,int> -> F(int))
+      const m = c.group.find(x => x.params.length === to.params.length && x.params.every((p, i) => sameType(p.type, to.params[i])));
+      if (m) {
+        const self = this;
+        const bind = o => self.makeDelegate(m, m.isStatic ? null : o);
+        if (c.recvS) { const rs = c.recvS; return this.E(to, fr => bind(rs(fr))); }
+        if (c.recvG) { const rg = c.recvG; return this.E(to, null, function* (fr) { return bind(yield* rg(fr)); }); }
+        return this.E(to, fr => bind(fr.self));
+      }
+    }
     if (!canImplicit(from, to, c.cv)) {
       if (from === "null") this.err(node, "CS0037", `Não é possível converter null em ${tq(to)} porque ele é um tipo de valor não anulável`);
       if (c.methodGroup) this.err(node, "CS0428", `Não é possível converter o grupo de métodos ${Q(c.methodGroup)} no tipo não delegado ${tq(to)}. Você pretendia invocar o método? (faltou o "()")`);
@@ -1126,7 +1138,9 @@ export class Compiler {
     let varT = this.resolveType(st.type, sc, true);
     if (varT === null) varT = elemT;
     else if (!canExplicit(elemT, varT)) this.err(st.type, "CS0030", `Não é possível converter tipo ${tq(elemT)} em ${tq(varT)}`);
-    const conv = this.convFn(elemT, varT, true);
+    const conv0 = this.convFn(elemT, varT, true);
+    const isStructVar = varT && varT.cls && varT.cls.kind === "struct";
+    const conv = isStructVar ? (conv0 ? v => copyVal(conv0(v)) : copyVal) : conv0; // a variável do foreach é uma cópia da struct
     if (sc.conflict(st.name)) this.err({ line: st.nameLine, col: st.nameCol }, "CS0136", `Uma variável local chamada ${Q(st.name)} não pode ser declarada neste escopo porque esse nome é usado em um escopo delimitador`);
     // com lambda no corpo, cada volta precisa da própria variável (() => i lembra o i daquela volta):
     // o corpo roda num frame novo por iteração

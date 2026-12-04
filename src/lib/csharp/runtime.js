@@ -74,7 +74,7 @@ export class LazySeq extends CsSeq {
   static stream(elemType, iterFn) { return new LazySeq(elemType, null, iterFn); }
   *elements() { if (this.iterFn) yield* this.iterFn(); else yield* this.materialize().items; }
   materialize() {
-    if (this.iterFn) return { items: [...this.iterFn()] };
+    if (this.iterFn) return new CsSeq(this.elemType, [...this.iterFn()]);
     const it = this.producer();
     const r = it.next();
     if (!r.done) throw new CsException("NotSupportedException", "Console.ReadLine dentro de uma consulta LINQ não é suportado no terminal do navegador.");
@@ -84,6 +84,14 @@ export class LazySeq extends CsSeq {
   set items(v) { /* calculado sob demanda */ }
 }
 // chama um lambda (gerador) de forma síncrona, dentro de uma sequência preguiçosa
+// struct é valor: ao copiar para outra coleção/variável, vira um objeto novo (campos struct também)
+export function copyVal(v) {
+  if (!(v instanceof CsObject) || v.cls.kind !== "struct") return v;
+  const o = new CsObject(v.cls);
+  for (const [k, x] of Object.entries(v.f)) o.f[k] = copyVal(x);
+  return o;
+}
+
 export function callSync(f, args) {
   const it = f.invoke(args);
   const r = it.next();

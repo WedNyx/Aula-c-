@@ -2,7 +2,7 @@
 // HashSet, Queue, Stack, StringBuilder, Random, DateTime e LINQ.
 import { CompileError, CsException } from "./errors.js";
 import {
-  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, callSync, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
+  CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, callSync, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
@@ -1251,7 +1251,7 @@ export class Builtins {
         return LG("void", [cmp], function* (l, f) { l.items = yield* self.sortGen(l.items, function* (a, b) { return yield* f.invoke([a, b]); }); mod(l); });
       }
       case "Reverse": if (n === 0) return L("void", [], l => { l.items.reverse(); mod(l); }); return L("void", [arg(0, "int"), arg(1, "int")], (l, i, k) => { const p = l.items.slice(i, i + k).reverse(); l.items.splice(i, k, ...p); mod(l); });
-      case "ToArray": return L({ arr: et, dims: 1 }, [], l => new CsArray(et, l.items.slice()));
+      case "ToArray": return L({ arr: et, dims: 1 }, [], l => new CsArray(et, l.items.map(copyVal)));
       case "GetRange": return L(t, [arg(0, "int"), arg(1, "int")], (l, i, k) => { if (i < 0 || k < 0 || i + k > l.items.length) throw exc("ArgumentException", "Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection."); return new CsList(et, l.items.slice(i, i + k)); });
       case "Find": case "FindLast": case "FindIndex": case "FindLastIndex": case "FindAll": case "Exists": case "TrueForAll": {
         const rett = { Find: et, FindLast: et, FindIndex: "int", FindLastIndex: "int", FindAll: t, Exists: "bool", TrueForAll: "bool" }[name];
@@ -1396,7 +1396,7 @@ export class Builtins {
       }
       case "Contains": return F("bool", [arg(0, et)], (q, v) => q.items.some(x => valuesEqual(x, v)));
       case "Clear": return F("void", [], q => { q.items = []; });
-      case "ToArray": return F({ arr: et, dims: 1 }, [], q => new CsArray(et, isQ ? q.items.slice() : q.items.slice().reverse()));
+      case "ToArray": return F({ arr: et, dims: 1 }, [], q => new CsArray(et, (isQ ? q.items.slice() : q.items.slice().reverse()).map(copyVal)));
       default: return null;
     }
   }
@@ -1523,8 +1523,19 @@ export class Builtins {
       }
       case "SelectMany": {
         const s = lam(0, [et]);
-        const rt = elemTypeOf(selRet(s));
-        return SD(seqT(rt), [s], function* (src, f) { for (const v of stream(src)) { const inner = callSync(f, [v]); yield* (inner instanceof LazySeq ? inner.elements() : c.iterate(inner).items); } });
+        const innerT = elemTypeOf(selRet(s));
+        if (n === 2) {
+          // SelectMany(coleção, (externo, interno) => resultado)
+          const r = lam(1, [et, innerT]);
+          const rt = selRet(r);
+          return SD(seqT(rt), [s, r], function* (src, f, g) {
+            for (const v of stream(src)) {
+              const inner = callSync(f, [v]);
+              for (const w of (inner instanceof LazySeq ? inner.elements() : c.iterate(inner).items)) yield callSync(g, [v, w]);
+            }
+          });
+        }
+        return SD(seqT(innerT), [s], function* (src, f) { for (const v of stream(src)) { const inner = callSync(f, [v]); yield* (inner instanceof LazySeq ? inner.elements() : c.iterate(inner).items); } });
       }
       case "OrderBy": case "OrderByDescending": case "ThenBy": case "ThenByDescending": {
         const s = lam(0, [et]);
@@ -1636,8 +1647,8 @@ export class Builtins {
           }
         });
       }
-      case "ToList": return F({ gen: "List", args: [et] }, [], xs => new CsList(et, xs.slice()));
-      case "ToArray": return F({ arr: et, dims: 1 }, [], xs => new CsArray(et, xs.slice()));
+      case "ToList": return F({ gen: "List", args: [et] }, [], xs => new CsList(et, xs.map(copyVal)));
+      case "ToArray": return F({ arr: et, dims: 1 }, [], xs => new CsArray(et, xs.map(copyVal)));
       case "ToHashSet": return F({ gen: "HashSet", args: [et] }, [], xs => { const s = new CsSet(et); for (const v of xs) s.add(v); return s; });
       case "ToDictionary": {
         const ks = lam(0, [et]);

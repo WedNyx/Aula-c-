@@ -204,8 +204,17 @@ export function installExpressions(Compiler) {
   P.methodGroupFromClass = function (ms, sc, e, recvC) {
     const self = this;
     if (ms.length > 1) {
+      // várias sobrecargas: escolhe pelo tipo de delegate esperado quando possível (feito em coerce); liga ao objeto certo
       const m0 = ms[0];
-      return { t: { fn: true, params: m0.params.map(p => p.type), ret: m0.ret, group: ms }, methodGroup: m0.name, s: fr => self.makeDelegate(m0, fr.self), g: function* (fr) { return self.makeDelegate(m0, fr.self); }, group: ms };
+      const t0 = { fn: true, params: m0.params.map(p => p.type), ret: m0.ret, group: ms };
+      if (recvC && (recvC.s || recvC.g) && !recvC.static) {
+        const rs = recvC.s, rg = recvC.g;
+        const bindAll = o => { if (o === null || o === undefined) throw nullRef(); return o; };
+        const make = (o, m) => self.makeDelegate(m, o);
+        if (rs) return { t: t0, methodGroup: m0.name, group: ms, recvS: fr => bindAll(rs(fr)), s: fr => make(bindAll(rs(fr)), m0), g: function* (fr) { return make(bindAll(rs(fr)), m0); } };
+        return { t: t0, methodGroup: m0.name, group: ms, recvG: rg, g: function* (fr) { return make(bindAll(yield* rg(fr)), m0); } };
+      }
+      return { t: t0, methodGroup: m0.name, s: fr => self.makeDelegate(m0, fr.self), g: function* (fr) { return self.makeDelegate(m0, fr.self); }, group: ms };
     }
     const m = ms[0];
     if (!m.isStatic && sc.fn.isStatic && !recvC) this.staticErr(e, m);
@@ -888,7 +897,9 @@ export function installExpressions(Compiler) {
     const virt = (m.isVirtual || (m.cls && m.cls.kind === "interface")) && !opts.nonVirtual;
     const ret = m.ret;
     const rt = this.rt, line = e.line;
+    const staticCls = m.isStatic ? m.cls : null;
     return this.E(ret, null, function* (fr) {
+      if (staticCls && staticCls.staticState !== 2) self.ensureStatics(staticCls); // static C() roda no primeiro uso
       let o = null;
       if (getSelf) {
         o = getSelf.s ? getSelf.s(fr) : yield* getSelf.g(fr);
@@ -1443,6 +1454,7 @@ export function installExpressions(Compiler) {
     const call = this.resolveCall(cls.ctors, e.args, sc, e, cls.name);
     const self = this, rt = this.rt, line = e.line;
     return this.E(t, null, function* (fr) {
+      if (cls.staticState !== 2) self.ensureStatics(cls);
       const vals = yield* self.evalArgs(call, fr);
       const o = yield* self.newObject(cls, call.m, vals);
       rt.line = line;

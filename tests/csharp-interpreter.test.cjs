@@ -268,6 +268,13 @@ class Program { static void Main() {
   await expectOut('AddYears em 29/02', 'Console.WriteLine(new DateTime(2024, 2, 29).AddYears(1).ToString("yyyy-MM-dd"));', '2025-02-28\n')
   await expectOut('SymmetricExceptWith com repetidos', 'var s = new HashSet<int>{1}; s.SymmetricExceptWith(new int[]{2,2}); Console.WriteLine(s.Contains(2));', 'True\n')
   await expectOut('Convert com base 16', 'Console.WriteLine(Convert.ToInt32("FFFFFFFF", 16)); Console.WriteLine(Convert.ToInt32("ff", 16)); try { Convert.ToByte("100", 16); } catch (OverflowException) { Console.WriteLine("overflow"); }', '-1\n255\noverflow\n')
+  // sétima rodada da revisão do Codex
+  await expectOut('Select/Where seguido de OrderBy/ThenBy', 'Console.WriteLine(string.Join(",", new int[]{2,1}.Select(x => x).OrderBy(x => x))); Console.WriteLine(string.Join(",", new int[]{3,1,2}.Where(x => x > 1).OrderByDescending(x => x).ThenBy(x => x)));', '1,2\n3,2\n')
+  await expectOut('delegate de método sobrecarregado no objeto certo', 'class C { int X; public C(int x) { X = x; } public string F(string s) => s + "!"; public int F(int x) => X + x; } class Program { static void Main() { var b = new C(7); Func<int,int> f = b.F; Func<string,string> g = b.F; Console.WriteLine(f(2)); Console.WriteLine(g("oi")); } }', '9\noi!\n')
+  await expectOut('ToArray/ToList copiam structs', 'struct S { public int X; } class Program { static void Main() { var xs = new List<S>{new S { X = 1 }}; var a = xs.ToArray(); a[0].X = 7; Console.WriteLine(xs[0].X); var b = xs.Select(s => s).ToList(); var c = b.ToArray(); c[0].X = 9; Console.WriteLine(b[0].X); } }', '1\n1\n')
+  await expectOut('variável do foreach é cópia da struct', 'struct S { public int X; public void Inc() { X++; } } class Program { static void Main() { S[] a = { new S { X = 1 } }; foreach (var s in a) s.Inc(); Console.WriteLine(a[0].X); } }', '1\n')
+  await expectOut('static C() roda no primeiro uso', 'class C { static C() { Console.WriteLine("static"); } public static void F() { Console.WriteLine("method"); } } class D { static D() { Console.WriteLine("nunca"); } } class Program { static void Main() { Console.WriteLine("before"); C.F(); C.F(); } }', 'before\nstatic\nmethod\nmethod\n')
+  await expectOut('SelectMany com seletor de resultado', 'var a = new int[] {1,2}; var b = new int[] {3,4}; Console.WriteLine(string.Join(",", new int[][]{a,b}.SelectMany(x => x, (x,y) => y * 10)));', '10,20,30,40\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
