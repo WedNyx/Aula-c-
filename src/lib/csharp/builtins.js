@@ -486,7 +486,7 @@ export class Builtins {
           else if (mode === 3) r = Math.floor(v * 10 ** digits) / 10 ** digits;
           else if (mode === 4) r = Math.ceil(v * 10 ** digits) / 10 ** digits;
           else r = roundHalfEven(v, digits);
-          if (t === "decimal") return mkDec(r === 0 ? 0 : r, Math.min(scale0, digits)); // Math.Round(2.567m, 2) = 2,57
+          if (t === "decimal") return mkDec(r === 0 ? 0 : r, Number.isNaN(scale0) ? digits : Math.min(scale0, digits)); // Math.Round(2.567m, 2) = 2,57
           return r === 0 ? 0 : r;
         });
       }

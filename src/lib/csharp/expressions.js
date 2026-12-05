@@ -96,7 +96,7 @@ export function installExpressions(Compiler) {
     if (t === "decimal" && typeof v === "number" && e.raw && !/[eE]/.test(e.raw)) {
       const digits = e.raw.replace(/_/g, "");
       const i = digits.indexOf(".");
-      v = mkDec(e.neg ? -Math.abs(v) : v, i < 0 ? 0 : digits.length - i - 1);
+      v = mkDec(v, i < 0 ? 0 : digits.length - i - 1); // o parser já aplicou o sinal (- -2.50m é positivo)
     }
     return this.E(t, () => v, null, { cv: v });
   };

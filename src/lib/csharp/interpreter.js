@@ -726,7 +726,7 @@ export class Compiler {
     if (INT_TYPES.has(to) && INT_TYPES.has(from) && explicit) return v => wrap(v, to);
     if (to === "float" && from !== "float") return v => Math.fround(v);
     if (from === "decimal" && to === "double") return v => +v; // (double)1.50m é 1.5
-    if (to.en && isNumLike(from)) return v => enumValue(to.en, from === "char" ? v.charCodeAt(0) : v);
+    if (to.en && isNumLike(from)) return v => enumValue(to.en, from === "char" ? v.charCodeAt(0) : +v); // +v tira a escala do decimal
     if (from && from.en && isNumLike(to)) return to === "char" ? v => String.fromCharCode(v.value) : v => v.value;
     if (from && from.en && to.en) return v => enumValue(to.en, v.value);
     return null;
@@ -1471,7 +1471,7 @@ export class Compiler {
         if (l.def) { if (seen.has("default")) this.err(l, "CS0152", 'O rótulo "default:" já ocorre nesta instrução switch'); seen.add("default"); return { def: true }; }
         const m = this.compilePattern(l.pat, val.t, inner);
         if (m.cv !== undefined) {
-          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : typeof m.cv + ":" + m.cv;
+          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? "number:" + m.cv.v : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
           if (seen.has(key)) this.err(l, "CS0152", `O rótulo "case ${this.str(m.cv)}:" já ocorre nesta instrução switch`);
           seen.add(key);
         }

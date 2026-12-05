@@ -208,8 +208,14 @@ export function shortestScale(v) {
   const i = t.indexOf(".");
   return i < 0 ? 0 : t.length - i - 1;
 }
-export function decScale(x) { return x instanceof CsDecimal ? x.s : shortestScale(+x); }
+// NaN = escala desconhecida (resultado de divisão não exata, como 1m / 3m): o valor não é arredondado
+export function decScale(x) {
+  if (x instanceof CsDecimal) return x.s;
+  const v = Math.abs(+x);
+  return Number(v.toPrecision(15)) === v ? shortestScale(v) : NaN;
+}
 export function mkDec(v, s) {
+  if (Number.isNaN(s)) return Number(v);
   s = Math.max(0, Math.min(28, s));
   const r = s <= 20 ? Number(Number(v).toFixed(s)) : Number(v);
   if (Object.is(r, -0)) return mkDec(0, s);
