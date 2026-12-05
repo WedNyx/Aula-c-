@@ -519,10 +519,22 @@ export class Compiler {
   // inicializa os campos static de uma classe na primeira vez que alguém usa a classe
   // (A.X = B.Y funciona mesmo com B declarada depois de A)
   ensureStatics(cls) {
-    if (cls.staticState) return; // 1 = inicializando (ciclo: usa os valores padrão), 2 = pronta
+    // 1 = inicializando (ciclo: usa os valores padrão), 2 = pronta, 3 = falhou
+    if (cls.staticState === 3) throw cls.staticError; // classe cuja inicialização falhou fica inutilizável, como no .NET
+    if (cls.staticState) return;
     cls.staticState = 1;
-    const it = this.initStatics(cls);
-    const r = it.next();
+    let r;
+    try {
+      r = this.initStatics(cls).next();
+    } catch (e) {
+      if (!(e instanceof CsException) && !(e instanceof CsObject)) throw e;
+      if (e.fatal) throw e; // estouro de pilha continua fatal (não vira TypeInitializationException capturável)
+      cls.staticState = 3;
+      // guarda a causa: e.InnerException e a mensagem de erro mostram o que falhou de verdade
+      const cause = e instanceof CsException ? e : this.toThrowable(e);
+      cls.staticError = new CsException("TypeInitializationException", `The type initializer for '${cls.name}' threw an exception.`, { inner: cause, line: cause.line, file: cause.file });
+      throw cls.staticError;
+    }
     if (!r.done) throw new UnsupportedError(cls.file, this.rt.line, 1, "Console.ReadLine em inicializador static");
     cls.staticState = 2;
   }
@@ -1324,6 +1336,9 @@ export class Compiler {
   }
 
   compileTry(st, sc) {
+    // catch ... when: o C# avalia o filtro ANTES de rodar os finally internos; aqui o finally interno
+    // roda primeiro. Se o bloco tiver finally/using por dentro, o filtro pode ver o estado errado: vai para o servidor
+    if (st.catches.some(cl => cl.when) && hasCleanup(st.block)) this.unsupported(st, "catch ... when com finally/using dentro do try");
     const block = this.compileBlock(st.block, sc);
     const catches = st.catches.map(cl => {
       const inner = new Scope(sc);
@@ -1641,6 +1656,15 @@ export class Compiler {
     if (s.k === "If") return this.hasContinue(s.then) || this.hasContinue(s.els);
     return false;
   }
+}
+
+function hasCleanup(node) {
+  if (!node || typeof node !== "object") return false;
+  if (Array.isArray(node)) return node.some(hasCleanup);
+  if ((node.k === "Try" && node.fin) || node.k === "Using") return true;
+  if (node.k === "Lambda" || node.k === "LocalFunc") return false;
+  for (const k in node) { const v = node[k]; if (v && typeof v === "object" && hasCleanup(v)) return true; }
+  return false;
 }
 
 function containsLambda(node) {

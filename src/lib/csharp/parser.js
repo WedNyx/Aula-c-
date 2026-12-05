@@ -45,7 +45,16 @@ export function parseExpressionText(text, file, line, col) {
 }
 
 class Parser {
-  constructor(tokens, file) { this.t = tokens; this.i = 0; this.file = file; }
+  constructor(tokens, file) {
+    this.t = tokens; this.i = 0; this.file = file;
+    // checked { } / checked(...) mudam a regra de estouro: o executor do navegador ainda não faz isso, vai para o servidor
+    for (let k = 0; k + 1 < tokens.length; k++) {
+      const a = tokens[k], b = tokens[k + 1];
+      if (a.type === "ident" && !a.verbatim && (a.value === "checked" || a.value === "unchecked") && b.type === "punct" && (b.value === "{" || b.value === "(")) {
+        throw new UnsupportedError(file, a.line, a.col, a.value);
+      }
+    }
+  }
   get cur() { return this.t[this.i]; }
   peek(o = 1) { return this.t[Math.min(this.i + o, this.t.length - 1)]; }
   next() { const t = this.t[this.i]; if (this.i < this.t.length - 1) this.i++; return t; }
@@ -479,8 +488,7 @@ class Parser {
           if (this.is("var", 1) || this.isIdent(1)) this.unsupported("declaração using (using var ...)");
           this.fail("using só pode ficar no começo do arquivo", "CS1529");
         }
-        case "unsafe": case "fixed": case "lock": case "checked": case "unchecked":
-          if (tok.value === "checked" || tok.value === "unchecked") { if (this.is("{", 1)) { this.next(); return this.parseBlock(); } break; }
+        case "unsafe": case "fixed": case "lock":
           this.unsupported(tok.value);
         case "yield": break;
         default: break;

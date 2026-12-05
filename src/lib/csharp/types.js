@@ -23,6 +23,7 @@ export const EXC_PARENT = {
   NotImplementedException: "SystemException",
   NotSupportedException: "SystemException",
   StackOverflowException: "SystemException",
+  TypeInitializationException: "SystemException",
 };
 export const EXC_TYPES = new Set(Object.keys(EXC_PARENT));
 
