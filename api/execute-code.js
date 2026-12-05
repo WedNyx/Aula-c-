@@ -180,7 +180,8 @@ function topLevelInsert(code) {
   // fica todo depois da troca, e um comentário que termina antes dele fica antes da troca
   const visible = maskInactiveRegions(maskCommentsAndStrings(code, { keepStrings: true }))
   // pula espaços, using (mesmo quebrados em várias linhas) e extern alias; o que vier depois é o primeiro comando
-  const SKIP = /^(?:\s+|(?:global\s+)?using\s+(?:static\s+)?[\w.:\s]+?(?:=\s*[\w.:<>,\[\]\s]+?)?\s*;|extern\s+alias\s+\w+\s*;)/
+  // (atributos [assembly: ...] e [module: ...] também ficam antes dos comandos)
+  const SKIP = /^(?:\s+|(?:global\s+)?using\s+(?:static\s+)?[\w.:\s]+?(?:=\s*[\w.:<>,\[\]\s]+?)?\s*;|extern\s+alias\s+\w+\s*;|\[\s*(?:assembly|module)\s*:[^\]]*\])/
   let pos = 0
   for (let m = SKIP.exec(visible); m && m[0].length; m = SKIP.exec(visible.slice(pos))) pos += m[0].length
   if (pos >= visible.length) return null
