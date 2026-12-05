@@ -4,6 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
+  CsDecimal, mkDec, decScale,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -16,7 +17,7 @@ const NAMESPACES = new Set(["System", "Collections", "Generic", "Linq", "Text", 
 const frameAt = (fr, depth) => { while (depth-- > 0) fr = fr.p; return fr; };
 // long que passa de 64 bits dá a volta (dentro da precisão do double)
 const BigIntWrap = r => (Number.isSafeInteger(r) ? r : Number(BigInt.asIntN(64, BigInt(Math.trunc(r)))));
-const codeOf = v => (typeof v === "string" ? v.charCodeAt(0) : v instanceof CsEnumVal ? v.value : v);
+const codeOf = v => (typeof v === "string" ? v.charCodeAt(0) : v instanceof CsEnumVal ? v.value : v instanceof CsDecimal ? v.v : v);
 
 export function installExpressions(Compiler) {
   const P = Compiler.prototype;
@@ -91,6 +92,12 @@ export function installExpressions(Compiler) {
     if (t === "float") v = Math.fround(v);
     if (t === "int" && expected === "float") { /* int literal em float: conversão normal */ }
     if (t === "null") return this.E("null", () => null, null, { cv: null });
+    // 1.50m guarda as duas casas (escala 2), como no .NET
+    if (t === "decimal" && typeof v === "number" && e.raw && !/[eE]/.test(e.raw)) {
+      const digits = e.raw.replace(/_/g, "");
+      const i = digits.indexOf(".");
+      v = mkDec(v, i < 0 ? 0 : digits.length - i - 1); // o parser já aplicou o sinal (- -2.50m é positivo)
+    }
     return this.E(t, () => v, null, { cv: v });
   };
 
@@ -1012,6 +1019,7 @@ export function installExpressions(Compiler) {
     const rt = unaryPromote(t);
     if (!rt || (op === "~" && !isIntegral(rt))) this.err(e, "CS0023", `O operador ${Q(op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);
     const resT = op === "-" && rt === "uint" ? "long" : rt;
+    if (resT === "decimal" && (op === "+" || op === "-")) return { t: resT, fn: op === "+" ? v => v : v => (v instanceof CsDecimal ? mkDec(-v.v, v.s) : -v) };
     if (op === "+") return { t: resT, fn: v => codeOf(v) };
     if (op === "-") return { t: resT, fn: INT_TYPES.has(resT) ? v => wrap(-codeOf(v), resT) : v => -codeOf(v) };
     // ~ em long/ulong: complemento de 64 bits (o ~ do JavaScript corta em 32)
@@ -1133,6 +1141,20 @@ export function installExpressions(Compiler) {
       const f = op === "&" ? (a, b) => codeOf(a) & codeOf(b) : op === "|" ? (a, b) => codeOf(a) | codeOf(b) : (a, b) => codeOf(a) ^ codeOf(b);
       return lift((a, b) => wrap(f(a, b), t), t);
     }
+    if (t === "decimal" && ["+", "-", "*", "/", "%"].includes(op)) {
+      // decimal guarda a escala: 1.10m + 2.20m = 3,30; 1.5m * 2m = 3,0; 10m / 4m = 2,5
+      const n = v => +codeOf(v);
+      const sc = v => (typeof v === "string" ? 0 : decScale(v));
+      let g;
+      switch (op) {
+        case "+": g = (a, b) => mkDec(n(a) + n(b), Math.max(sc(a), sc(b))); break;
+        case "-": g = (a, b) => mkDec(n(a) - n(b), Math.max(sc(a), sc(b))); break;
+        case "*": g = (a, b) => mkDec(n(a) * n(b), sc(a) + sc(b)); break;
+        case "/": g = (a, b) => { const y = n(b); if (y === 0) throw divZero(); return n(a) / y; }; break;
+        default: g = (a, b) => { const y = n(b); if (y === 0) throw divZero(); const r = n(a) % y; return mkDec(r === 0 ? 0 : r, Math.max(sc(a), sc(b))); };
+      }
+      return lift(g, t);
+    }
     const isInt = INT_TYPES.has(t);
     const chars = L === "char" || R === "char";
     const A = chars ? codeOf : null;
@@ -1175,10 +1197,14 @@ export function installExpressions(Compiler) {
   P.dynBinOp = function (op, L, R) {
     const self = this;
     const isStrish = v => typeof v === "string" && v.length !== 1;
+    // dynamic com decimal: mantém as casas (dynamic x = 1.50m; x + 1 é 2,50)
+    const decArith = { "+": (x, y) => x + y, "-": (x, y) => x - y, "*": (x, y) => x * y }[op];
+    const anyDec = (a, b) => a instanceof CsDecimal || b instanceof CsDecimal;
+    const decRes = (a, b) => { const ds = v => (v instanceof CsDecimal ? v.s : decScale(codeOf(v))), sa = ds(a), sb = ds(b); return mkDec(decArith(+codeOf(a), +codeOf(b)), op === "*" ? sa + sb : Math.max(sa, sb)); };
     switch (op) {
-      case "+": return { t: "dynamic", f: (a, b) => (isStrish(a) || isStrish(b) || L === "string" || R === "string" ? self.str(a, L) + self.str(b, R) : codeOf(a) + codeOf(b)) };
-      case "-": return { t: "dynamic", f: (a, b) => codeOf(a) - codeOf(b) };
-      case "*": return { t: "dynamic", f: (a, b) => codeOf(a) * codeOf(b) };
+      case "+": return { t: "dynamic", f: (a, b) => (isStrish(a) || isStrish(b) || L === "string" || R === "string" ? self.str(a, L) + self.str(b, R) : anyDec(a, b) ? decRes(a, b) : codeOf(a) + codeOf(b)) };
+      case "-": return { t: "dynamic", f: (a, b) => (anyDec(a, b) ? decRes(a, b) : codeOf(a) - codeOf(b)) };
+      case "*": return { t: "dynamic", f: (a, b) => (anyDec(a, b) ? decRes(a, b) : codeOf(a) * codeOf(b)) };
       case "/": return { t: "dynamic", f: (a, b) => { const x = codeOf(a), y = codeOf(b); if (Number.isInteger(x) && Number.isInteger(y) && L !== "double" && R !== "double") { if (y === 0) throw divZero(); return Math.trunc(x / y); } return x / y; } };
       case "%": return { t: "dynamic", f: (a, b) => codeOf(a) % codeOf(b) };
       case "==": return { t: "bool", f: (a, b) => valuesEqual(a, b) };
@@ -1250,7 +1276,7 @@ export function installExpressions(Compiler) {
         cv = undefined;
       }
       const v = cv;
-      if (typeof v !== "object" || v === null) return this.E(t, () => v, null, { cv: v });
+      if (typeof v !== "object" || v === null || v instanceof CsDecimal) return this.E(t, () => v, null, { cv: v });
     }
     if (l.s && r.s) { const a = l.s, b = r.s; return this.E(t, fr => f(a(fr), b(fr))); }
     return this.E(t, null, function* (fr) {
@@ -1271,6 +1297,7 @@ export function installExpressions(Compiler) {
     if (T === "char") step = v => String.fromCharCode((v.charCodeAt(0) + d) & 0xFFFF);
     else if (INT_TYPES.has(T)) step = v => wrap(v + d, T);
     else if (T === "float") step = v => Math.fround(v + d);
+    else if (T === "decimal") step = v => mkDec(+v + d, decScale(v)); // 1.50m++ continua com duas casas
     else if (isNumeric(T)) step = v => v + d;
     else if (T && T.en) step = v => enumValue(T.en, v.value + d);
     else if (isDyn(T)) step = v => codeOf(v) + d;

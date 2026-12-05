@@ -7,6 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
+  CsDecimal, mkDec, decScale,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -717,13 +718,15 @@ export class Compiler {
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
     if (isIntegral(to) && (from === "double" || from === "float" || from === "decimal")) {
       return v => {
+        v = +v;
         if (!Number.isFinite(v)) { if (to === "decimal") throw exc("OverflowException", "Value was either too large or too small for a Decimal."); return to === "int" ? -2147483648 : 0; }
         return wrap(Math.trunc(v), to);
       };
     }
     if (INT_TYPES.has(to) && INT_TYPES.has(from) && explicit) return v => wrap(v, to);
     if (to === "float" && from !== "float") return v => Math.fround(v);
-    if (to.en && isNumLike(from)) return v => enumValue(to.en, from === "char" ? v.charCodeAt(0) : v);
+    if (from === "decimal" && to === "double") return v => +v; // (double)1.50m é 1.5
+    if (to.en && isNumLike(from)) return v => enumValue(to.en, from === "char" ? v.charCodeAt(0) : +v); // +v tira a escala do decimal
     if (from && from.en && isNumLike(to)) return to === "char" ? v => String.fromCharCode(v.value) : v => v.value;
     if (from && from.en && to.en) return v => enumValue(to.en, v.value);
     return null;
@@ -741,6 +744,7 @@ export class Compiler {
         else {
           if (typeof v === "string" && v.length === 1 && explicit !== "unbox") return v.charCodeAt(0);
           if (v instanceof CsEnumVal) return v.value;
+          if (v instanceof CsDecimal) { if (to === "decimal") return v; v = v.v; }
           if (typeof v === "number") return INT_TYPES.has(to) ? wrap(Math.trunc(v), to) : to === "float" ? Math.fround(v) : v;
         }
         throw exc("InvalidCastException", `Unable to cast object of type '${this.runtimeTypeName(v)}' to type '${dotnetTypeName(to)}'.`);
@@ -769,6 +773,7 @@ export class Compiler {
   runtimeTypeName(v) {
     if (v === null || v === undefined) return "null";
     if (typeof v === "string") return v.length === 1 ? "System.Char" : "System.String";
+    if (v instanceof CsDecimal) return "System.Decimal";
     if (typeof v === "number") return Number.isInteger(v) ? "System.Int32" : "System.Double";
     if (typeof v === "boolean") return "System.Boolean";
     if (v instanceof CsObject) return v.cls.name;
@@ -787,6 +792,7 @@ export class Compiler {
       case "number": return formatNumber(v, typeof t === "string" ? t : (t && t.nullable) || "double");
       default: break;
     }
+    if (v instanceof CsDecimal) return formatNumber(v, "decimal");
     if (v instanceof CsObject) {
       const m = this.findToString(v.cls);
       if (m) return this.str(this.invokeSync(m, v, []), "string");
@@ -1465,7 +1471,7 @@ export class Compiler {
         if (l.def) { if (seen.has("default")) this.err(l, "CS0152", 'O rótulo "default:" já ocorre nesta instrução switch'); seen.add("default"); return { def: true }; }
         const m = this.compilePattern(l.pat, val.t, inner);
         if (m.cv !== undefined) {
-          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : typeof m.cv + ":" + m.cv;
+          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? "number:" + m.cv.v : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
           if (seen.has(key)) this.err(l, "CS0152", `O rótulo "case ${this.str(m.cv)}:" já ocorre nesta instrução switch`);
           seen.add(key);
         }
@@ -1588,7 +1594,8 @@ export class Compiler {
       switch (t) {
         case "string": return v => typeof v === "string" && !(v.length === 1 && false);
         case "int": case "long": case "short": case "byte": return v => typeof v === "number" && Number.isInteger(v);
-        case "double": case "float": case "decimal": return v => typeof v === "number";
+        case "double": case "float": return v => typeof v === "number";
+      case "decimal": return v => typeof v === "number" || v instanceof CsDecimal;
         case "bool": return v => typeof v === "boolean";
         case "char": return v => typeof v === "string" && v.length === 1;
         default:
