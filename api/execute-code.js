@@ -81,27 +81,55 @@ function maskCommentsAndStrings(code) {
   return out
 }
 
+// campo static que roda primeiro na classe do Main: cobre o construtor static e os outros campos static
+// dessa classe (que rodam antes do próprio Main), como double.Parse("1,5") num inicializador
+const CULTURE_FIELD = 'static readonly object __aulaCultura = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
+const MAIN_RE = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/g
+const TYPE_RE = /\b(class|struct|record)\b[^;{}()=]*$/
+
 export function withBrazilianCulture(code) {
   const masked = maskCommentsAndStrings(code)
-  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(masked)
-  if (match) {
-    const at = match.index + match[0].length
-    return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+  // todos os Main (um dentro de #if false não atrapalha: o ativo também recebe a troca)
+  const inserts = []
+  const mains = [...masked.matchAll(MAIN_RE)]
+  if (mains.length) {
+    // chaves abertas até cada Main: a mais interna que abre uma classe/struct/record é a classe do Main
+    const typeOpenings = new Set()
+    for (const main of mains) {
+      const stack = []
+      for (let i = 0; i < main.index; i++) {
+        if (masked[i] === '{') stack.push(TYPE_RE.test(masked.slice(Math.max(0, i - 200), i)) ? i : -1)
+        else if (masked[i] === '}') stack.pop()
+      }
+      const typeBrace = [...stack].reverse().find(at => at >= 0)
+      if (typeBrace !== undefined && !typeOpenings.has(typeBrace)) { typeOpenings.add(typeBrace); inserts.push({ at: typeBrace + 1, text: CULTURE_FIELD }) }
+      inserts.push({ at: main.index + main[0].length, text: CULTURE_LINE })
+    }
+    return applyInserts(code, inserts)
   }
   // sem Main: comandos de nível superior (Console.WriteLine(...) direto no arquivo).
-  // A troca entra no começo do primeiro comando, na mesma linha, depois dos using.
+  // A troca entra no começo do primeiro comando, na mesma linha, depois dos using (mesmo os da mesma linha).
+  const DIRECTIVE = /^\s*(?:global\s+)?using\s+(?:static\s+)?[\w.]+(?:\s*=\s*[\w.<>, ]+)?\s*;/
   let offset = 0
   for (const line of masked.split('\n')) {
-    const isDirective = /^\s*$/.test(line) || /^\s*(global\s+)?using\s+(static\s+)?[\w.]+(\s*=\s*[\w.<>, ]+)?\s*;\s*$/.test(line) || /^\s*(#|extern\s+alias\b)/.test(line)
+    let rest = line
+    let skipped = 0
+    for (let m = DIRECTIVE.exec(rest); m; m = DIRECTIVE.exec(rest)) { skipped += m[0].length; rest = rest.slice(m[0].length) }
+    const isDirective = /^\s*$/.test(rest) || /^\s*(#|extern\s+alias\b)/.test(rest)
     if (!isDirective) {
       // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
-      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static|\[)\b/.test(line) || /^\s*\[/.test(line)) return code
-      const at = offset + line.search(/\S/)
-      return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || /^\s*\[/.test(rest)) return code
+      return applyInserts(code, [{ at: offset + skipped + rest.search(/\S/), text: CULTURE_LINE }])
     }
     offset += line.length + 1
   }
   return code
+}
+
+function applyInserts(code, inserts) {
+  let out = code
+  for (const { at, text } of [...inserts].sort((a, b) => b.at - a.at)) out = out.slice(0, at) + text + out.slice(at)
+  return out
 }
 
 async function judgeFetch(path, options = {}) {

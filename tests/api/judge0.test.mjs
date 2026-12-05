@@ -81,13 +81,27 @@ const topOut = withBrazilianCulture(topLevel)
 assert.equal(topOut.split('\n').length, topLevel.split('\n').length)
 assert.match(topOut, /\nSystem\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*\("pt-BR"\); Console\.WriteLine\(3\.5\);\n/)
 assert.match(topOut, /^using System;\nusing System\.Linq;\n\n\/\/ ===== Program\.cs =====\n/)
+// using e comando na mesma linha: a troca entra depois do using
+const sameLine = withBrazilianCulture('using System; Console.WriteLine(3.5);')
+assert.match(sameLine, /^using System; System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
+// Main dentro de #if false: o Main ativo também recebe a troca
+const ifFalse = withBrazilianCulture('using System;\n#if false\nclass Velho { static void Main() { } }\n#endif\nclass Program\n{\n    static void Main()\n    {\n    }\n}')
+assert.match(ifFalse, /class Program\n\{static readonly object __aulaCultura = .*\n    static void Main\(\)\n    \{System\.Globalization/)
+assert.equal(ifFalse.split('\n').length, 10)
+// construtor static e campos static da classe do Main rodam depois da troca (o campo da cultura vem primeiro)
+const withStatic = withBrazilianCulture('class Program {\n  static double x = double.Parse("1,5");\n  static Program() { }\n  static void Main() { System.Console.WriteLine(x); }\n}')
+assert.match(withStatic, /^class Program \{static readonly object __aulaCultura = System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = /)
+assert.equal((withStatic.match(/__aulaCultura/g) || []).length, 1)
+// classe aninhada: o campo vai na classe que contém o Main
+const nested = withBrazilianCulture('namespace App {\n  class Program {\n    static void Main() { }\n  }\n}')
+assert.match(nested, /^namespace App \{\n  class Program \{static readonly object __aulaCultura/)
 // só declarações (sem comandos soltos e sem Main): nada muda
 assert.equal(withBrazilianCulture('using System;\nclass Pessoa { }'), 'using System;\nclass Pessoa { }')
 // "static void Main() {" dentro de comentário ou texto não é o Main de verdade
 const tricky = '// exemplo: static void Main() { }\nclass Program {\n  static string s = "static void Main() {";\n  static void Main() {\n    Console.WriteLine(s);\n  }\n}'
 const trickyOut = withBrazilianCulture(tricky)
 assert.match(trickyOut, /\n  static void Main\(\) \{System\.Globalization\.CultureInfo/)
-assert.equal((trickyOut.match(/CultureInfo\("pt-BR"\)/g) || []).length, 1)
+assert.equal((trickyOut.match(/CultureInfo\("pt-BR"\)/g) || []).length, 2) // campo da classe + começo do Main (nada no comentário nem no texto)
 assert.match(trickyOut, /^\/\/ exemplo: static void Main\(\) \{ \}\n/)
 assert.match(trickyOut, /"static void Main\(\) \{";/)
 
