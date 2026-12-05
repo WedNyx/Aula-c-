@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -107,6 +107,11 @@ export class Compiler {
       tick() { if (++rt.steps > rt.stepLimit) throw new StepLimitError(); },
     };
     this.builtins = new Builtins(this);
+    setObjectComparer((a, b) => {
+      const m = this.builtins.findCompareTo(a.cls);
+      if (!m) throw exc("InvalidOperationException", "Failed to compare two elements in the array.");
+      return this.invokeSync(m, a, [b]);
+    });
     for (const [name, members] of Object.entries(BUILTIN_ENUMS)) {
       const en = { name, members: new Map(), byValue: new Map(), cache: new Map(), builtin: true };
       members.forEach((m, i) => { en.members.set(m, i); en.byValue.set(i, m); });
@@ -565,12 +570,17 @@ export class Compiler {
     if (t && t.en) return enumValue(t.en, 0);
     if (t && t.cls && t.cls.kind === "struct") { const o = new CsObject(t.cls); this.initFieldDefaults(o, t.cls); return o; }
     if (t && t.gen === "KeyValuePair") return new CsKeyValue(this.defaultValue(t.args[0]), this.defaultValue(t.args[1]), t.args[0], t.args[1]);
+    if (t && t.tuple) return new CsTuple(t.tuple.map(x => this.defaultValue(x)), t.tuple.map(x => isValueType(x)), t.tuple);
     return null;
   }
 
   // ---------------------------------------------------------------- tipos
   resolveType(node, sc, allowVar = false) {
     if (!node) return "void";
+    if (node.k === "TupleType") {
+      const t = { tuple: node.elems.map(x => this.resolveType(x, sc)), names: node.names };
+      return node.nullable ? { nullable: t } : t;
+    }
     if (node.name === "[]") {
       const el = this.resolveType(node.elem, sc);
       return { arr: el, dims: node.dims || 1 };
@@ -679,6 +689,9 @@ export class Compiler {
       this.err(node, "CS0029", `Não é possível converter implicitamente tipo ${tq(from)} em ${tq(to)}${hint}`);
     }
     if (to && to.cls && to.cls.kind === "struct" && !c.fresh) return this.copyStruct(this.convert(c, from, to));
+    // tupla também é valor: var q = p; q.Item1 = 9; não muda p
+    const toT = to && to.nullable ? to.nullable : to;
+    if (((toT && toT.tuple) || (isDyn(to) && from && from.tuple)) && !c.fresh) return this.copyStruct(this.convert(c, from, to));
     // struct guardada em object: o object fica com uma cópia (mudar a original não muda a guardada)
     if (isDyn(to) && from && from.cls && from.cls.kind === "struct" && !c.fresh) return this.copyStruct({ ...c, t: to });
     return this.convert(c, from, to);
@@ -688,9 +701,10 @@ export class Compiler {
   copyStruct(c) {
     // cópia profunda só dos campos que também são struct; objetos de classe continuam compartilhados
     const clone = v => {
+      if (v instanceof CsTuple) return copyVal(v);
       if (!(v instanceof CsObject)) return v;
       const o = new CsObject(v.cls);
-      for (const [k, x] of Object.entries(v.f)) o.f[k] = x instanceof CsObject && x.cls.kind === "struct" ? clone(x) : x;
+      for (const [k, x] of Object.entries(v.f)) o.f[k] = (x instanceof CsObject && x.cls.kind === "struct") || x instanceof CsTuple ? clone(x) : x;
       return o;
     };
     const s = c.s, g = c.g;
@@ -714,6 +728,13 @@ export class Compiler {
       return v => { if (v === null) throw exc("InvalidOperationException", "Nullable object must have a value."); return inner ? inner(v) : v; };
     }
     if (isDyn(from)) return v => this.dynConv(v, to, explicit);
+    if (from && to && from.tuple && to.tuple) {
+      // (char, int) -> (int, int): converte cada elemento
+      const fs = from.tuple.map((x, i) => this.convFn(x, to.tuple[i], explicit));
+      if (fs.every(f => !f)) return null;
+      const vt = to.tuple.map(x => isValueType(x));
+      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt, to.tuple));
+    }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
     if (isIntegral(to) && (from === "double" || from === "float" || from === "decimal")) {
@@ -793,6 +814,10 @@ export class Compiler {
       default: break;
     }
     if (v instanceof CsDecimal) return formatNumber(v, "decimal");
+    if (v instanceof CsTuple) {
+      const tt = t && t.nullable ? t.nullable : t;
+      return "(" + v.items.map((x, i) => this.str(x, tt && tt.tuple ? tt.tuple[i] : v.ts ? v.ts[i] : undefined)).join(", ") + ")";
+    }
     if (v instanceof CsObject) {
       const m = this.findToString(v.cls);
       if (m) return this.str(this.invokeSync(m, v, []), "string");
@@ -993,6 +1018,7 @@ export class Compiler {
       case "Try": return this.compileTry(st, sc);
       case "Switch": return this.compileSwitch(st, sc);
       case "Using": return this.compileUsing(st, sc);
+      case "Deconstruct": return this.compileDeconstruct(st, sc);
       case "LocalFunc": return { s: () => 0 };
       default: this.unsupported(st, `o comando ${st.k}`);
     }
@@ -1170,7 +1196,8 @@ export class Compiler {
     if (varT === null) varT = elemT;
     else if (!canExplicit(elemT, varT)) this.err(st.type, "CS0030", `Não é possível converter tipo ${tq(elemT)} em ${tq(varT)}`);
     const conv0 = this.convFn(elemT, varT, true);
-    const isStructVar = varT && varT.cls && varT.cls.kind === "struct";
+    const vT = varT && varT.nullable ? varT.nullable : varT;
+    const isStructVar = vT && ((vT.cls && vT.cls.kind === "struct") || vT.tuple);
     const conv = isStructVar ? (conv0 ? v => copyVal(conv0(v)) : copyVal) : conv0; // a variável do foreach é uma cópia da struct
     if (sc.conflict(st.name)) this.err({ line: st.nameLine, col: st.nameCol }, "CS0136", `Uma variável local chamada ${Q(st.name)} não pode ser declarada neste escopo porque esse nome é usado em um escopo delimitador`);
     // com lambda no corpo, cada volta precisa da própria variável (() => i lembra o i daquela volta):
@@ -1406,6 +1433,37 @@ export class Compiler {
   }
 
   // using (var r = ...) { }  ==  try { } finally { r?.Dispose(); }
+  // partes de um valor que pode ser desconstruído: tupla (Item1, Item2...) ou KeyValuePair (Key, Value)
+  deconParts(c, n, node) {
+    const t = c.t && c.t.nullable ? null : c.t;
+    let types, get;
+    if (t && t.tuple) { types = t.tuple; get = (v, i) => v.items[i]; }
+    else if (t && t.gen === "KeyValuePair") { types = t.args; get = (v, i) => (i === 0 ? v.Key : v.Value); }
+    else if (isDyn(t)) this.unsupported(node, "desconstrução de valor dynamic");
+    else if (t && t.cls) this.unsupported(node, `desconstrução de ${typeName(t)} (método Deconstruct)`);
+    else this.err(node, "CS8129", `Nenhuma instância adequada ou método de extensão "Deconstruct" foi encontrado para o tipo ${tq(t)}, com ${n} parâmetros out`);
+    if (types.length !== n) this.err(node, "CS8132", `Não é possível desconstruir uma tupla de ${types.length} elementos em ${n} variáveis`);
+    return { types, get };
+  }
+
+  // var (a, b) = tupla;  /  (int x, string y) = (1, "a");
+  compileDeconstruct(st, sc) {
+    const n = st.targets.length;
+    // tipos conhecidos ajudam o lado direito ((string x, var y) = (null, 1)); var e _ ficam com o tipo natural
+    const expected = { tuple: st.targets.map(tg => (tg.type && tg.name !== "_" ? this.resolveType(tg.type, sc) : null)), names: st.targets.map(() => null) };
+    const c = this.compileExpr(st.init, sc, expected);
+    const { types, get } = this.deconParts(c, n, st.init);
+    const slot = sc.fn.alloc();
+    const parts = [c.s ? { s: fr => { fr.v[slot] = c.s(fr); return 0; } } : this.mkG(function* (fr) { fr.v[slot] = yield* c.g(fr); return 0; })];
+    st.targets.forEach((tg, i) => {
+      if (tg.name === "_") return; // descarte
+      const init = { k: "__compiled", c: this.E(types[i], isValueType(types[i]) ? fr => copyVal(get(fr.v[slot], i)) : fr => get(fr.v[slot], i)), line: tg.line, col: tg.col };
+      const vt = tg.type || { k: "Type", name: "var", args: [], line: tg.line, col: tg.col };
+      parts.push(this.compileStmt({ k: "Var", type: vt, decls: [{ name: tg.name, init, line: tg.line, col: tg.col }], isConst: false, line: tg.line, col: tg.col }, sc));
+    });
+    return this.seq(parts);
+  }
+
   compileUsing(st, sc) {
     const inner = new Scope(sc);
     const slot = inner.fn.alloc();
@@ -1582,6 +1640,8 @@ export class Compiler {
   // testar ou converter esses tipos a partir de object fica com o compilador do servidor
   checkBoxedTest(fromT, toT, node) {
     const inner = toT && toT.nullable ? toT.nullable : toT;
+    // tupla guardada em object: os tipos dos elementos não dá para conferir aqui
+    if (inner && inner.tuple && !(fromT && (fromT.tuple || (fromT.nullable && fromT.nullable.tuple)))) this.unsupported(node, `teste de tipo ${typeName(inner)}`);
     if (isDyn(fromT) && typeof inner === "string" && (isNumLike(inner) || inner === "string")) {
       this.unsupported(node, `teste de tipo ${typeName(inner)} em valor do tipo object`);
     }

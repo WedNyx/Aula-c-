@@ -86,7 +86,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginNewStudent,
   check('Nenhum desses programas precisou do servidor', serverCalls.length === 0, String(serverCalls.length));
 
   // 5) recurso não suportado vai para o compilador do servidor
-  await setCode('var par = (1, 2);\nConsole.WriteLine(par);');
+  await setCode('var par = Tuple.Create(1, 2);\nConsole.WriteLine(par);');
   await run();
   await page.waitForFunction(() => (document.querySelector('[data-tour="terminal"]')?.innerText || '').includes('resposta do servidor'), null, { timeout: 15000 }).catch(() => {});
   out = await text();

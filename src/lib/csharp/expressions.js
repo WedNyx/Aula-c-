@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale,
+  CsDecimal, mkDec, decScale, CsTuple, copyVal,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -48,6 +48,7 @@ export function installExpressions(Compiler) {
         if (expected && expected.arr) return this.compileArrLit(e, expected, sc);
         this.err(e, "CS0622", "Só é possível usar uma expressão inicializadora de matriz para atribuir a um tipo de matriz. Tente usar uma expressão new");
         break;
+      case "Tuple": return this.compileTuple(e, sc, expected);
       case "Lambda": return this.compileLambda(e, sc, expected);
       case "This":
         if (sc.fn.isStatic || !sc.fn.cls) this.err(e, "CS0026", 'A palavra-chave "this" não é válida em um método, propriedade ou inicializador de campo estático');
@@ -382,6 +383,7 @@ export function installExpressions(Compiler) {
     if (lv.readOnlyIndexer) this.err(e, "CS0200", `A propriedade ou o indexador ${Q(lv.readOnlyIndexer)} não pode ser atribuído, pois é somente leitura${lv.readOnlyIndexer === "string.this[int]" ? " (textos não mudam: monte um novo texto)" : ""}`);
     if (lv.noSetter && !this.inCtorOf(lv)) this.err(e, "CS0200", `A propriedade ou o indexador ${Q((lv.member && lv.member.cls ? lv.member.cls.name + "." : "") + lv.name)} não pode ser atribuído, pois é somente leitura`);
     if (lv.readonlyField && !this.inCtorOf(lv)) this.err(e, "CS0191", `Um campo somente leitura ${Q(lv.name)} não pode ser atribuído (exceto em um construtor ou inicializador)`);
+    if (lv.cantModify) this.err(e, "CS1612", "Não é possível modificar o valor retornado, pois ele não é uma variável (guarde a tupla numa variável antes de alterar)");
     if (!lv.setS && !lv.setG) this.err(e, "CS0131", "O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador");
   };
   P.inCtorOf = function (lv) { return this.curCtorCls && lv.member && lv.member.cls === this.curCtorCls; };
@@ -440,6 +442,7 @@ export function installExpressions(Compiler) {
   P.compileMemberOn = function (obj, e, sc) {
     const name = e.name;
     const t = obj.t;
+    if (t && t.tuple && !["ToString", "Equals", "GetHashCode", "CompareTo"].includes(name)) return this.readLV(this.tupleMemberLV(obj, e));
     if (t && t.ns) {
       const tr = this.typeRefOf(name);
       if (tr) return { t: tr, typeOnly: true };
@@ -518,6 +521,28 @@ export function installExpressions(Compiler) {
   P.memberAccessLV = function (e, sc) {
     const obj = this.compileTarget(e.obj, sc);
     const t = obj.t;
+    if (t && t.tuple) {
+      // t.Item1 = ...: altera a tupla que estiver na variável/campo/posição na hora de gravar
+      // (t.Item1 = (t = (3, 4)).Item2 grava na tupla nova, como no C#)
+      const target = e.obj.k === "Paren" ? e.obj.e : e.obj;
+      if (["Name", "Member", "Index"].includes(target.k)) {
+        const base = this.tupleMemberLV(obj, e);
+        if (base.cantModify) return base;
+        const inner = this.compileLValue(target, sc);
+        const i = base.index;
+        const lv = { node: e, name: e.name, t: base.t };
+        let cur = null;
+        if (inner.fast && inner.getS && !inner.prepS && !inner.prepG) { lv.prepS = fr => fr; cur = o => inner.getS(o); }
+        else if (inner.getS && (inner.prepS || inner.prepG)) { lv.prepS = inner.prepS; lv.prepG = inner.prepG; cur = o => inner.getS(o); }
+        if (cur) {
+          lv.getS = o => cur(o).items[i];
+          lv.setS = (o, v) => { cur(o).items[i] = v; };
+          return lv;
+        }
+        return base;
+      }
+      return this.tupleMemberLV(obj, e);
+    }
     if (t && t.typeRef) {
       if (t.cls) {
         const mem = this.findField(t.cls, e.name);
@@ -559,6 +584,7 @@ export function installExpressions(Compiler) {
       args = intIdx();
       if (args.length !== t.dims) this.err(e, "CS0022", `Número incorreto de índices dentro de []; esperava-se ${t.dims}`);
       lv.t = t.arr;
+      lv.isArrayElem = true;
       const flat = (o, ix) => {
         if (o === null || o === undefined) throw nullRef();
         if (ix.length === 1) { const i = ix[0]; if (i < 0 || i >= o.data.length) throw indexOut(); return i; }
@@ -769,7 +795,8 @@ export function installExpressions(Compiler) {
       this.err(node, "CS1501", `Nenhuma sobrecarga para o método ${Q(label)} usa ${n} argumento${n === 1 ? "" : "s"}`);
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
-    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    // tupla literal é compilada com o tipo do parâmetro: F((1, 2)) serve para (byte, byte)
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {
@@ -778,6 +805,10 @@ export function installExpressions(Compiler) {
         if (p.mod === "params" && !(n === m.params.length && pre[i] && pre[i].t && pre[i].t.arr)) pt = pt.arr || pt;
         const a = argNodes[i];
         if ((a.mod || null) !== ((p.mod === "params" ? null : p.mod) || null)) return -1;
+        if (a.e && a.e.k === "Tuple") {
+          try { const c = this.compileExpr(a.e, sc, pt); if (!canImplicit(c.t, pt)) return -1; s += sameType(c.t, pt) ? 3 : 2; continue; }
+          catch (err) { if (err instanceof CompileError) return -1; throw err; }
+        }
         if (!pre[i]) { s += 1; continue; }
         const at = pre[i].t;
         if (sameType(at, pt)) s += 3;
@@ -980,9 +1011,10 @@ export function installExpressions(Compiler) {
     }
     const self = this;
     const n = e.params.length;
+    const copyArg = ptypes.map(t => { const u = t && t.nullable ? t.nullable : t; return !!(u && (u.tuple || (u.cls && u.cls.kind === "struct"))); });
     const make = fr => new CsFunc(function* (args) {
       const f = { v: new Array(fn.nSlots), p: fr, self: fr.self };
-      for (let i = 0; i < n; i++) f.v[i] = args[i];
+      for (let i = 0; i < n; i++) f.v[i] = copyArg[i] ? copyVal(args[i]) : args[i]; // tupla/struct chega como cópia
       if (++self.rt.depth > self.rt.maxDepth) { self.rt.depth = 0; throw new CsException("StackOverflowException", "Stack overflow.", { fatal: true }); }
       try {
         const r = body.s ? body.s(f) : yield* body.g(f);
@@ -1070,6 +1102,13 @@ export function installExpressions(Compiler) {
         case "!=": return lift((a, b) => k(a) !== k(b), "bool");
         default: break;
       }
+    }
+    // tuplas: (a, b) == (c, d) usa o == de cada elemento (NaN == NaN é false)
+    if ((op === "==" || op === "!=") && L && R && L.tuple && R.tuple) {
+      if (L.tuple.length !== R.tuple.length) this.err(node, "CS8373", `Tuplas com tamanhos diferentes não podem ser comparadas (${L.tuple.length} e ${R.tuple.length} elementos)`);
+      const fs = L.tuple.map((x, i) => this.binOp("==", x, R.tuple[i], node).f);
+      const neg = op === "!=";
+      return lift((a, b) => fs.every((f, i) => f(a.items[i], b.items[i])) !== neg, "bool");
     }
     // igualdade
     if (op === "==" || op === "!=") {
@@ -1261,7 +1300,15 @@ export function installExpressions(Compiler) {
         return r.s ? r.s(fr) : yield* r.g(fr);
       });
     }
-    const l = this.compileExpr(e.l, sc), r = this.compileExpr(e.r, sc);
+    // (1, null) == (1, "a"): dentro de ==/!= o null de uma tupla é comparado com o elemento do outro lado
+    const tupCmp = (op === "==" || op === "!=") && (e.l.k === "Tuple" || e.r.k === "Tuple");
+    const prevNullOk = this.tupleNullOk;
+    if (tupCmp) this.tupleNullOk = true;
+    let l, r;
+    try { l = this.compileExpr(e.l, sc); r = this.compileExpr(e.r, sc); } finally { this.tupleNullOk = prevNullOk; }
+    // t == (t.Item1 = 9, 2): o lado esquerdo vale o que era antes do lado direito rodar
+    const lT = l.t && l.t.nullable ? l.t.nullable : l.t;
+    if (lT && lT.tuple) l = this.mapE(l, l.t, copyVal);
     for (const [c, n] of [[l, e.l], [r, e.r]]) {
       if (c.typeOnly) this.err(n, "CS0119", `${tq(c.t)} é um tipo, que não é válido no contexto fornecido`);
       if (c.methodGroup) this.err(n, "CS0019", `O operador ${Q(op)} não pode ser aplicado a operandos do tipo "grupo de métodos". Faltou o () na chamada de ${Q(c.methodGroup)}?`);
@@ -1325,7 +1372,99 @@ export function installExpressions(Compiler) {
     });
   };
 
+  // (1, "a") e (Nome: "Ana", Idade: 30); o tipo pode vir de onde a tupla vai: (double, int) t = (1, 2);
+  P.compileTuple = function (e, sc, expected) {
+    const ex = expected && expected.nullable ? expected.nullable : expected;
+    const exT = ex && ex.tuple && ex.tuple.length === e.items.length ? ex : null;
+    const cs = e.items.map((it, i) => {
+      const want = exT ? exT.tuple[i] : null; // pode faltar (var ou _ numa desconstrução)
+      const c = this.compileExpr(it.e, sc, want);
+      if (c.t === "void") this.err(it.e, "CS8210", "Uma tupla não pode conter um valor do tipo void");
+      // só converte aqui o que é implícito; ((int, int))(1.9, 2.9) deixa a conversão explícita para o cast
+      return want && canImplicit(c.t, want, c.cv) ? this.coerce(c, want, it.e) : c;
+    });
+    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !(exT && exT.tuple[i]) && !this.tupleNullOk) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
+    // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
+    const names = e.items.map(it => it.name || (it.e.k === "Name" ? it.e.name : it.e.k === "Member" ? it.e.name : null));
+    const t = { tuple: cs.map(c => c.t), names };
+    const vt = t.tuple.map(x => isValueType(x));
+    const cp = (x, i) => (vt[i] ? copyVal(x) : x); // struct guardada em object continua a mesma
+    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map((f, i) => cp(f(fr), i)), vt, t.tuple)), fresh: true }; }
+    return { ...this.E(t, null, function* (fr) { const vs = []; for (let i = 0; i < cs.length; i++) { const c = cs[i]; vs.push(cp(c.s ? c.s(fr) : yield* c.g(fr), i)); } return new CsTuple(vs, vt, t.tuple); }), fresh: true };
+  };
+
+  // t.Item1, t.Nome: campo de tupla (pode ser lido e alterado)
+  P.tupleMemberLV = function (obj, e) {
+    const tt = obj.t;
+    let i = tt.names ? tt.names.indexOf(e.name) : -1;
+    const m = /^Item([1-9][0-9]*)$/.exec(e.name);
+    if (i < 0 && m && +m[1] <= tt.tuple.length) i = +m[1] - 1;
+    if (i < 0) this.err(e, "CS1061", `${tq(tt)} não contém uma definição para ${Q(e.name)}`);
+    const lv = { node: e, name: e.name, t: tt.tuple[i], index: i };
+    const os = obj.s, og = obj.g;
+    if (os) lv.prepS = fr => { const o = os(fr); if (o === null || o === undefined) throw nullRef(); return o; };
+    else lv.prepG = function* (fr) { const o = yield* og(fr); if (o === null || o === undefined) throw nullRef(); return o; };
+    lv.getS = o => o.items[i];
+    // só dá para alterar uma tupla guardada numa variável, campo ou posição de vetor (não a cópia devolvida por um método)
+    const target = e.obj.k === "Paren" ? e.obj.e : e.obj;
+    const isVar = target.k === "Name" || target.k === "Member" || target.k === "This" || (target.k === "Index" && obj.lv && obj.lv.isArrayElem);
+    if (isVar) lv.setS = (o, v) => { o.items[i] = v; };
+    else lv.cantModify = true;
+    return lv;
+  };
+
+  // (a, b) = (b, a);  /  (x, y) = ponto;
+  P.compileDeconstructAssign = function (e, sc) {
+    const n = e.l.items.length;
+    const lvs = e.l.items.map(it => {
+      if (it.name) this.err(it.e, "CS8131", "Uma desconstrução não pode ter nomes de elementos");
+      if (it.e.k === "Name" && it.e.name === "_" && !sc.lookup("_")) return null; // descarte
+      if (it.e.k === "Tuple") this.unsupported(it.e, "desconstrução aninhada: (a, (b, c)) = ...");
+      const lv = this.compileLValue(it.e, sc);
+      this.checkWritable(lv, it.e);
+      return lv;
+    });
+    const expected = { tuple: lvs.map(lv => (lv ? lv.t : null)), names: lvs.map(() => null) };
+    const c = this.compileExpr(e.r, sc, expected);
+    const { types, get } = this.deconParts(c, n, e.r);
+    const slot = sc.fn.alloc();
+    // destinos com objeto/posição (a[x], obj.Campo) são preparados antes do lado direito, da esquerda para a direita
+    // todas as conversões acontecem antes da primeira atribuição (se uma falhar, nada muda)
+    const slot2 = sc.fn.alloc();
+    const plans = lvs.map((lv, i) => {
+      if (!lv) return null;
+      const part = this.coerce(this.E(types[i], fr => fr.v[slot][i]), lv.t, e.l.items[i].e);
+      const ready = this.E(lv.t, fr => fr.v[slot2][i]);
+      if (lv.local) lv.local.assigned = true;
+      if (!lv.fast && (lv.prepS || lv.prepG) && lv.setS) return { i, prepS: lv.prepS, prepG: lv.prepG, setS: lv.setS, part };
+      return { i, part, st: this.storeE(lv, ready, null) };
+    }).filter(Boolean);
+    // guarda os valores antes de atribuir: (t.Item2, t.Item1) = t não pode ler um valor já trocado
+    const snap = v => types.map((tt, i) => (isValueType(tt) ? copyVal(get(v, i)) : get(v, i)));
+    // o valor da expressão é a tupla já convertida para os tipos dos destinos: var t = ((a, b) = ('A', 'B')) dá (65, 66)
+    const resT = { tuple: lvs.map((lv, i) => (lv ? lv.t : types[i])), names: lvs.map(() => null) };
+    const convs = lvs.map((lv, i) => (lv ? this.convFn(types[i], lv.t) : null));
+    const resVt = resT.tuple.map(x => isValueType(x));
+    return this.E(resT, null, function* (fr) {
+      const objs = [];
+      for (const p of plans) objs.push(p.st ? null : p.prepS ? p.prepS(fr) : yield* p.prepG(fr));
+      const v = c.s ? c.s(fr) : yield* c.g(fr);
+      const vals = snap(v);
+      fr.v[slot] = vals;
+      const conv = [];
+      for (const p of plans) conv[p.i] = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
+      fr.v[slot2] = conv;
+      for (let k = 0; k < plans.length; k++) {
+        const p = plans[k];
+        if (p.st) { if (p.st.s) p.st.s(fr); else yield* p.st.g(fr); continue; }
+        p.setS(objs[k], conv[p.i]);
+      }
+      return new CsTuple(vals.map((x, i) => (convs[i] ? convs[i](x) : x)), resVt, resT.tuple);
+    });
+  };
+
   P.compileAssign = function (e, sc) {
+    if (e.l.k === "Tuple") return this.compileDeconstructAssign(e, sc);
     const lv = this.compileLValue(e.l, sc);
     this.checkWritable(lv, e.l);
     const op = e.op;
@@ -1599,7 +1738,7 @@ export function installExpressions(Compiler) {
       for (const d of dims) if (d < 0) throw exc("OverflowException", "Arithmetic operation resulted in an overflow.");
       const total = dims.reduce((a, b) => a * b, 1);
       if (total > 50_000_000) throw exc("OutOfMemoryException", "Array dimensions exceeded supported range.");
-      const isStruct = elem && elem.cls && elem.cls.kind === "struct";
+      const isStruct = elem && ((elem.cls && elem.cls.kind === "struct") || elem.tuple);
       const data = isStruct ? Array.from({ length: total }, () => self.defaultValue(elem)) : new Array(total).fill(self.defaultValue(elem));
       return new CsArray(elem, data, dims.length > 1 ? dims : undefined);
     };

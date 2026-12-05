@@ -338,9 +338,25 @@ class Parser {
       }
     }
     else if (this.is("(")) {
-      // tupla (int, string)
-      if (soft) return null;
-      this.unsupported("tuplas");
+      // tupla (int, string) ou (int Id, string Nome)
+      const save = this.i;
+      this.next();
+      const elems = [], names = [];
+      let ok = true;
+      do {
+        const et = this.tryParseType();
+        if (!et) { ok = false; break; }
+        let nm = null;
+        if (this.isIdent(0) && (this.is(",", 1) || this.is(")", 1))) nm = this.next().value;
+        elems.push(et); names.push(nm);
+      } while (this.accept(","));
+      if (!ok || elems.length < 2 || !this.is(")")) {
+        this.i = save;
+        if (soft) return null;
+        this.fail("Tipo esperado", "CS1031");
+      }
+      this.next();
+      t = { k: "TupleType", elems, names, line: tok.line, col: tok.col };
     }
     else { if (soft) return null; this.fail("Tipo esperado", "CS1031"); }
     if (this.is("?") && !soft) { this.next(); t.nullable = true; }
@@ -420,6 +436,18 @@ class Parser {
         }
         case "foreach": {
           this.next(); this.expect("(");
+          // foreach (var (chave, valor) in dicionario) / foreach ((int a, int b) in pares)
+          const targets = this.tryParseDeconstructTargets();
+          if (targets) {
+            if (!this.accept("in")) this.fail("in esperado", "CS1515");
+            const coll = this.parseExpr();
+            this.expect(")");
+            const body = this.parseEmbedded();
+            const hidden = "<item" + (this.hiddenN = (this.hiddenN || 0) + 1) + ">";
+            const vtype = { k: "Type", name: "var", args: [], line: tok.line, col: tok.col };
+            const dec = this.node("Deconstruct", tok, { targets, init: this.node("Name", tok, { name: hidden }) });
+            return this.node("Foreach", tok, { type: vtype, name: hidden, nameLine: tok.line, nameCol: tok.col, coll, body: this.node("Block", tok, { body: [dec, body] }) });
+          }
           const type = this.parseType();
           const nameTok = this.expectIdent("Nome da variável");
           if (!this.accept("in")) this.fail("in esperado", "CS1515");
@@ -525,6 +553,7 @@ class Parser {
         this.i = save;
       }
     }
+    if (this.is("(") || (this.isIdent(0, "var") && this.is("(", 1))) { const dd = this.tryParseDeconstructDecl(); if (dd) return dd; }
     const decl = this.tryParseLocalDecl();
     if (decl) { this.expect(";"); return decl; }
     const e = this.parseExpr();
@@ -541,6 +570,49 @@ class Parser {
   }
 
   // tenta ler "tipo nome = valor, nome2 ...;" — devolve null se não parecer declaração
+  // alvos de desconstrução: var (a, b)  ou  (int a, string b)  ou  (var a, _)
+  tryParseDeconstructTargets() {
+    const save = this.i;
+    try {
+      const targets = [];
+      const target = typed => {
+        const tk = this.cur;
+        let type = null;
+        if (!typed && this.is("(")) this.unsupported("desconstrução aninhada: var (a, (b, c))");
+        if (typed) {
+          if (this.isIdent(0, "var") && this.isIdent(1)) this.next();
+          else { type = this.tryParseType(); if (!type) throw new CompileError(this.file, tk.line, tk.col, "CS1001", "x"); }
+        }
+        const nt = this.expectIdent("Nome da variável");
+        return { type, name: nt.value, line: nt.line, col: nt.col };
+      };
+      if (this.isIdent(0, "var") && this.is("(", 1)) {
+        this.next(); this.next();
+        do targets.push(target(false)); while (this.accept(","));
+      } else if (this.is("(")) {
+        this.next();
+        do targets.push(target(true)); while (this.accept(","));
+      } else return null;
+      if (targets.length < 2 || !this.accept(")")) { this.i = save; return null; }
+      return targets;
+    } catch (e) {
+      if (!(e instanceof CompileError)) throw e;
+      this.i = save;
+      return null;
+    }
+  }
+  // var (a, b) = ...;  /  (int a, string b) = ...;
+  tryParseDeconstructDecl() {
+    const save = this.i, tok = this.cur;
+    const targets = this.tryParseDeconstructTargets();
+    if (!targets) return null;
+    if (!this.is("=")) { this.i = save; return null; }
+    this.next();
+    const init = this.parseExpr();
+    this.expect(";");
+    return this.node("Deconstruct", tok, { targets, init });
+  }
+
   tryParseLocalDecl(isConst = false) {
     const save = this.i;
     const tok = this.cur;
@@ -668,7 +740,7 @@ class Parser {
     const l = this.parseConditional();
     if (this.cur.type === "punct" && ASSIGN_OPS.has(this.cur.value)) {
       const opTok = this.next();
-      if (!["Name", "Member", "Index"].includes(l.k)) this.fail("O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador", "CS0131", l);
+      if (!["Name", "Member", "Index"].includes(l.k) && !(l.k === "Tuple" && opTok.value === "=")) this.fail("O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador", "CS0131", l);
       const r = this.is("{") && opTok.value === "=" ? this.parseArrayLiteral() : this.parseAssignment();
       return this.node("Assign", opTok, { op: opTok.value, l, r, line: l.line, col: l.col, opLine: opTok.line, opCol: opTok.col });
     }
@@ -969,10 +1041,26 @@ class Parser {
       case "punct": {
         if (t.value === "(") {
           this.next();
-          const e = this.parseExpr();
-          if (this.is(",")) this.unsupported("tuplas");
+          // elemento de tupla, com nome opcional: (Nome: "Ana", Idade: 30)
+          const elem = () => {
+            let name = null;
+            if (this.isIdent(0) && this.is(":", 1)) { name = this.next().value; this.next(); }
+            // (a, int b) = ...: desconstrução que mistura variável existente e nova vai para o servidor
+            const sv = this.i, ty = this.tryParseType();
+            if (ty && this.isIdent(0) && (this.is(",", 1) || this.is(")", 1))) this.unsupported("desconstrução que mistura variáveis novas e existentes");
+            this.i = sv;
+            return { name, e: this.parseExpr() };
+          };
+          const first = elem();
+          if (this.is(",")) {
+            const items = [first];
+            while (this.accept(",")) items.push(elem());
+            this.expect(")");
+            return this.node("Tuple", t, { items });
+          }
+          if (first.name) this.fail(", esperado (uma tupla precisa de pelo menos dois elementos)", "CS8124");
           this.expect(")");
-          return this.node("Paren", t, { e });
+          return this.node("Paren", t, { e: first.e });
         }
         if (t.value === "[") this.unsupported("expressões de coleção [1, 2, 3]");
         break;
@@ -990,8 +1078,26 @@ class Parser {
       this.next(); this.expect("]");
       return this.node("NewArr", t, { elem: null, sizes: [], init: this.parseArrayLiteral() });
     }
-    // new() { ... }  (tipo alvo)
+    // new (int, string)[3]: vetor de tuplas
+    let tupleElem = null;
     if (this.is("(")) {
+      const save = this.i;
+      const tp = this.tryParseType();
+      const tup = tp && (tp.k === "TupleType" ? tp : tp.name === "[]" && tp.elem && tp.elem.k === "TupleType" ? tp.elem : null);
+      if (tup && (this.is("[") || tp !== tup)) {
+        // volta para logo depois do ")" da tupla: os [ ] (tamanho ou vazio) são lidos abaixo
+        let k = save, depth = 0;
+        for (; k < this.t.length; k++) {
+          const v = this.t[k].type === "punct" ? this.t[k].value : null;
+          if (v === "(") depth++;
+          else if (v === ")" && --depth === 0) break;
+        }
+        this.i = k + 1;
+        tupleElem = tup;
+      } else this.i = save;
+    }
+    // new() { ... }  (tipo alvo)
+    if (this.is("(") && !tupleElem) {
       const args = this.parseArgs();
       let init = null;
       if (this.is("{")) init = this.parseObjInit();
@@ -1001,7 +1107,8 @@ class Parser {
     // tipo base sem os [] (para ler os tamanhos)
     const tt = this.cur;
     let type;
-    if (tt.type === "keyword" && PREDEFINED.has(tt.value)) { this.next(); type = { k: "Type", name: tt.value, args: [], line: tt.line, col: tt.col }; }
+    if (tupleElem) type = tupleElem;
+    else if (tt.type === "keyword" && PREDEFINED.has(tt.value)) { this.next(); type = { k: "Type", name: tt.value, args: [], line: tt.line, col: tt.col }; }
     else {
       const nameTok = this.expectIdent("Tipo");
       let name = nameTok.value;
