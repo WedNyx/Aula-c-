@@ -224,8 +224,12 @@ export function mkDec(v, s) {
 
 export function formatDecimal(v) {
   if (v instanceof CsDecimal) {
-    if (v.s > 20) return plainNumber(Number(v.v.toPrecision(15)));
-    return v.v.toFixed(v.s);
+    // parte da escrita mais curta (sem o "lixo" binário de 0.1) e completa com zeros até a escala
+    let t = v.v === 0 ? "0" : plainNumber(Number(v.v.toPrecision(15)));
+    const i = t.indexOf("."), f = i < 0 ? 0 : t.length - i - 1;
+    if (f > v.s) t = Number(t).toFixed(v.s);
+    else if (f < v.s) t += (i < 0 ? "." : "") + "0".repeat(v.s - f);
+    return t;
   }
   if (v === 0) return "0";
   const r = Number(v.toPrecision(15));

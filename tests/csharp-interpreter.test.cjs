@@ -335,6 +335,7 @@ class Program { static void Main() {
   await expectOut('divisão não exata não perde precisão na conta seguinte', 'decimal d = 1m / 3m; Console.WriteLine(d + 0m == d); Console.WriteLine(d * 1m == d); Console.WriteLine(d - 0m == d); Console.WriteLine(Math.Round(d, 2)); var l = new List<decimal>{d, 1.50m}; Console.WriteLine(l.Sum() == d + 1.5m);', 'True\nTrue\nTrue\n0,33\nTrue\n')
   await expectOut('const decimal com conta continua constante', 'const decimal d = 1.10m + 2.20m; Console.WriteLine(d); switch (3.3m) { case 1.10m + 2.20m: Console.WriteLine("ok"); break; } const decimal n = -d; Console.WriteLine(n);', '3,30\nok\n-3,30\n')
   await expectCompileError('1m / 0.00m é divisão por zero constante', 'Console.WriteLine(1m / 0.00m);', 'CS0020')
+  await expectOut('decimal com muitas casas não mostra lixo do double', 'Console.WriteLine(0.10000000000000000m); Console.WriteLine(1.230000000000000000m); Console.WriteLine(1.0000000000000000000000000000m);', '0,10000000000000000\n1,230000000000000000\n1,0000000000000000000000000000\n')
   await expectException('decimal 0,00 ainda divide por zero', 'decimal z = 0.00m; Console.WriteLine(1m / z);', 'DivideByZeroException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
