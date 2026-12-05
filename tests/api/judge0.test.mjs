@@ -73,7 +73,7 @@ assert.match(submittedCode, /Pessoa\.cs/)
 const { withBrazilianCulture } = await import(handlerPath)
 const withMain = 'using System;\nclass Program\n{\n    static void Main(string[] args)\n    {\n        Console.WriteLine(3.5);\n    }\n}'
 const cultured = withBrazilianCulture(withMain)
-assert.match(cultured, /class Program\n\{static readonly object __aulaCultura = global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*new global::System\.Globalization\.CultureInfo\("pt-BR"\); \n/)
+assert.match(cultured, /class Program\n\{static readonly object __aulaCultura = global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture \?\? \(global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*new global::System\.Globalization\.CultureInfo\("pt-BR"\)\); \n/)
 assert.match(cultured, /static void Main\(string\[\] args\)\n    \{global::System\.GC\.KeepAlive\(__aulaCultura\); \n        Console\.WriteLine\(3\.5\);/)
 assert.equal(cultured.split('\n').length, withMain.split('\n').length)
 // sem Main (comandos de nível superior): a troca entra no começo do primeiro comando, depois dos using
@@ -91,7 +91,7 @@ assert.match(ifFalse, /class Program\n\{static readonly object __aulaCultura = .
 assert.equal(ifFalse.split('\n').length, 10)
 // construtor static e campos static da classe do Main rodam depois da troca (o campo da cultura vem primeiro)
 const withStatic = withBrazilianCulture('class Program {\n  static double x = double.Parse("1,5");\n  static Program() { }\n  static void Main() { System.Console.WriteLine(x); }\n}')
-assert.match(withStatic, /^class Program \{static readonly object __aulaCultura = global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = /)
+assert.match(withStatic, /^class Program \{static readonly object __aulaCultura = global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture \?\? \(global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = /)
 assert.equal((withStatic.match(/__aulaCultura/g) || []).length, 2) // o campo e o KeepAlive no Main
 // o Main não troca a cultura de novo: a escolha do construtor static (InvariantCulture...) é mantida
 assert.doesNotMatch(withStatic.split('\n')[3], /CultureInfo/)
@@ -100,7 +100,7 @@ const nested = withBrazilianCulture('namespace App {\n  class Program {\n    sta
 assert.match(nested, /^namespace App \{\n  class Program \{static readonly object __aulaCultura/)
 // Main com => vira um bloco na mesma linha
 assert.equal(withBrazilianCulture('class Program { static void Main() => Console.WriteLine(3.5); }'),
-  'class Program {static readonly object __aulaCultura = global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture = global::System.Threading.Thread.CurrentThread.CurrentCulture = new global::System.Globalization.CultureInfo("pt-BR");  static void Main() { global::System.GC.KeepAlive(__aulaCultura);  Console.WriteLine(3.5); } }')
+  'class Program {static readonly object __aulaCultura = global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture ?? (global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture = global::System.Threading.Thread.CurrentThread.CurrentCulture = new global::System.Globalization.CultureInfo("pt-BR"));  static void Main() { global::System.GC.KeepAlive(__aulaCultura);  Console.WriteLine(3.5); } }')
 assert.match(withBrazilianCulture('class P { static int Main() => F(x => { return 1; }); }'), /static int Main\(\) \{ global::System\.GC\.KeepAlive\(__aulaCultura\); return +F\(x => \{ return 1; \}\); \}/)
 // comando que começa com texto: a troca entra antes do texto
 assert.match(withBrazilianCulture('"oi".ToString();'), /^global::System\.Globalization.*\("pt-BR"\); "oi"\.ToString\(\);$/)
@@ -124,6 +124,8 @@ assert.equal(withBrazilianCulture('static class Util { }'), 'static class Util {
 assert.match(withBrazilianCulture('using System; [assembly: System.CLSCompliant(true)] Console.WriteLine(3.5);'), /\[assembly: System\.CLSCompliant\(true\)\] global::System\.Globalization.*Console\.WriteLine\(3\.5\);$/)
 // "]" dentro de um texto do atributo não fecha o atributo
 assert.match(withBrazilianCulture('[assembly: System.Reflection.AssemblyTitle("Demo [C#]")]\nConsole.WriteLine(3.5);'), /^\[assembly: System\.Reflection\.AssemblyTitle\("Demo \[C#\]"\)\]\nglobal::System\.Globalization.*Console\.WriteLine\(3\.5\);$/)
+// o campo só troca a cultura se ninguém trocou antes (classe auxiliar com um "Main" não desfaz a escolha do programa)
+assert.match(withBrazilianCulture('class Helper { public static void Main(int n) { } }'), /__aulaCultura = global::System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture \?\? \(/)
 // comando dentro de #if false não recebe a troca; o primeiro comando ativo recebe
 assert.match(withBrazilianCulture('#if false\nConsole.WriteLine(0);\n#endif\nConsole.WriteLine(3.5);'), /^#if false\nConsole\.WriteLine\(0\);\n#endif\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
 assert.match(withBrazilianCulture('#define LIGADO\n#if LIGADO\nConsole.WriteLine(1);\n#endif'), /\n#if LIGADO\nglobal::System\.Globalization.*Console\.WriteLine\(1\);/)

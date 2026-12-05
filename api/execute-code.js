@@ -84,7 +84,9 @@ function maskCommentsAndStrings(code, { keepStrings = false } = {}) {
 
 // campo static que roda primeiro na classe do Main: cobre o construtor static e os outros campos static
 // dessa classe (que rodam antes do próprio Main), como double.Parse("1,5") num inicializador
-const CULTURE_FIELD = 'static readonly object __aulaCultura = ' + CULTURE_LINE.trim().replace(/;$/, '; ')
+// (só troca se ninguém trocou antes: DefaultThreadCurrentCulture ainda vazio. Assim uma classe auxiliar com
+// um método chamado Main, inicializada depois, não desfaz a cultura que o programa escolheu)
+const CULTURE_FIELD = 'static readonly object __aulaCultura = global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture ?? (' + CULTURE_LINE.trim().replace(/;$/, '') + '); '
 const CULTURE_TOUCH = 'global::System.GC.KeepAlive(__aulaCultura); '
 // Main com corpo { ... } ou com => (static void Main() => Console.WriteLine(3.5);)
 const MAIN_RE = /\bstatic\s+(async\s+)?(void|int|(?:(?:global::)?System\s*\.\s*Threading\s*\.\s*Tasks\s*\.\s*)?Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*(\{|=>)/g
