@@ -1378,8 +1378,10 @@ export function installExpressions(Compiler) {
     // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
     const names = e.items.map(it => it.name || (it.e.k === "Name" ? it.e.name : it.e.k === "Member" ? it.e.name : null));
     const t = { tuple: cs.map(c => c.t), names };
-    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map(f => copyVal(f(fr))))), fresh: true }; }
-    return { ...this.E(t, null, function* (fr) { const vs = []; for (const c of cs) vs.push(copyVal(c.s ? c.s(fr) : yield* c.g(fr))); return new CsTuple(vs); }), fresh: true };
+    const vt = t.tuple.map(x => isValueType(x));
+    const cp = (x, i) => (vt[i] ? copyVal(x) : x); // struct guardada em object continua a mesma
+    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map((f, i) => cp(f(fr), i)), vt)), fresh: true }; }
+    return { ...this.E(t, null, function* (fr) { const vs = []; for (let i = 0; i < cs.length; i++) { const c = cs[i]; vs.push(cp(c.s ? c.s(fr) : yield* c.g(fr), i)); } return new CsTuple(vs, vt); }), fresh: true };
   };
 
   // t.Item1, t.Nome: campo de tupla (pode ser lido e alterado)
@@ -1426,19 +1428,24 @@ export function installExpressions(Compiler) {
       return { st: this.storeE(lv, part, null) };
     }).filter(Boolean);
     // guarda os valores antes de atribuir: (t.Item2, t.Item1) = t não pode ler um valor já trocado
-    const snap = v => types.map((_, i) => copyVal(get(v, i)));
-    return this.E(c.t, null, function* (fr) {
+    const snap = v => types.map((tt, i) => (isValueType(tt) ? copyVal(get(v, i)) : get(v, i)));
+    // o valor da expressão é a tupla já convertida para os tipos dos destinos: var t = ((a, b) = ('A', 'B')) dá (65, 66)
+    const resT = { tuple: lvs.map((lv, i) => (lv ? lv.t : types[i])), names: lvs.map(() => null) };
+    const convs = lvs.map((lv, i) => (lv ? this.convFn(types[i], lv.t) : null));
+    const resVt = resT.tuple.map(x => isValueType(x));
+    return this.E(resT, null, function* (fr) {
       const objs = [];
       for (const p of plans) objs.push(p.st ? null : p.prepS ? p.prepS(fr) : yield* p.prepG(fr));
       const v = c.s ? c.s(fr) : yield* c.g(fr);
-      fr.v[slot] = snap(v);
+      const vals = snap(v);
+      fr.v[slot] = vals;
       for (let k = 0; k < plans.length; k++) {
         const p = plans[k];
         if (p.st) { if (p.st.s) p.st.s(fr); else yield* p.st.g(fr); continue; }
         const val = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
         p.setS(objs[k], val);
       }
-      return v;
+      return new CsTuple(vals.map((x, i) => (convs[i] ? convs[i](x) : x)), resVt);
     });
   };
 

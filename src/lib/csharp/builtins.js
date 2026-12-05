@@ -1097,6 +1097,11 @@ export class Builtins {
       const [a] = this.args(argNodes, sc);
       // ('a', 1).Equals(("a", 1)) é false: (char, int) e (string, int) são tipos diferentes
       if (kind === "tuple" && a.t && a.t.tuple && !sameType(t, a.t)) return this.fn("bool", [obj, a], () => false);
+      // elemento com Equals próprio (classe/struct do aluno): o navegador não chama esse Equals aqui
+      if (kind === "tuple") {
+        const hasEq = tt => tt && (tt.tuple ? tt.tuple.some(hasEq) : tt.cls ? !!this.findEquals(tt.cls) : false);
+        if (hasEq(t)) this.unsupported(node, "Equals de tupla com elemento que tem Equals próprio");
+      }
       if (kind === "object") {
         const m = this.findEquals(t.cls);
         if (m) return c.callUserMethods([m], obj, { args: argNodes, line: node.line, col: node.col }, sc, "Equals", {});

@@ -565,7 +565,7 @@ export class Compiler {
     if (t && t.en) return enumValue(t.en, 0);
     if (t && t.cls && t.cls.kind === "struct") { const o = new CsObject(t.cls); this.initFieldDefaults(o, t.cls); return o; }
     if (t && t.gen === "KeyValuePair") return new CsKeyValue(this.defaultValue(t.args[0]), this.defaultValue(t.args[1]), t.args[0], t.args[1]);
-    if (t && t.tuple) return new CsTuple(t.tuple.map(x => this.defaultValue(x)));
+    if (t && t.tuple) return new CsTuple(t.tuple.map(x => this.defaultValue(x)), t.tuple.map(x => isValueType(x)));
     return null;
   }
 
@@ -727,7 +727,8 @@ export class Compiler {
       // (char, int) -> (int, int): converte cada elemento
       const fs = from.tuple.map((x, i) => this.convFn(x, to.tuple[i], explicit));
       if (fs.every(f => !f)) return null;
-      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x))));
+      const vt = to.tuple.map(x => isValueType(x));
+      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt));
     }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
@@ -1451,7 +1452,7 @@ export class Compiler {
     const parts = [c.s ? { s: fr => { fr.v[slot] = c.s(fr); return 0; } } : this.mkG(function* (fr) { fr.v[slot] = yield* c.g(fr); return 0; })];
     st.targets.forEach((tg, i) => {
       if (tg.name === "_") return; // descarte
-      const init = { k: "__compiled", c: this.E(types[i], fr => copyVal(get(fr.v[slot], i))), line: tg.line, col: tg.col };
+      const init = { k: "__compiled", c: this.E(types[i], isValueType(types[i]) ? fr => copyVal(get(fr.v[slot], i)) : fr => get(fr.v[slot], i)), line: tg.line, col: tg.col };
       const vt = tg.type || { k: "Type", name: "var", args: [], line: tg.line, col: tg.col };
       parts.push(this.compileStmt({ k: "Var", type: vt, decls: [{ name: tg.name, init, line: tg.line, col: tg.col }], isConst: false, line: tg.line, col: tg.col }, sc));
     });

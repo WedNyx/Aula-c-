@@ -89,11 +89,12 @@ export class LazySeq extends CsSeq {
 // struct é valor: ao copiar para outra coleção/variável, vira um objeto novo (campos struct também)
 // tupla (1, "a"): valor (é copiada ao atribuir, como um struct)
 export class CsTuple {
-  constructor(items) { this.items = items; }
+  // vt[i]: o elemento i é de tipo valor (struct/tupla) e é copiado junto; object guarda a mesma referência
+  constructor(items, vt) { this.items = items; this.vt = vt; }
 }
 
 export function copyVal(v) {
-  if (v instanceof CsTuple) return new CsTuple(v.items.map(copyVal));
+  if (v instanceof CsTuple) return new CsTuple(v.items.map((x, i) => (v.vt && !v.vt[i] ? x : copyVal(x))), v.vt);
   if (!(v instanceof CsObject) || v.cls.kind !== "struct") return v;
   const o = new CsObject(v.cls);
   for (const [k, x] of Object.entries(v.f)) o.f[k] = copyVal(x);
