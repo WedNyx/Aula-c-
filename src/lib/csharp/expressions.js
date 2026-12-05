@@ -667,7 +667,7 @@ export function installExpressions(Compiler) {
     let elemT, make;
     if (T.arr && T.dims === 1) { elemT = T.arr; make = xs => new CsArray(elemT, xs); }
     else if (T.gen && ["List", "IList", "ICollection", "IEnumerable", "IReadOnlyList", "IReadOnlyCollection"].includes(T.gen)) { elemT = T.args[0]; make = xs => new CsList(elemT, xs); }
-    else if (T.gen === "HashSet" || T.gen === "ISet") { elemT = T.args[0]; make = xs => { const st = new CsSet(elemT); for (const x of xs) st.add(x); return st; }; }
+    else if (T.gen === "HashSet" || T.gen === "ISet") { elemT = T.args[0]; make = xs => { const st = new CsSet(elemT, !!T.sorted); for (const x of xs) st.add(x); return st; }; }
     else this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
     const self = this;
     const parts = e.items.map(it => {
@@ -935,7 +935,12 @@ export function installExpressions(Compiler) {
         const elemT = p.type.arr || "dynamic";
         if (n === ps.length && pre[i] && pre[i].t && pre[i].t.arr) { args.push(this.coerce(pre[i], p.type, argNodes[i].e)); break; }
         // F([1, 2]) com params int[]: a expressão de coleção já é o vetor inteiro
-        if (n === ps.length && argNodes[i].e.k === "CollExpr") { args.push(this.compileExpr(argNodes[i].e, sc, p.type)); break; }
+        if (n === ps.length && argNodes[i].e.k === "CollExpr") {
+          // forma não expandida só se os itens couberem no vetor inteiro (params int[][] com [1, 2] é um item só)
+          let whole = null;
+          try { whole = this.compileExpr(argNodes[i].e, sc, p.type); } catch (err) { if (!(err instanceof CompileError)) throw err; }
+          if (whole) { args.push(whole); break; }
+        }
         const items = [];
         for (let j = i; j < n; j++) items.push(this.coerce(pre[j] || this.compileExpr(argNodes[j].e, sc, elemT), elemT, argNodes[j].e));
         packed = this.buildArray(elemT, items, null, p.type);

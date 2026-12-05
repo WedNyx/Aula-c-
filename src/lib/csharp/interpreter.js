@@ -1686,7 +1686,7 @@ export class Compiler {
 function hasCleanup(node) {
   if (!node || typeof node !== "object") return false;
   if (Array.isArray(node)) return node.some(hasCleanup);
-  if ((node.k === "Try" && node.fin) || node.k === "Using") return true;
+  if ((node.k === "Try" && node.fin) || node.k === "Using" || node.k === "UsingDecl") return true;
   if (node.k === "Lambda" || node.k === "LocalFunc") return false;
   for (const k in node) { const v = node[k]; if (v && typeof v === "object" && hasCleanup(v)) return true; }
   return false;

@@ -884,7 +884,16 @@ class Parser {
     for (;;) {
       const t = this.cur;
       // a?[0] é acesso nulo-condicional; b ? [1] : [2] (com espaço) é o operador ?: com expressões de coleção
-      const qIdx = this.is("?") && this.is("[", 1) && this.peek(1).line === t.line && this.peek(1).col === t.col + 1;
+      let qIdx = this.is("?") && this.is("[", 1);
+      if (qIdx && !(this.peek(1).line === t.line && this.peek(1).col === t.col + 1)) {
+        // "? [" separado: só é o operador ?: se depois do ] correspondente vier ":" (b ? [1] : [2])
+        let depth = 0, j = 1;
+        for (; this.peek(j).type !== "eof"; j++) {
+          if (this.is("[", j) || this.is("(", j) || this.is("{", j)) depth++;
+          else if (this.is("]", j) || this.is(")", j) || this.is("}", j)) { depth--; if (depth === 0) break; }
+        }
+        if (this.is(":", j + 1)) qIdx = false;
+      }
       if (this.is("?.") || qIdx) {
         // a?.b.c() : se "a" for null, a cadeia inteira vira null (nada depois do ?. roda)
         const target = e;
