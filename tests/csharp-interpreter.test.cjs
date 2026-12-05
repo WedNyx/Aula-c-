@@ -315,6 +315,8 @@ class Program { static void Main() {
   await expectOut('Aggregate consome um elemento por vez', 'int n = 0; Console.WriteLine(new int[]{1,2}.Select(x => ++n).Aggregate(0, (a, x) => a + n)); Console.WriteLine(new[]{1,2,3}.Aggregate((a, b) => a * b));', '3\n6\n')
   await expectOut('new DateTime com milissegundos', 'var d = new DateTime(2024,1,2,3,4,5,678); Console.WriteLine(d.Millisecond + " " + d.Second); Console.WriteLine(new DateTime().Year);', '678 5\n1\n')
   await expectException('estouro de pilha em static continua fatal', 'class C { public static int X = F(1); static int F(int n) { return F(n + 1); } } class Program { static void Main() { try { Console.WriteLine(C.X); } catch (Exception) { Console.WriteLine("caught"); } } }', 'StackOverflowException')
+  await expectOut('@checked e @class são nomes comuns', 'class Program { static int @checked(int x) { return x + 1; } static void Main() { Console.WriteLine(@checked(1)); int @class = 3; Console.WriteLine(@class); } }', '2\n3\n')
+  await expectOut('TypeInitializationException guarda a causa', 'class C { public static int X = int.Parse("bad"); } class Program { static void Main() { try { Console.WriteLine(C.X); } catch (TypeInitializationException e) { Console.WriteLine(e.InnerException is FormatException); } } }', 'True\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

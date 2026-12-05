@@ -50,7 +50,7 @@ class Parser {
     // checked { } / checked(...) mudam a regra de estouro: o executor do navegador ainda não faz isso, vai para o servidor
     for (let k = 0; k + 1 < tokens.length; k++) {
       const a = tokens[k], b = tokens[k + 1];
-      if (a.type === "ident" && (a.value === "checked" || a.value === "unchecked") && b.type === "punct" && (b.value === "{" || b.value === "(")) {
+      if (a.type === "ident" && !a.verbatim && (a.value === "checked" || a.value === "unchecked") && b.type === "punct" && (b.value === "{" || b.value === "(")) {
         throw new UnsupportedError(file, a.line, a.col, a.value);
       }
     }

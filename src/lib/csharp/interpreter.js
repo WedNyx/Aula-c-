@@ -530,7 +530,9 @@ export class Compiler {
       if (!(e instanceof CsException) && !(e instanceof CsObject)) throw e;
       if (e.fatal) throw e; // estouro de pilha continua fatal (não vira TypeInitializationException capturável)
       cls.staticState = 3;
-      cls.staticError = new CsException("TypeInitializationException", `The type initializer for '${cls.name}' threw an exception.`);
+      // guarda a causa: e.InnerException e a mensagem de erro mostram o que falhou de verdade
+      const cause = e instanceof CsException ? e : this.toThrowable(e);
+      cls.staticError = new CsException("TypeInitializationException", `The type initializer for '${cls.name}' threw an exception.`, { inner: cause, line: cause.line, file: cause.file });
       throw cls.staticError;
     }
     if (!r.done) throw new UnsupportedError(cls.file, this.rt.line, 1, "Console.ReadLine em inicializador static");

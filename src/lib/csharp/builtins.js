@@ -963,7 +963,7 @@ export class Builtins {
       case "exception":
         if (name === "Message") return { t: "string", get: v => (v instanceof CsObject ? v.f.Message : v.message) };
         if (name === "StackTrace") return { t: "string", get: v => `   at Program.Main() in ${v.file || "Program.cs"}:line ${v.line || 0}` };
-        if (name === "InnerException") return { t: "Exception", get: () => null };
+        if (name === "InnerException") return { t: "Exception", get: v => (v instanceof CsObject ? v.f.InnerException ?? null : v.inner ? v.inner.obj || v.inner : null) };
         if (name === "Source") return { t: "string", get: () => "Aula" };
         break;
       case "keyinfo":

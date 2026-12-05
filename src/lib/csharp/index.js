@@ -57,8 +57,10 @@ export function compileCSharp(files) {
 
 // mensagem igual à do .NET para exceção não tratada
 export function describeException(e) {
-  const type = e.user ? e.csType : `System.${e.csType === "SwitchExpressionException" ? "Runtime.CompilerServices.SwitchExpressionException" : e.csType === "KeyNotFoundException" ? "Collections.Generic.KeyNotFoundException" : e.csType}`;
-  const lines = [`Unhandled exception. ${type}: ${e.message}`];
+  const fullType = x => (x.user ? x.csType : `System.${x.csType === "SwitchExpressionException" ? "Runtime.CompilerServices.SwitchExpressionException" : x.csType === "KeyNotFoundException" ? "Collections.Generic.KeyNotFoundException" : x.csType}`);
+  const lines = [`Unhandled exception. ${fullType(e)}: ${e.message}`];
+  // causa (InnerException), no formato do .NET: " ---> System.FormatException: ..."
+  for (let inner = e.inner; inner; inner = inner.inner) lines.push(` ---> ${fullType(inner)}: ${inner.message}`);
   if (e.line) lines.push(`   at Program.Main() in ${e.file || "Program.cs"}:line ${e.line}`);
   const hint = EXCEPTION_HINTS[e.csType];
   return { lines, hint: hint || "" };

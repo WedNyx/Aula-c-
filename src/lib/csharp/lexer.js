@@ -187,7 +187,9 @@ export function tokenize(src, file = "Program.cs") {
     if (isIdStart(c) || (c === "@" && isIdStart(peek() || ""))) {
       let s = "";
       while (i < src.length && isId(peek())) { s += peek(); adv(); }
-      push(KEYWORDS.has(s) ? "keyword" : "ident", s);
+      // @class, @checked: com @ é sempre um nome, nunca palavra-chave
+      if (c === "@") push("ident", s, { verbatim: true });
+      else push(KEYWORDS.has(s) ? "keyword" : "ident", s);
       continue;
     }
     const p = PUNCT.find(op => src.startsWith(op, i));
