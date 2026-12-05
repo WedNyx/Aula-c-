@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale,
+  CsDecimal, mkDec, decScale, CsSet,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -48,6 +48,7 @@ export function installExpressions(Compiler) {
         if (expected && expected.arr) return this.compileArrLit(e, expected, sc);
         this.err(e, "CS0622", "Só é possível usar uma expressão inicializadora de matriz para atribuir a um tipo de matriz. Tente usar uma expressão new");
         break;
+      case "CollExpr": return this.compileCollExpr(e, sc, expected);
       case "Lambda": return this.compileLambda(e, sc, expected);
       case "This":
         if (sc.fn.isStatic || !sc.fn.cls) this.err(e, "CS0026", 'A palavra-chave "this" não é válida em um método, propriedade ou inicializador de campo estático');
@@ -538,10 +539,13 @@ export function installExpressions(Compiler) {
 
   // ============================================================ indexadores
   P.indexLV = function (e, sc) {
+    if (e.args.some(a => a.k === "Range")) return this.rangeLV(e, sc);
     const obj = this.compileExpr(e.obj, sc);
     const t = obj.t;
     const self = this;
-    const idx = e.args.map(a => this.compileExpr(a, sc));
+    // a[^1]: a posição é contada do fim (Length - 1)
+    const fromEnd = e.args.map(a => a.k === "FromEnd");
+    const idx = e.args.map(a => this.compileExpr(a.k === "FromEnd" ? a.e : a, sc));
     const lv = { node: e, name: "this[]" };
     const intIdx = () => {
       for (let i = 0; i < idx.length; i++) {
@@ -619,6 +623,19 @@ export function installExpressions(Compiler) {
     } else {
       this.err(e, "CS0021", `Não é possível aplicar a indexação com [] a uma expressão do tipo ${tq(t)}`);
     }
+    if (fromEnd.some(Boolean)) {
+      let lenOf;
+      if (t === "string") lenOf = o => o.length;
+      else if (t && t.arr && t.dims === 1) lenOf = o => o.data.length;
+      else if (t && t.gen === "List") lenOf = o => o.items.length;
+      else if (t === "StringBuilder") lenOf = o => o.s.length;
+      else if (isDyn(t) || (t && t.arr)) this.unsupported(e, "^ nesse tipo de valor");
+      else this.err(e.args[fromEnd.indexOf(true)], "CS1503", `Argumento 1: não é possível converter de "System.Index" para ${tq(t && t.gen === "Dictionary" ? t.args[0] : "int")} (^ só funciona em textos, vetores e listas)`);
+      const fix = (o, ix) => { if (o === null || o === undefined) throw nullRef(); const n = lenOf(o); return ix.map((v, k) => (fromEnd[k] ? n - v : v)); };
+      const get0 = get, set0 = set;
+      get = (o, ix) => get0(o, fix(o, ix));
+      if (set0) set = (o, ix, v) => set0(o, fix(o, ix), v);
+    }
     const os = obj.s, og = obj.g;
     const allS = os && args.every(a => a.s);
     if (allS) {
@@ -634,6 +651,83 @@ export function installExpressions(Compiler) {
     }
     lv.getS = ([o, ix]) => get(o, ix);
     if (set) lv.setS = ([o, ix], v) => set(o, ix, v);
+    return lv;
+  };
+
+  // [1, 2, ..outra]: o tipo vem de onde a coleção vai (int[], List<int>, HashSet<int>...)
+  P.compileCollExpr = function (e, sc, expected) {
+    const T = expected && expected.nullable ? expected.nullable : expected;
+    if (!T || isDyn(T) || T === "object") {
+      if (!T) this.unsupported(e, "expressão de coleção sem tipo de destino");
+      this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
+    }
+    let elemT, make;
+    if (T.arr && T.dims === 1) { elemT = T.arr; make = xs => new CsArray(elemT, xs); }
+    else if (T.gen && ["List", "IList", "ICollection", "IEnumerable", "IReadOnlyList", "IReadOnlyCollection"].includes(T.gen)) { elemT = T.args[0]; make = xs => new CsList(elemT, xs); }
+    else if (T.gen === "HashSet" || T.gen === "ISet") { elemT = T.args[0]; make = xs => { const st = new CsSet(elemT); for (const x of xs) st.add(x); return st; }; }
+    else this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
+    const self = this;
+    const parts = e.items.map(it => {
+      if (!it.spread) return { c: this.coerce(this.compileExpr(it.e, sc, elemT), elemT, it.e) };
+      const c = this.compileExpr(it.e, sc);
+      const et = elemTypeOf(c.t);
+      if (!(c.t === "string" || c.t.arr || c.t.gen || isDyn(c.t))) this.err(it.e, "CS1579", `A instrução de espalhamento (..) não pode operar em variáveis do tipo ${tq(c.t)}`);
+      if (!isDyn(et) && !canImplicit(et, elemT)) this.err(it.e, "CS0029", `Não é possível converter implicitamente tipo ${tq(et)} em ${tq(elemT)}`);
+      const conv = isDyn(et) ? null : this.convFn(et, elemT);
+      return { c, spread: true, conv };
+    });
+    const add = (out, p, v) => {
+      if (!p.spread) { out.push(v); return; }
+      if (v === null || v === undefined) throw nullRef();
+      for (const x of self.iterate(v).items) out.push(p.conv ? p.conv(x) : x);
+    };
+    if (parts.every(p => p.c.s)) return this.E(T, fr => { const out = []; for (const p of parts) add(out, p, p.c.s(fr)); return make(out); });
+    return this.E(T, null, function* (fr) { const out = []; for (const p of parts) add(out, p, p.c.s ? p.c.s(fr) : yield* p.c.g(fr)); return make(out); });
+  };
+
+  // texto[1..3], vetor[..^1]: devolve um pedaço novo (só leitura)
+  P.rangeLV = function (e, sc) {
+    if (e.args.length !== 1) this.err(e, "CS0022", "Número incorreto de índices dentro de []");
+    const r = e.args[0];
+    const obj = this.compileExpr(e.obj, sc);
+    const t = obj.t;
+    let lenOf, slice;
+    if (t === "string") { lenOf = o => o.length; slice = (o, a, b) => o.slice(a, b); }
+    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b)); }
+    else if (isDyn(t)) this.unsupported(e, "intervalo (..) em valor dynamic");
+    else if (t && t.gen === "List") this.err(r, "CS1503", 'Argumento 1: não é possível converter de "System.Range" para "int" (em listas use GetRange(início, quantidade))');
+    else this.err(r, "CS0021", `Não é possível aplicar o intervalo [..] a uma expressão do tipo ${tq(t)}`);
+    const part = p => {
+      if (!p) return null;
+      const end = p.k === "FromEnd";
+      const c = this.compileExpr(end ? p.e : p, sc);
+      if (!isIntegral(c.t) && !isDyn(c.t)) this.err(p, "CS0029", `Não é possível converter implicitamente tipo ${tq(c.t)} em "int" (as pontas do intervalo precisam ser números inteiros)`);
+      return { c: this.convert(c, c.t, "int"), end };
+    };
+    const from = part(r.from), to = part(r.to);
+    const args = [from && from.c, to && to.c].filter(Boolean);
+    const run = (o, fv, tv) => {
+      if (o === null || o === undefined) throw nullRef();
+      const n = lenOf(o);
+      const a = from ? (from.end ? n - fv : fv) : 0;
+      const b = to ? (to.end ? n - tv : tv) : n;
+      if (a < 0 || b > n || a > b) throw exc("ArgumentOutOfRangeException", "Specified argument was out of the range of valid values. (Parameter 'length')");
+      return slice(o, a, b);
+    };
+    const lv = { node: e, name: "this[..]", t };
+    const os = obj.s, og = obj.g;
+    if (os && args.every(a => a.s)) {
+      const as = args.map(a => a.s);
+      lv.prepS = fr => [os(fr), as.map(a => a(fr))];
+    } else {
+      lv.prepG = function* (fr) {
+        const o = os ? os(fr) : yield* og(fr);
+        const vs = [];
+        for (const a of args) vs.push(a.s ? a.s(fr) : yield* a.g(fr));
+        return [o, vs];
+      };
+    }
+    lv.getS = ([o, vs]) => { let k = 0; const fv = from ? vs[k++] : 0; const tv = to ? vs[k++] : 0; return run(o, fv, tv); };
     return lv;
   };
 
@@ -769,7 +863,7 @@ export function installExpressions(Compiler) {
       this.err(node, "CS1501", `Nenhuma sobrecarga para o método ${Q(label)} usa ${n} argumento${n === 1 ? "" : "s"}`);
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
-    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "CollExpr" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {

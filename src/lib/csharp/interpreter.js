@@ -1083,6 +1083,7 @@ export class Compiler {
       let type = declType;
       let init = null;
       if (d.init) {
+        if (d.init.k === "CollExpr" && !type) this.err(d.init, "CS9176", "Não há tipo de destino para a expressão de coleção (escreva o tipo, como int[] ou List<int>, em vez de var)");
         if (d.init.k === "ArrLit") {
           if (!type) this.err(d.init, "CS0820", "Não é possível atribuir um inicializador de matriz a uma variável de tipo implícito (use new[] { ... })");
           init = this.compileArrLit(d.init, type, sc);
@@ -1623,6 +1624,7 @@ export class Compiler {
     switch (s.k) {
       case "Return": case "Throw": case "Break": case "Continue": return false;
       case "Block": return this.canCompleteList(s.body);
+      case "Using": return this.canComplete(s.body);
       case "If": return !s.els || this.canComplete(s.then) || this.canComplete(s.els);
       case "While": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body));
       case "DoWhile": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body)) && (this.canComplete(s.body) || this.hasContinue(s.body) || this.hasBreak(s.body) || !this.isTrueLit(s.cond));
@@ -1650,6 +1652,7 @@ export class Compiler {
     switch (s.k) {
       case "Break": return true;
       case "Block": return s.body.some(x => this.hasBreak(x, inSwitch));
+      case "Using": return this.hasBreak(s.body, inSwitch);
       case "If": return this.hasBreak(s.then, inSwitch) || this.hasBreak(s.els, inSwitch);
       case "Try": return this.hasBreak(s.block, inSwitch) || s.catches.some(c => this.hasBreak(c.block, inSwitch)) || this.hasBreak(s.fin, inSwitch);
       case "Switch": return false; // break dentro do switch interno pertence a ele
@@ -1660,6 +1663,7 @@ export class Compiler {
     if (!s) return false;
     if (s.k === "Continue") return true;
     if (s.k === "Block") return s.body.some(x => this.hasContinue(x));
+    if (s.k === "Using") return this.hasContinue(s.body);
     if (s.k === "If") return this.hasContinue(s.then) || this.hasContinue(s.els);
     return false;
   }

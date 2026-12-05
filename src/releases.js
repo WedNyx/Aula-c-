@@ -1,5 +1,14 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.10.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
+    'Contar do fim com ^: vetor[^1] é o último item, texto[^2] o penúltimo caractere.',
+    'Intervalos com ..: texto[0..3], vetor[1..^1] e texto[4..] pegam um pedaço, como no .NET.',
+    'Expressões de coleção do C# 12: int[] v = [1, 2, 3]; List<int> l = [..v, 4]; e listas vazias com [].',
+    'using var arquivo = ...; fecha o recurso no fim do bloco, sem precisar de chaves.',
+    'Esses recursos agora rodam direto no navegador, sem depender do compilador do servidor.',
+  ], highlights: [
+    'v[^1], texto[1..3], [1, 2, 3] e using var rodam no terminal do navegador.',
+  ] },
   { version: '1.9.1', title: 'Decimal com os zeros', date: '2026-12-05', changes: [
     'decimal agora guarda as casas como no .NET: 10.50m aparece 10,50 (antes saía 10,5), e 5.00m aparece 5,00.',
     'As contas seguem as regras do C#: 1.10m + 2.20m dá 3,30, 2.50m * 3 dá 7,50 e 10m / 4m dá 2,5.',
