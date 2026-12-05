@@ -215,9 +215,24 @@ function plainNumber(v) {
   return (neg ? "-" : "") + s;
 }
 
+// Cultura pt-BR: o terminal mostra os números como um "dotnet run" num computador em português
+// (3,5 · 1.234,56 · R$ 10,50 · 05/12/2026). Programas com CultureInfo vão para o servidor.
+export const CULTURE = {
+  dec: ",", group: ".",
+  currencyPos: n => "R$\u00A0" + n, currencyNeg: n => "-R$\u00A0" + n,
+  percent: n => n + "%",
+  months: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  monthsShort: ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."],
+  days: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
+  daysShort: ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."],
+  dates: { d: "dd/MM/yyyy", D: "dddd, d 'de' MMMM 'de' yyyy", t: "HH:mm", T: "HH:mm:ss", g: "dd/MM/yyyy HH:mm", G: "dd/MM/yyyy HH:mm:ss", f: "dddd, d 'de' MMMM 'de' yyyy HH:mm", F: "dddd, d 'de' MMMM 'de' yyyy HH:mm:ss", m: "d 'de' MMMM", M: "d 'de' MMMM", y: "MMMM 'de' yyyy", Y: "MMMM 'de' yyyy" },
+};
+// número no formato invariante (1,234.5) -> formato da cultura (1.234,5)
+const loc = s => s.replace(/[.,]/g, c => (c === "." ? CULTURE.dec : CULTURE.group));
+
 export function formatNumber(v, t) {
-  if (t === "float") return formatFloat(v);
-  if (t === "decimal") return formatDecimal(v);
+  if (t === "float") return loc(formatFloat(v));
+  if (t === "decimal") return loc(formatDecimal(v));
   if (INT_TYPES.has(t)) {
     if (Math.abs(v) >= 9007199254740992) { // long além da precisão do double
       if (v >= 9223372036854775807) return t === "ulong" ? String(BigInt(v)) : "9223372036854775807";
@@ -226,7 +241,7 @@ export function formatNumber(v, t) {
     }
     return String(v);
   }
-  return formatDouble(v);
+  return loc(formatDouble(v));
 }
 
 // arredondamento "longe do zero" usado pelas formatações (F2, N2...)
@@ -252,23 +267,23 @@ export function formatWithSpec(v, t, spec) {
     const f = m[1], up = f.toUpperCase();
     const p = m[2] === "" ? null : Number(m[2]);
     switch (up) {
-      case "F": return toFixedAway(v, p ?? 2);
+      case "F": return loc(toFixedAway(v, p ?? 2));
       case "N": {
         const s = toFixedAway(Math.abs(v), p ?? 2);
         const [ip, fp] = s.split(".");
-        const out = groupThousands(ip) + (fp ? "." + fp : "");
+        const out = loc(groupThousands(ip) + (fp ? "." + fp : ""));
         return (v < 0 && Number(s) !== 0 ? "-" : "") + out;
       }
       case "C": {
         const s = toFixedAway(Math.abs(v), p ?? 2);
         const [ip, fp] = s.split(".");
-        const out = "¤" + groupThousands(ip) + (fp ? "." + fp : "");
-        return v < 0 && Number(s) !== 0 ? "-" + out : out;
+        const out = loc(groupThousands(ip) + (fp ? "." + fp : ""));
+        return v < 0 && Number(s) !== 0 ? CULTURE.currencyNeg(out) : CULTURE.currencyPos(out);
       }
       case "P": {
         const s = toFixedAway(Math.abs(v * 100), p ?? 2);
         const [ip, fp] = s.split(".");
-        const out = groupThousands(ip) + (fp ? "." + fp : "") + " %";
+        const out = CULTURE.percent(loc(groupThousands(ip) + (fp ? "." + fp : "")));
         return v < 0 && Number(s) !== 0 ? "-" + out : out;
       }
       case "D": {
@@ -287,9 +302,9 @@ export function formatWithSpec(v, t, spec) {
         const d = p ?? 6;
         const [mm, ee] = v.toExponential(d).split("e");
         const exp = Number(ee);
-        return `${mm}${f}${exp < 0 ? "-" : "+"}${String(Math.abs(exp)).padStart(3, "0")}`;
+        return `${loc(mm)}${f}${exp < 0 ? "-" : "+"}${String(Math.abs(exp)).padStart(3, "0")}`;
       }
-      case "G": case "R": return p ? String(Number(v.toPrecision(p))) : formatNumber(v, t);
+      case "G": case "R": return p ? loc(String(Number(v.toPrecision(p)))) : formatNumber(v, t);
       default: break;
     }
   }
@@ -325,25 +340,26 @@ function customNumberFormat(v, spec) {
   ip = ip.padStart(minInt, "0");
   if (grouping) ip = groupThousands(ip);
   const neg = v < 0 && Number(s) !== 0 && !(sections[1] && v < 0);
-  return (neg ? "-" : "") + prefix + ip + (fp ? "." + fp : "") + suffix;
+  // no formato personalizado, "." e "," do molde são o separador decimal e o de milhar da cultura
+  return (neg ? "-" : "") + prefix + loc(ip + (fp ? "." + fp : "")) + suffix;
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const DAY_NAMES = DAYS;
 export function formatDate(d, spec) {
   const p = (n, l = 2) => String(n).padStart(l, "0");
   if (!spec) spec = "G";
-  const std = { d: "MM/dd/yyyy", D: "dddd, dd MMMM yyyy", t: "HH:mm", T: "HH:mm:ss", g: "MM/dd/yyyy HH:mm", G: "MM/dd/yyyy HH:mm:ss" };
-  if (std[spec]) spec = std[spec];
-  return spec.replace(/dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|tt|fff/g, tok => {
+  if (CULTURE.dates[spec]) spec = CULTURE.dates[spec];
+  // 'texto' entre aspas simples sai como está (o "de" de "5 de dezembro")
+  return spec.replace(/'[^']*'|"[^"]*"|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|tt|fff/g, tok => {
+    if (tok[0] === "'" || tok[0] === '"') return tok.slice(1, -1);
     switch (tok) {
-      case "dddd": return DAYS[d.getDay()];
-      case "ddd": return DAYS[d.getDay()].slice(0, 3);
+      case "dddd": return CULTURE.days[d.getDay()];
+      case "ddd": return CULTURE.daysShort[d.getDay()];
       case "dd": return p(d.getDate());
       case "d": return String(d.getDate());
-      case "MMMM": return MONTHS[d.getMonth()];
-      case "MMM": return MONTHS[d.getMonth()].slice(0, 3);
+      case "MMMM": return CULTURE.months[d.getMonth()];
+      case "MMM": return CULTURE.monthsShort[d.getMonth()];
       case "MM": return p(d.getMonth() + 1);
       case "M": return String(d.getMonth() + 1);
       case "yyyy": return String(d.getFullYear());
@@ -382,15 +398,15 @@ export function parseIntLike(s, t = "int") {
   if (r && (n < r[0] || n > r[1])) throw overflow(t);
   return n;
 }
-// cultura invariante: ponto é decimal, vírgula é separador de milhar (como no compilador online)
-const FLOAT_RE = /^\s*[+-]?(\d[\d,]*)?(\.\d*)?([eE][+-]?\d+)?\s*$/;
+// cultura pt-BR: vírgula é decimal e ponto é separador de milhar ("3,5" é 3.5; "3.5" vira 35, como no .NET em português)
+const FLOAT_RE = /^\s*[+-]?(\d[\d.]*)?(,\d*)?([eE][+-]?\d+)?\s*$/;
 export function parseFloatLike(s, t = "double") {
   if (s === null || s === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 's')");
   const trimmed = s.trim();
   if (/^[+-]?(∞|Infinity)$/.test(trimmed)) return trimmed.startsWith("-") ? -Infinity : Infinity;
   if (trimmed === "NaN") return NaN;
   if (!FLOAT_RE.test(s) || !/\d/.test(s)) throw formatExc(s);
-  const n = Number(trimmed.replace(/,/g, ""));
+  const n = Number(trimmed.replace(/\./g, "").replace(",", "."));
   if (Number.isNaN(n)) throw formatExc(s);
   return t === "float" ? Math.fround(n) : n;
 }

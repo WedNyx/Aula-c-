@@ -46,6 +46,182 @@ function combineCsharpFiles(files) {
   return [...usings, '', ...bodies].join('\n')
 }
 
+// Cultura pt-BR também no servidor: o terminal do navegador mostra 3,5 e R$ 10,50, como um
+// "dotnet run" num computador em português, e o Judge0 (Linux) mostraria 3.5. A troca de cultura
+// entra logo depois da chave de abertura do Main, na mesma linha, para não mudar a numeração das linhas.
+// global:: para que uma variável do aluno chamada "System" não atrapalhe
+const CULTURE_LINE = 'global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture = global::System.Threading.Thread.CurrentThread.CurrentCulture = new global::System.Globalization.CultureInfo("pt-BR"); '
+// troca comentários, textos e caracteres por espaços (mesmo tamanho), para achar o Main de verdade
+function maskCommentsAndStrings(code, { keepStrings = false } = {}) {
+  let out = ''
+  let i = 0
+  const blank = text => text.replace(/[^\n]/g, ' ')
+  while (i < code.length) {
+    const c = code[i], next = code[i + 1]
+    let end = -1
+    if (c === '/' && next === '/') { end = code.indexOf('\n', i); if (end < 0) end = code.length }
+    else if (c === '/' && next === '*') { end = code.indexOf('*/', i + 2); end = end < 0 ? code.length : end + 2 }
+    else if (c === '"' || c === "'" || ((c === '@' || c === '$') && (next === '"' || ((next === '@' || next === '$') && code[i + 2] === '"')))) {
+      let j = i
+      let verbatim = false
+      while (code[j] === '@' || code[j] === '$') { if (code[j] === '@') verbatim = true; j++ }
+      const quote = code[j]
+      j++
+      while (j < code.length) {
+        if (verbatim && code[j] === '"' && code[j + 1] === '"') { j += 2; continue }
+        if (!verbatim && code[j] === '\\') { j += 2; continue }
+        if (code[j] === quote) { j++; break }
+        if (!verbatim && code[j] === '\n') break
+        j++
+      }
+      end = j
+    }
+    if (end >= 0) { const piece = code.slice(i, end); out += keepStrings && !(c === '/' && (next === '/' || next === '*')) ? piece : blank(piece); i = end }
+    else { out += c; i++ }
+  }
+  return out
+}
+
+// campo static que roda primeiro na classe do Main: cobre o construtor static e os outros campos static
+// dessa classe (que rodam antes do próprio Main), como double.Parse("1,5") num inicializador
+// (só troca se ninguém trocou antes: DefaultThreadCurrentCulture ainda vazio. Assim uma classe auxiliar com
+// um método chamado Main, inicializada depois, não desfaz a cultura que o programa escolheu)
+const CULTURE_FIELD = 'static readonly object __aulaCultura = global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture ?? (' + CULTURE_LINE.trim().replace(/;$/, '') + '); '
+const CULTURE_TOUCH = 'global::System.GC.KeepAlive(__aulaCultura); '
+// Main com corpo { ... } ou com => (static void Main() => Console.WriteLine(3.5);)
+const MAIN_RE = /\bstatic\s+(async\s+)?(void|int|(?:(?:global::)?System\s*\.\s*Threading\s*\.\s*Tasks\s*\.\s*)?Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*(\{|=>)/g
+const TYPE_RE = /\b(class|struct|record)\b[^;{}()=]*$/
+
+// trechos desligados por #if (e as próprias linhas #...) viram espaços: o compilador não vê esse código
+function maskInactiveRegions(masked) {
+  const defined = new Set()
+  // avalia a condição do #if (nomes, true/false, !, &&, ||, ==, !=, parênteses) sem eval
+  const evalCond = expr => {
+    const tokens = expr.match(/\|\||&&|==|!=|!|\(|\)|[A-Za-z_]\w*|\S/g) || []
+    let i = 0
+    const primary = () => {
+      const t = tokens[i++]
+      if (t === '!') return !primary()
+      if (t === '(') { const v = or(); i++; return v }
+      if (t === 'true') return true
+      if (t === 'false') return false
+      if (t && /^[A-Za-z_]\w*$/.test(t)) return defined.has(t)
+      throw new Error('condição desconhecida')
+    }
+    const eq = () => { let v = primary(); while (tokens[i] === '==' || tokens[i] === '!=') { const op = tokens[i++]; const r = primary(); v = op === '==' ? v === r : v !== r } return v }
+    const and = () => { let v = eq(); while (tokens[i] === '&&') { i++; v = eq() && v } return v }
+    const or = () => { let v = and(); while (tokens[i] === '||') { i++; v = and() || v } return v }
+    try { const v = or(); return i === tokens.length ? v : true } catch { return true } // não entendeu: considera ligada
+  }
+  const stack = [] // { parentActive, taken, active }
+  const active = () => (stack.length ? stack[stack.length - 1].active : true)
+  return masked.split('\n').map(line => {
+    const m = /^\s*#\s*(\w+)\s*(.*)$/.exec(line)
+    if (m) {
+      const [, dir, arg] = m
+      if (dir === 'define' && active()) defined.add(arg.trim())
+      else if (dir === 'undef' && active()) defined.delete(arg.trim())
+      else if (dir === 'if') { const on = active() && evalCond(arg); stack.push({ parentActive: active(), taken: on, active: on }) }
+      else if (dir === 'elif' && stack.length) { const top = stack[stack.length - 1]; const on = top.parentActive && !top.taken && evalCond(arg); top.active = on; top.taken ||= on }
+      else if (dir === 'else' && stack.length) { const top = stack[stack.length - 1]; top.active = top.parentActive && !top.taken; top.taken = true }
+      else if (dir === 'endif') stack.pop()
+      return line.replace(/[^\n]/g, ' ')
+    }
+    return active() ? line : line.replace(/[^\n]/g, ' ')
+  }).join('\n')
+}
+
+export function withBrazilianCulture(code) {
+  const masked = maskInactiveRegions(maskCommentsAndStrings(code))
+  // todos os Main (um dentro de #if false não atrapalha: o ativo também recebe a troca)
+  const mains = [...masked.matchAll(MAIN_RE)]
+  if (mains.length) {
+    const inserts = []
+    // uma passada só pelo código: em cada Main, a chave aberta mais interna que abre uma classe/struct/record é a classe do Main
+    const stack = []
+    const typeOpenings = new Set()
+    let k = 0
+    for (let i = 0; i <= masked.length && k < mains.length; i++) {
+      while (k < mains.length && mains[k].index === i) {
+        const main = mains[k++]
+        let typeBrace
+        for (let j = stack.length - 1; j >= 0; j--) if (stack[j] >= 0) { typeBrace = stack[j]; break }
+        if (typeBrace !== undefined && !typeOpenings.has(typeBrace)) { typeOpenings.add(typeBrace); inserts.push({ at: typeBrace + 1, text: CULTURE_FIELD }) }
+        // o Main só "toca" no campo (garante que ele rodou) e não troca a cultura de novo:
+        // se o construtor static escolheu outra cultura (InvariantCulture...), a escolha do aluno fica
+        const first = typeBrace !== undefined ? CULTURE_TOUCH : CULTURE_LINE
+        const bodyStart = main.index + main[0].length
+        if (main[3] === '{') inserts.push({ at: bodyStart, text: first })
+        else {
+          // corpo com =>: vira { troca; return? expressão; } na mesma linha
+          const end = endOfExpression(masked, bodyStart)
+          if (end < 0) continue
+          const isThrow = /^\s*throw\b/.test(masked.slice(bodyStart, end))
+          const returnsValue = !isThrow && main[2] !== 'void' && !(main[1] && /Task$/.test(main[2]))
+          inserts.push({ at: bodyStart - 2, remove: 2, text: '{ ' + first + (returnsValue ? 'return ' : '') })
+          inserts.push({ at: end + 1, text: ' }' })
+        }
+      }
+      if (i === masked.length) break
+      if (masked[i] === '{') stack.push(TYPE_RE.test(masked.slice(Math.max(0, i - 200), i)) ? i : -1)
+      else if (masked[i] === '}') stack.pop()
+    }
+    // comandos soltos no arquivo também podem existir junto de uma classe com Main (que nem é o ponto de entrada)
+    const top = topLevelInsert(code)
+    if (top) inserts.push(top)
+    return applyInserts(code, inserts)
+  }
+  const top = topLevelInsert(code)
+  return top ? applyInserts(code, [top]) : code
+}
+
+// comandos de nível superior (Console.WriteLine(...) direto no arquivo):
+// a troca entra no começo do primeiro comando, na mesma linha, depois dos using (mesmo os da mesma linha)
+function topLevelInsert(code) {
+  // sem comentários e sem trechos desligados por #if, mas com os textos: um comando que começa com "texto"
+  // fica todo depois da troca, e um comentário que termina antes dele fica antes da troca
+  const visible = maskInactiveRegions(maskCommentsAndStrings(code, { keepStrings: true }))
+  // pula espaços, using (mesmo quebrados em várias linhas), extern alias e atributos [assembly: ...] / [module: ...];
+  // o que vier depois é o primeiro comando. Os using e atributos são lidos com os textos apagados
+  // (um "]" dentro de um texto do atributo não fecha o atributo); os espaços, com os textos visíveis
+  const blanked = maskInactiveRegions(maskCommentsAndStrings(code))
+  const SPACE = /^\s+/
+  const DIRECTIVE = /^(?:(?:global\s+)?using\s+(?:static\s+)?[\w.:\s]+?(?:=\s*[\w.:<>,\[\]\s]+?)?\s*;|extern\s+alias\s+\w+\s*;|\[\s*(?:assembly|module)\s*:[^\]]*\])/
+  let pos = 0
+  for (;;) {
+    const m = SPACE.exec(visible.slice(pos)) || DIRECTIVE.exec(blanked.slice(pos))
+    if (!m || !m[0].length) break
+    pos += m[0].length
+  }
+  if (pos >= visible.length) return null
+  const rest = visible.slice(pos)
+  // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
+  // (modificadores seguidos de função, como "static void Print() { }", são função local: o programa começa ali)
+  if (/^(?:(?:public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static|new|ref)\s+)*(?:namespace|class|struct|record|interface|enum|delegate)\b/.test(rest) || rest.startsWith('[')) return null
+  return { at: pos, text: CULTURE_LINE }
+}
+
+// fim da expressão de um corpo "=>": o ";" fora de parênteses, colchetes e chaves
+function endOfExpression(masked, from) {
+  let depth = 0
+  for (let i = from; i < masked.length; i++) {
+    const c = masked[i]
+    if (c === '(' || c === '[' || c === '{') depth++
+    else if (c === ')' || c === ']' || c === '}') { if (depth === 0) return -1; depth-- }
+    else if (c === ';' && depth === 0) return i
+  }
+  return -1
+}
+
+function applyInserts(code, inserts) {
+  const sorted = [...inserts].sort((a, b) => a.at - b.at)
+  const parts = []
+  let pos = 0
+  for (const { at, text, remove = 0 } of sorted) { parts.push(code.slice(pos, at), text); pos = at + remove }
+  parts.push(code.slice(pos))
+  return parts.join('')
+}
+
 async function judgeFetch(path, options = {}) {
   const cfg = config()
   const response = await fetch(`${cfg.url}${path}`, { ...options, headers: { ...headers(cfg), ...(options.headers || {}) }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
@@ -118,9 +294,11 @@ export default async function handler(req, res) {
   const { files, sourceCode, stdin = '', language = 'csharp', mode = 'run' } = req.body || {}
   if (language !== 'csharp') return res.status(400).json({ error: 'language_not_allowed', message: 'Nesta primeira versão, apenas C# está liberado.' })
   if (!['run', 'build'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' })
-  const code = combineCsharpFiles(safeFiles(files, sourceCode))
-  if (!code.trim()) return res.status(400).json({ error: 'empty_code', message: 'Escreva algum código antes de executar.' })
-  if (Buffer.byteLength(code, 'utf8') > CODE_LIMIT) return res.status(413).json({ error: 'code_too_large', message: 'O projeto ultrapassa o limite de 50 KB.' })
+  const combined = combineCsharpFiles(safeFiles(files, sourceCode))
+  if (!combined.trim()) return res.status(400).json({ error: 'empty_code', message: 'Escreva algum código antes de executar.' })
+  // o limite vale antes da troca de cultura: código grande demais nem chega a ser reescrito
+  if (Buffer.byteLength(combined, 'utf8') > CODE_LIMIT) return res.status(413).json({ error: 'code_too_large', message: 'O projeto ultrapassa o limite de 50 KB.' })
+  const code = withBrazilianCulture(combined)
   if (Buffer.byteLength(String(stdin), 'utf8') > STDIN_LIMIT) return res.status(413).json({ error: 'stdin_too_large', message: 'A entrada ultrapassa o limite de 10 KB.' })
 
   try {
