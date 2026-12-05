@@ -1414,13 +1414,18 @@ export class Compiler {
         if (init.s) init.s(fr); else yield* init.g(fr);
         return body.s ? body.s(fr) : yield* body.g(fr);
       } finally {
-        for (const r of [...resources].reverse()) {
-          const o = fr.v[r.slot];
-          if (o instanceof CsObject) {
-            const m = self.findMethods(o.cls, "Dispose").find(x => !x.params.length);
-            if (m) yield* self.invoke(self.dispatch(o, m), o, []);
-          }
-        }
+        // descarta do último para o primeiro; se um Dispose lançar erro, os anteriores ainda são descartados
+        const disposeFrom = function* (i) {
+          if (i < 0) return;
+          try {
+            const o = fr.v[resources[i].slot];
+            if (o instanceof CsObject) {
+              const m = self.findMethods(o.cls, "Dispose").find(x => !x.params.length);
+              if (m) yield* self.invoke(self.dispatch(o, m), o, []);
+            }
+          } finally { yield* disposeFrom(i - 1); }
+        };
+        yield* disposeFrom(resources.length - 1);
       }
     });
   }

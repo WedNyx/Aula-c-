@@ -774,7 +774,13 @@ class Parser {
     if (t.type === "punct" && ["+", "-", "!", "~"].includes(t.value)) {
       this.next();
       const e = this.parseUnary();
-      if (t.value === "-" && e.k === "Lit" && typeof e.v === "number") return { ...e, v: -e.v, line: t.line, col: t.col, neg: true };
+      if (t.value === "-" && e.k === "Lit" && typeof e.v === "number") {
+        // -2147483648 é int e -9223372036854775808 é long (sem o sinal, o número não caberia no tipo)
+        let lt = e.t;
+        if (lt === "uint" && !e.uns) lt = e.v === 2147483648 ? "int" : "long";
+        else if (lt === "ulong" && !e.uns) lt = "long";
+        return { ...e, t: lt, v: -e.v, line: t.line, col: t.col, neg: true };
+      }
       return this.node("Unary", t, { op: t.value, e });
     }
     if (t.type === "punct" && (t.value === "++" || t.value === "--")) {
@@ -910,7 +916,7 @@ class Parser {
   parsePrimary() {
     const t = this.cur;
     switch (t.type) {
-      case "number": this.next(); return this.node("Lit", t, { v: t.value, t: t.kind, raw: t.raw });
+      case "number": this.next(); return this.node("Lit", t, { v: t.value, t: t.kind, raw: t.raw, uns: t.uns });
       case "string": this.next(); return this.node("Lit", t, { v: t.value, t: "string" });
       case "char": this.next(); return this.node("Lit", t, { v: t.value, t: "char" });
       case "interp": {

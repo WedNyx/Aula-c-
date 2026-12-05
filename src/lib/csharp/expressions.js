@@ -299,7 +299,7 @@ export function installExpressions(Compiler) {
       if (m.isConst) { const cv = m.constVal; lv.getS = () => cv; }
       else lv.getS = o => o[name];
       lv.setS = (o, v) => { o[name] = v; };
-      if (m.auto && m.isVirtual && !isStatic) {
+      if (m.auto && m.isVirtual && !isStatic && !(recvC && recvC.isBase)) {
         // propriedade virtual sobrescrita com get/set próprios na classe filha
         lv.getS = null; lv.setS = null;
         lv.prepS = lv.prepS && (recvC ? (recvC.s ? fr => { const o = recvC.s(fr); if (o == null) throw nullRef(); return o; } : null) : fr => fr.self);
@@ -316,13 +316,15 @@ export function installExpressions(Compiler) {
     const getter = () => m.getter, setter = () => m.setter;
     lv.noSetter = !m.setterDecl;
     lv.noGetter = !m.getterDecl;
+    // base.P chama a versão da classe base, sem despacho virtual (senão a filha chama a si mesma)
+    const noVirt = !!(recvC && recvC.isBase);
     lv.getG = function* (o) {
-      const target = m.isVirtual && o instanceof CsObject ? self.dispatchProp(o, m) : m;
+      const target = m.isVirtual && !noVirt && o instanceof CsObject ? self.dispatchProp(o, m) : m;
       if (target.auto) return o.f[m.name];
       return yield* self.invoke(target.getter || getter(), isStatic ? null : o, []);
     };
     lv.setG = function* (o, v) {
-      const target = m.isVirtual && o instanceof CsObject ? self.dispatchProp(o, m) : m;
+      const target = m.isVirtual && !noVirt && o instanceof CsObject ? self.dispatchProp(o, m) : m;
       if (target.auto) { o.f[m.name] = v; return; }
       yield* self.invoke(target.setter || setter(), isStatic ? null : o, [v]);
     };
@@ -1035,19 +1037,19 @@ export function installExpressions(Compiler) {
       return { t: "string", f: (a, b) => self.str(a, L) + self.str(b, R) };
     }
     if (isDyn(L) || isDyn(R)) return this.dynBinOp(op, L, R);
-    // DateTime
-    if (L === "DateTime" && R === "DateTime" && op === "-") return { t: "TimeSpan", f: (a, b) => new CsTimeSpan(a.d - b.d) };
-    if (L === "DateTime" && R === "TimeSpan" && (op === "+" || op === "-")) return { t: "DateTime", f: (a, b) => new CsDateTime(new Date(a.d.getTime() + (op === "+" ? b.ms : -b.ms))) };
-    if (L === "TimeSpan" && R === "TimeSpan" && (op === "+" || op === "-")) return { t: "TimeSpan", f: (a, b) => new CsTimeSpan(op === "+" ? a.ms + b.ms : a.ms - b.ms) };
+    // DateTime / TimeSpan (com DateTime? e TimeSpan?: null em qualquer lado dá null, ou false na comparação)
+    if (L === "DateTime" && R === "DateTime" && op === "-") return lift((a, b) => new CsTimeSpan(a.d - b.d), "TimeSpan");
+    if (L === "DateTime" && R === "TimeSpan" && (op === "+" || op === "-")) return lift((a, b) => new CsDateTime(new Date(a.d.getTime() + (op === "+" ? b.ms : -b.ms))), "DateTime");
+    if (L === "TimeSpan" && R === "TimeSpan" && (op === "+" || op === "-")) return lift((a, b) => new CsTimeSpan(op === "+" ? a.ms + b.ms : a.ms - b.ms), "TimeSpan");
     if ((L === "DateTime" && R === "DateTime") || (L === "TimeSpan" && R === "TimeSpan")) {
       const k = L === "DateTime" ? v => v.d.getTime() : v => v.ms;
       switch (op) {
-        case "<": return { t: "bool", f: (a, b) => k(a) < k(b) };
-        case ">": return { t: "bool", f: (a, b) => k(a) > k(b) };
-        case "<=": return { t: "bool", f: (a, b) => k(a) <= k(b) };
-        case ">=": return { t: "bool", f: (a, b) => k(a) >= k(b) };
-        case "==": return { t: "bool", f: (a, b) => k(a) === k(b) };
-        case "!=": return { t: "bool", f: (a, b) => k(a) !== k(b) };
+        case "<": return lift((a, b) => k(a) < k(b), "bool");
+        case ">": return lift((a, b) => k(a) > k(b), "bool");
+        case "<=": return lift((a, b) => k(a) <= k(b), "bool");
+        case ">=": return lift((a, b) => k(a) >= k(b), "bool");
+        case "==": return lift((a, b) => k(a) === k(b), "bool");
+        case "!=": return lift((a, b) => k(a) !== k(b), "bool");
         default: break;
       }
     }
@@ -1125,7 +1127,7 @@ export function installExpressions(Compiler) {
     switch (op) {
       case "+": f = isInt ? (a, b) => wrap(a + b, t) : (a, b) => a + b; break;
       case "-": f = isInt ? (a, b) => wrap(a - b, t) : (a, b) => a - b; break;
-      case "*": f = isInt ? (t === "int" ? (a, b) => Math.imul(a, b) : (a, b) => wrap(a * b, t)) : (a, b) => a * b; break;
+      case "*": f = isInt ? (t === "int" ? (a, b) => Math.imul(a, b) : t === "uint" ? (a, b) => Math.imul(a, b) >>> 0 : (a, b) => wrap(a * b, t)) : (a, b) => a * b; break;
       case "/":
         if (isInt) f = (a, b) => {
           if (b === 0) throw divZero();
@@ -1321,7 +1323,8 @@ export function installExpressions(Compiler) {
     if (prepS && setS && (getS || !combine) && r.s) {
       const rs = r.s;
       if (!combine) return this.E(t, fr => { const o = prepS(fr); const v = rs(fr); setS(o, v); return v; });
-      return this.E(t, fr => { const o = prepS(fr); const old = getS(o); const v = lazyRight ? (old === null || old === undefined ? rs(fr) : old) : combine(old, rs(fr)); setS(o, v); return v; });
+      if (lazyRight) return this.E(t, fr => { const o = prepS(fr); const old = getS(o); if (old !== null && old !== undefined) return old; const v = rs(fr); setS(o, v); return v; }); // ??= com valor: não grava
+      return this.E(t, fr => { const o = prepS(fr); const v = combine(getS(o), rs(fr)); setS(o, v); return v; });
     }
     return this.E(t, null, function* (fr) {
       const o = prepS ? prepS(fr) : yield* prepG(fr);

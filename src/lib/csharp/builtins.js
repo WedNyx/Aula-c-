@@ -648,7 +648,13 @@ export class Builtins {
       case "IndexOf": return this.fn("int", [first, ...rest(1)], (arr, v) => chkArr(arr).data.findIndex(x => valuesEqual(x, v)));
       case "LastIndexOf": return this.fn("int", [first, ...rest(1)], (arr, v) => { chkArr(arr); for (let i = arr.data.length - 1; i >= 0; i--) if (valuesEqual(arr.data[i], v)) return i; return -1; });
       case "Clear": return this.fn("void", [first, ...rest(1)], (arr, i = 0, n) => { chkArr(arr); const def = c.defaultValue(et); const end = n === undefined ? arr.data.length : i + n; for (let k = i; k < end; k++) arr.data[k] = def; });
-      case "Fill": return this.fn("void", [first, ...rest(1)], (arr, v) => { chkArr(arr).data.fill(v); });
+      case "Fill": return this.fn("void", [first, ...rest(1)], (arr, v, i, k) => {
+        chkArr(arr);
+        if (i === undefined) { i = 0; k = arr.data.length; }
+        if (i < 0 || i > arr.data.length) throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')");
+        if (k < 0 || i + k > arr.data.length) throw exc("ArgumentOutOfRangeException", "Count must be positive and count must refer to a location within the string/array/collection. (Parameter 'count')");
+        for (let j = i; j < i + k; j++) arr.data[j] = copyVal(v); // struct: cada posição recebe a própria cópia
+      });
       case "Copy": {
         const r = rest(1);
         return this.fn("void", [first, ...r], (src, a, b, d, e) => {
@@ -753,7 +759,7 @@ export class Builtins {
       switch (t.gen) {
         case "List": {
           const args = cs();
-          if (n === 1 && isEnumerable(args[0].t) && !isNumLike(args[0].t)) return this.fn(t, args, src => new CsList(a0, c.iterate(src).items));
+          if (n === 1 && isEnumerable(args[0].t) && !isNumLike(args[0].t)) return this.fn(t, args, src => new CsList(a0, Array.from(c.iterate(src).items, copyVal))); // cópia: a lista nova não mexe na origem
           if (n === 1) return this.fn(t, [c.coerce(args[0], "int", argNodes[0].e)], cap => { if (cap < 0) throw exc("ArgumentOutOfRangeException", "Non-negative number required. (Parameter 'capacity')"); return new CsList(a0); });
           this.arity(argNodes, node, "List", "List", 0, 1);
           return c.E(t, () => new CsList(a0));
@@ -776,7 +782,7 @@ export class Builtins {
         case "Queue": case "Stack": {
           const args = cs();
           const K = t.gen === "Queue" ? CsQueue : CsStack;
-          if (n === 1 && isEnumerable(args[0].t)) return this.fn(t, args, src => { const q = new K(a0); q.items = c.iterate(src).items; return q; });
+          if (n === 1 && isEnumerable(args[0].t)) return this.fn(t, args, src => { const q = new K(a0); q.items = Array.from(c.iterate(src).items, copyVal); return q; });
           return c.E(t, () => new K(a0));
         }
         case "KeyValuePair": {
@@ -801,6 +807,7 @@ export class Builtins {
         return this.fn(t, args, (...v) => {
           if (v.length === 3) return new CsTimeSpan(((v[0] * 60 + v[1]) * 60 + v[2]) * 1000);
           if (v.length === 4) return new CsTimeSpan((((v[0] * 24 + v[1]) * 60 + v[2]) * 60 + v[3]) * 1000);
+          if (v.length === 5) return new CsTimeSpan((((v[0] * 24 + v[1]) * 60 + v[2]) * 60 + v[3]) * 1000 + v[4]);
           return new CsTimeSpan((v[0] || 0) / 10000);
         });
       }
@@ -1619,7 +1626,19 @@ export class Builtins {
             if (!vals.length) return name === "Sum" ? 0 : null;
           }
           const nums = vals.map(v => (typeof v === "string" && v.length === 1 && vt === "char" && name !== "Min" && name !== "Max" ? v.charCodeAt(0) : v));
-          if (name === "Sum") { let sum = 0; for (const v of nums) sum += v; if (rt === "int") { if (sum > 2147483647 || sum < -2147483648) throw exc("OverflowException", "Arithmetic operation resulted in an overflow."); } return sum; }
+          if (name === "Sum") {
+            // Sum de int/long confere estouro a cada soma (2147483647 + 1 - 1 já estoura no meio)
+            const ovf = () => exc("OverflowException", "Arithmetic operation resulted in an overflow.");
+            const st = rt && rt.nullable ? rt.nullable : rt;
+            if (st === "int") { let sum = 0; for (const v of nums) { sum += v; if (sum > 2147483647 || sum < -2147483648) throw ovf(); } return sum; }
+            if (st === "long") {
+              const MAX = 2n ** 63n - 1n, MIN = -(2n ** 63n);
+              const B = v => (v >= 2 ** 63 ? MAX : v <= -(2 ** 63) ? MIN : BigInt(Math.trunc(v)));
+              let sum = 0n; for (const v of nums) { sum += B(v); if (sum > MAX || sum < MIN) throw ovf(); }
+              return sum === MAX ? 2 ** 63 : Number(sum);
+            }
+            let sum = 0; for (const v of nums) sum += v; return sum;
+          }
           if (!nums.length) throw noElements();
           if (name === "Average") return nums.reduce((a, b) => a + b, 0) / nums.length;
           let best = nums[0];

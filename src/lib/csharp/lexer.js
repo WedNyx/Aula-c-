@@ -171,9 +171,16 @@ export function tokenize(src, file = "Program.cs") {
         else kind = Number(s.replace(/_/g, "")) > 4294967295 ? "ulong" : "uint";
       }
       const num = Number(s.replace(/_/g, ""));
+      const uns = kind === "uint" || kind === "ulong"; // sufixo u/ul escrito pelo aluno
       if (kind === "int" && !Number.isFinite(num)) err("Número grande demais", "CS1021", tl, tc);
-      if (kind === "int" && num > 2147483647) kind = num > 9223372036854775807 ? "double" : "long";
-      push("number", num, { kind, raw: s });
+      // literal sem sufixo: o primeiro tipo onde cabe (int, uint, long, ulong)
+      if (kind === "int" && num > 2147483647) {
+        if (num <= 4294967295) kind = "uint";
+        else if (num <= 9223372036854775807) kind = "long";
+        else if (num <= 18446744073709551615) kind = "ulong";
+        else err("O número é grande demais para caber em qualquer tipo inteiro", "CS1021", tl, tc);
+      }
+      push("number", num, { kind, raw: s, uns });
       continue;
     }
     if (c === "@" && isIdStart(peek(1) || "")) { adv(); }
