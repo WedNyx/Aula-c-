@@ -1,5 +1,14 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.8.1', title: 'Terminal mais fiel', date: '2026-12-05', changes: [
+    'O terminal do navegador ficou mais parecido com o .NET em dezenas de detalhes revisados: listas, dicionários, LINQ, datas, números e exceções.',
+    'Mudar uma lista dentro de um foreach (até por um Where ou Select) agora dá o mesmo erro que no Visual Studio.',
+    'Uma classe cujo campo static deu erro ao ser criado mostra TypeInitializationException, como no .NET.',
+    'new DateTime com milissegundos e Aggregate funcionam como no C#.',
+    'Programas com checked { } vão direto para o compilador do servidor, que trata o estouro do jeito certo.',
+  ], highlights: [
+    'O terminal do navegador ficou ainda mais fiel ao .NET.',
+  ] },
   { version: '1.8.0', title: 'Terminal de verdade', date: '2026-12-04', changes: [
     'O terminal agora roda o C# direto no navegador do aluno: não depende mais do servidor nem da internet para executar o programa.',
     'Console.ReadLine pergunta na hora: o programa para, o aluno digita a resposta no próprio terminal e aperta Enter, como no Visual Studio.',

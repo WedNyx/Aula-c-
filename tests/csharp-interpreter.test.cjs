@@ -309,6 +309,11 @@ class Program { static void Main() {
   await expectOut('float converte os dois lados antes da conta', 'float x = 16777216f; int y = 16777217; Console.WriteLine(-x + y); Console.WriteLine(x == y); Console.WriteLine(x < y);', '0\nTrue\nFalse\n')
   await expectOut('DateTime padrão é o ano 1', 'DateTime d = default; Console.WriteLine(d.Year); Console.WriteLine(d == DateTime.MinValue); var arr = new DateTime[1]; Console.WriteLine(arr[0].Year);', '1\nTrue\n1\n')
   await expectOut('Array.IndexOf/LastIndexOf com início e quantidade', 'int[] a = {1,2,1}; Console.WriteLine(Array.IndexOf(a,1,1)); Console.WriteLine(Array.IndexOf(a,1,1,1)); Console.WriteLine(Array.LastIndexOf(a,1,1)); Console.WriteLine(Array.LastIndexOf(a,2,2,1)); Console.WriteLine(Array.LastIndexOf(a,1));', '2\n-1\n0\n-1\n2\n')
+  // 13ª rodada da revisão do Codex
+  await expectOut('foreach sobre Where de lista alterada dá erro', 'var xs = new List<int>{1,2}; try { foreach (var x in xs.Where(x => true)) { Console.WriteLine(x); xs.Add(3); } } catch (InvalidOperationException) { Console.WriteLine("caught"); }', '1\ncaught\n')
+  await expectOut('classe com static que falhou continua inutilizável', 'class C { public static int X = F(); static int F() { throw new Exception("x"); } } class Program { static void Main() { for (int i = 0; i < 2; i++) { try { Console.WriteLine(C.X); } catch (TypeInitializationException) { Console.WriteLine("tie"); } } } }', 'tie\ntie\n')
+  await expectOut('Aggregate consome um elemento por vez', 'int n = 0; Console.WriteLine(new int[]{1,2}.Select(x => ++n).Aggregate(0, (a, x) => a + n)); Console.WriteLine(new[]{1,2,3}.Aggregate((a, b) => a * b));', '3\n6\n')
+  await expectOut('new DateTime com milissegundos', 'var d = new DateTime(2024,1,2,3,4,5,678); Console.WriteLine(d.Millisecond + " " + d.Second); Console.WriteLine(new DateTime().Year);', '678 5\n1\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
@@ -363,7 +368,7 @@ class Program { static void Main() {
   count++
 
   // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
-  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;', 'object a = 1; object b = a; Console.WriteLine(a == b);', 'ulong u = 1; Console.WriteLine(~u);']) {
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;', 'object a = 1; object b = a; Console.WriteLine(a == b);', 'ulong u = 1; Console.WriteLine(~u);', 'int x = 1; checked { x++; } Console.WriteLine(x);', 'int n = 0; try { try { throw new Exception(); } finally { n = 1; } } catch (Exception) when (n == 0) { Console.WriteLine("c"); }']) {
     const c = compileCSharp([{ name: 'Program.cs', code }])
     assert.equal(c.ok, false)
     assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)

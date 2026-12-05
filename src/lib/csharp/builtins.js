@@ -815,9 +815,13 @@ export class Builtins {
       case "Random": { const args = cs(); return this.fn(t, args, seed => new CsRandom(seed)); }
       case "DateTime": {
         const args = cs();
-        return this.fn(t, args, (y = 1, mo = 1, d = 1, h = 0, mi = 0, s = 0) => {
-          if (mo < 1 || mo > 12 || d < 1 || d > new Date(y, mo, 0).getDate()) throw exc("ArgumentOutOfRangeException", "Year, Month, and Day parameters describe an un-representable DateTime.");
-          const dt = new Date(y, mo - 1, d, h, mi, s); if (y < 100) dt.setFullYear(y); return new CsDateTime(dt);
+        if (args.length !== 0 && args.length !== 3 && args.length !== 6 && args.length !== 7) this.unsupported(node, "essa forma de new DateTime");
+        return this.fn(t, args, (y = 1, mo = 1, d = 1, h = 0, mi = 0, s = 0, ms = 0) => {
+          if (y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1 || d > new Date(2000 + (y % 400), mo, 0).getDate()) throw exc("ArgumentOutOfRangeException", "Year, Month, and Day parameters describe an un-representable DateTime.");
+          if (h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 59) throw exc("ArgumentOutOfRangeException", "Hour, Minute, and Second parameters describe an un-representable DateTime.");
+          if (ms < 0 || ms > 999) throw exc("ArgumentOutOfRangeException", "Valid values are between 0 and 999, inclusive. (Parameter 'millisecond')");
+          // milissegundos incluídos (new DateTime(2024,1,2,3,4,5,678).Millisecond é 678)
+          const dt = new Date(2000, 0, 1); dt.setFullYear(y, mo - 1, d); dt.setHours(h, mi, s, ms); return new CsDateTime(dt);
         });
       }
       case "TimeSpan": {
@@ -1551,7 +1555,17 @@ export class Builtins {
     const GD = (rt, cs, gf) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return yield* gf(items(src), ...a); }); });
     const FD = (rt, cs, f) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return new LazySeq(elemTypeOf(rt), function* () { return f(items(src), ...a); }); });
     // fluxo: elemento por elemento a partir da origem
-    const stream = src => (src instanceof LazySeq ? src.elements() : items(src));
+    // lista/coleção alterada no meio de um foreach sobre xs.Where(...) dá erro na volta seguinte, como no .NET
+    const checkedItems = function* (src) {
+      if (src === null || src === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'source')");
+      const it = c.iterate(src);
+      if (!it.check) { yield* it.items; return; }
+      for (let i = 0; i < it.items.length; i++) { it.check(); yield it.items[i]; }
+      it.check();
+    };
+    const stream = src => (src instanceof LazySeq ? src.elements() : checkedItems(src));
+    // como G, mas consome a origem um elemento por vez (efeitos do seletor e do acumulador se intercalam)
+    const GS = (rt, cs, gf) => this.gen(rt, [obj, ...cs], function* (src, ...a) { return yield* gf(stream(src), ...a); });
     const SD = (rt, cs, mk) => this.fn(rt, [obj, ...cs], (src, ...a) => { chkSrc(src); return LazySeq.stream(elemTypeOf(rt), () => mk(src, ...a)); });
     const call = function* (f, args) { return yield* f.invoke(args); };
     const numT = x => (["int", "long", "double", "float", "decimal"].includes(x) ? x : ["short", "byte", "char", "sbyte", "ushort"].includes(x) ? "int" : x);
@@ -1755,14 +1769,14 @@ export class Builtins {
         return FD(seqT(et), dv, (xs, v) => new CsSeq(et, xs.length ? xs : [n ? v : def]));
       }
       case "Aggregate": {
-        if (n === 1) { const f = lam(0, [et, et]); return G(et, [f], function* (xs, fn) { if (!xs.length) throw noElements(); let acc = xs[0]; for (const v of xs.slice(1)) acc = yield* call(fn, [acc, v]); return acc; }); }
+        if (n === 1) { const f = lam(0, [et, et]); return GS(et, [f], function* (xs, fn) { let first = true, acc; for (const v of xs) { if (first) { acc = v; first = false; } else acc = yield* call(fn, [acc, v]); } if (first) throw noElements(); return acc; }); }
         const seed = raw(0);
         const f = lam(1, [seed.t, et]);
         if (n === 3) {
           const sel = lam(2, [seed.t]);
-          return G(selRet(sel), [seed, f, sel], function* (xs, s, fn, g) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return yield* call(g, [acc]); });
+          return GS(selRet(sel), [seed, f, sel], function* (xs, s, fn, g) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return yield* call(g, [acc]); });
         }
-        return G(seed.t, [seed, f], function* (xs, s, fn) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return acc; });
+        return GS(seed.t, [seed, f], function* (xs, s, fn) { let acc = s; for (const v of xs) acc = yield* call(fn, [acc, v]); return acc; });
       }
       case "Chunk": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT({ arr: et, dims: 1 }), [k], (xs, m) => {
         if (m < 1) throw exc("ArgumentOutOfRangeException", `size ('${m}') must be greater than or equal to '1'. (Parameter 'size')`); const out = []; for (let i = 0; i < xs.length; i += m) out.push(new CsArray(et, xs.slice(i, i + m))); return new CsSeq({ arr: et, dims: 1 }, out); }); }

@@ -30,6 +30,7 @@ export class CsException extends Error {
 // mensagens das exceções, iguais às do .NET (em inglês, como aparecem no terminal de verdade)
 // + uma dica em português para o aluno
 export const EXCEPTION_HINTS = {
+  TypeInitializationException: "Um campo static desta classe deu erro ao ser criado. Depois disso, a classe não pode mais ser usada: confira o valor inicial dos campos static.",
   FormatException: "O texto digitado não é um número válido. Confira a entrada ou use int.TryParse.",
   DivideByZeroException: "Divisão de número inteiro por zero. Confira o divisor antes de dividir.",
   IndexOutOfRangeException: "Você tentou acessar uma posição que não existe no vetor. Lembre: as posições vão de 0 até Length - 1.",
