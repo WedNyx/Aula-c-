@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale,
+  CsDecimal, mkDec, decScale, CsTuple, copyVal,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -48,6 +48,7 @@ export function installExpressions(Compiler) {
         if (expected && expected.arr) return this.compileArrLit(e, expected, sc);
         this.err(e, "CS0622", "Só é possível usar uma expressão inicializadora de matriz para atribuir a um tipo de matriz. Tente usar uma expressão new");
         break;
+      case "Tuple": return this.compileTuple(e, sc, expected);
       case "Lambda": return this.compileLambda(e, sc, expected);
       case "This":
         if (sc.fn.isStatic || !sc.fn.cls) this.err(e, "CS0026", 'A palavra-chave "this" não é válida em um método, propriedade ou inicializador de campo estático');
@@ -382,6 +383,7 @@ export function installExpressions(Compiler) {
     if (lv.readOnlyIndexer) this.err(e, "CS0200", `A propriedade ou o indexador ${Q(lv.readOnlyIndexer)} não pode ser atribuído, pois é somente leitura${lv.readOnlyIndexer === "string.this[int]" ? " (textos não mudam: monte um novo texto)" : ""}`);
     if (lv.noSetter && !this.inCtorOf(lv)) this.err(e, "CS0200", `A propriedade ou o indexador ${Q((lv.member && lv.member.cls ? lv.member.cls.name + "." : "") + lv.name)} não pode ser atribuído, pois é somente leitura`);
     if (lv.readonlyField && !this.inCtorOf(lv)) this.err(e, "CS0191", `Um campo somente leitura ${Q(lv.name)} não pode ser atribuído (exceto em um construtor ou inicializador)`);
+    if (lv.cantModify) this.err(e, "CS1612", "Não é possível modificar o valor retornado, pois ele não é uma variável (guarde a tupla numa variável antes de alterar)");
     if (!lv.setS && !lv.setG) this.err(e, "CS0131", "O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador");
   };
   P.inCtorOf = function (lv) { return this.curCtorCls && lv.member && lv.member.cls === this.curCtorCls; };
@@ -440,6 +442,7 @@ export function installExpressions(Compiler) {
   P.compileMemberOn = function (obj, e, sc) {
     const name = e.name;
     const t = obj.t;
+    if (t && t.tuple && !["ToString", "Equals", "GetHashCode", "CompareTo"].includes(name)) return this.readLV(this.tupleMemberLV(obj, e));
     if (t && t.ns) {
       const tr = this.typeRefOf(name);
       if (tr) return { t: tr, typeOnly: true };
@@ -518,6 +521,7 @@ export function installExpressions(Compiler) {
   P.memberAccessLV = function (e, sc) {
     const obj = this.compileTarget(e.obj, sc);
     const t = obj.t;
+    if (t && t.tuple) return this.tupleMemberLV(obj, e);
     if (t && t.typeRef) {
       if (t.cls) {
         const mem = this.findField(t.cls, e.name);
@@ -559,6 +563,7 @@ export function installExpressions(Compiler) {
       args = intIdx();
       if (args.length !== t.dims) this.err(e, "CS0022", `Número incorreto de índices dentro de []; esperava-se ${t.dims}`);
       lv.t = t.arr;
+      lv.isArrayElem = true;
       const flat = (o, ix) => {
         if (o === null || o === undefined) throw nullRef();
         if (ix.length === 1) { const i = ix[0]; if (i < 0 || i >= o.data.length) throw indexOut(); return i; }
@@ -1325,7 +1330,78 @@ export function installExpressions(Compiler) {
     });
   };
 
+  // (1, "a") e (Nome: "Ana", Idade: 30); o tipo pode vir de onde a tupla vai: (double, int) t = (1, 2);
+  P.compileTuple = function (e, sc, expected) {
+    const ex = expected && expected.nullable ? expected.nullable : expected;
+    const exT = ex && ex.tuple && ex.tuple.length === e.items.length ? ex : null;
+    const cs = e.items.map((it, i) => {
+      const c = this.compileExpr(it.e, sc, exT ? exT.tuple[i] : null);
+      if (c.t === "void") this.err(it.e, "CS8210", "Uma tupla não pode conter um valor do tipo void");
+      return exT ? this.coerce(c, exT.tuple[i], it.e) : c;
+    });
+    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !exT) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
+    // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
+    const names = e.items.map(it => it.name || (it.e.k === "Name" ? it.e.name : it.e.k === "Member" ? it.e.name : null));
+    const t = { tuple: cs.map(c => c.t), names };
+    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map(f => copyVal(f(fr))))), fresh: true }; }
+    return { ...this.E(t, null, function* (fr) { const vs = []; for (const c of cs) vs.push(copyVal(c.s ? c.s(fr) : yield* c.g(fr))); return new CsTuple(vs); }), fresh: true };
+  };
+
+  // t.Item1, t.Nome: campo de tupla (pode ser lido e alterado)
+  P.tupleMemberLV = function (obj, e) {
+    const tt = obj.t;
+    let i = tt.names ? tt.names.indexOf(e.name) : -1;
+    const m = /^Item([1-9][0-9]*)$/.exec(e.name);
+    if (i < 0 && m && +m[1] <= tt.tuple.length) i = +m[1] - 1;
+    if (i < 0) this.err(e, "CS1061", `${tq(tt)} não contém uma definição para ${Q(e.name)}`);
+    const lv = { node: e, name: e.name, t: tt.tuple[i] };
+    const os = obj.s, og = obj.g;
+    if (os) lv.prepS = fr => { const o = os(fr); if (o === null || o === undefined) throw nullRef(); return o; };
+    else lv.prepG = function* (fr) { const o = yield* og(fr); if (o === null || o === undefined) throw nullRef(); return o; };
+    lv.getS = o => o.items[i];
+    // só dá para alterar uma tupla guardada numa variável, campo ou posição de vetor (não a cópia devolvida por um método)
+    const target = e.obj.k === "Paren" ? e.obj.e : e.obj;
+    const isVar = target.k === "Name" || target.k === "Member" || target.k === "This" || (target.k === "Index" && obj.lv && obj.lv.isArrayElem);
+    if (isVar) lv.setS = (o, v) => { o.items[i] = v; };
+    else lv.cantModify = true;
+    return lv;
+  };
+
+  // (a, b) = (b, a);  /  (x, y) = ponto;
+  P.compileDeconstructAssign = function (e, sc) {
+    const n = e.l.items.length;
+    const lvs = e.l.items.map(it => {
+      if (it.name) this.err(it.e, "CS8131", "Uma desconstrução não pode ter nomes de elementos");
+      if (it.e.k === "Name" && it.e.name === "_" && !sc.lookup("_")) return null; // descarte
+      const lv = this.compileLValue(it.e, sc);
+      this.checkWritable(lv, it.e);
+      return lv;
+    });
+    const expected = lvs.every(Boolean) ? { tuple: lvs.map(lv => lv.t), names: lvs.map(() => null) } : null;
+    const c = this.compileExpr(e.r, sc, expected);
+    const { types, get } = this.deconParts(c, n, e.r);
+    const slot = sc.fn.alloc();
+    const stores = lvs.map((lv, i) => {
+      if (!lv) return null;
+      const part = this.coerce(this.E(types[i], fr => copyVal(get(fr.v[slot], i))), lv.t, e.l.items[i].e);
+      return this.storeE(lv, part, null);
+    }).filter(Boolean);
+    const self = this;
+    const all = [c, ...stores];
+    if (all.every(x => x.s)) {
+      const cs = c.s, ss = stores.map(x => x.s);
+      return this.E(c.t, fr => { const v = cs(fr); fr.v[slot] = v; for (const f of ss) f(fr); return v; });
+    }
+    return this.E(c.t, null, function* (fr) {
+      const v = c.s ? c.s(fr) : yield* c.g(fr);
+      fr.v[slot] = v;
+      for (const x of stores) { if (x.s) x.s(fr); else yield* x.g(fr); }
+      return v;
+    });
+  };
+
   P.compileAssign = function (e, sc) {
+    if (e.l.k === "Tuple") return this.compileDeconstructAssign(e, sc);
     const lv = this.compileLValue(e.l, sc);
     this.checkWritable(lv, e.l);
     const op = e.op;
@@ -1599,7 +1675,7 @@ export function installExpressions(Compiler) {
       for (const d of dims) if (d < 0) throw exc("OverflowException", "Arithmetic operation resulted in an overflow.");
       const total = dims.reduce((a, b) => a * b, 1);
       if (total > 50_000_000) throw exc("OutOfMemoryException", "Array dimensions exceeded supported range.");
-      const isStruct = elem && elem.cls && elem.cls.kind === "struct";
+      const isStruct = elem && ((elem.cls && elem.cls.kind === "struct") || elem.tuple);
       const data = isStruct ? Array.from({ length: total }, () => self.defaultValue(elem)) : new Array(total).fill(self.defaultValue(elem));
       return new CsArray(elem, data, dims.length > 1 ? dims : undefined);
     };

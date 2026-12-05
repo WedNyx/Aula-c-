@@ -7,7 +7,7 @@ import {
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
-  CsDecimal, mkDec, decScale,
+  CsDecimal, mkDec, decScale, CsTuple,
 } from "./runtime.js";
 import { canImplicit, promote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isEnumerable, sameType, EXC_TYPES } from "./types.js";
 import { suggest, ExitSignal } from "./interpreter.js";
@@ -876,6 +876,7 @@ export class Builtins {
     if (t === "bool") return "bool";
     if (typeof t === "string" && isNumeric(t)) return "num";
     if (t.arr) return "array";
+    if (t.tuple) return "tuple";
     if (t.gen) return { List: "list", Dictionary: "dict", HashSet: "set", Queue: "queue", Stack: "stack", KeyValuePair: "kv" }[t.gen] || "seq";
     if (t.nullable) return "nullable";
     if (t.en) return "enum";
@@ -892,6 +893,7 @@ export class Builtins {
   kindOfValue(v) {
     if (typeof v === "string") return v.length === 1 ? "char" : "string";
     if (typeof v === "number" || v instanceof CsDecimal) return "num";
+    if (v instanceof CsTuple) return "tuple";
     if (typeof v === "boolean") return "bool";
     if (v instanceof CsArray) return "array";
     if (v instanceof CsList) return "list";
@@ -1037,6 +1039,7 @@ export class Builtins {
       datetime: ["AddDays", "AddHours", "AddMinutes", "AddSeconds", "AddMonths", "AddYears", "AddMilliseconds", "ToString", "ToShortDateString", "ToLongDateString", "ToShortTimeString", "ToLongTimeString", "Subtract", "CompareTo", "Equals"],
       timespan: ["ToString", "Add", "Subtract"],
       num: ["ToString", "CompareTo", "Equals", "GetHashCode"],
+      tuple: ["ToString", "CompareTo", "Equals", "GetHashCode"],
       char: ["ToString", "CompareTo", "Equals", "GetHashCode"],
       bool: ["ToString", "CompareTo", "Equals", "GetHashCode"],
       enum: ["ToString", "HasFlag", "CompareTo", "Equals", "GetHashCode"],
@@ -1089,7 +1092,7 @@ export class Builtins {
     }
     if (name === "GetType") this.unsupported(node, "GetType()");
     if (name === "GetHashCode") return c.mapE(obj, "int", v => (v instanceof CsDecimal ? v.v | 0 : typeof v === "number" ? v | 0 : typeof v === "string" ? [...v].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0) : 0));
-    if (name === "Equals" && ["object", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb"].includes(kind)) {
+    if (name === "Equals" && ["object", "tuple", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb"].includes(kind)) {
       this.arity(argNodes, node, typeName(t), name, 1);
       const [a] = this.args(argNodes, sc);
       if (kind === "object") {
@@ -1099,7 +1102,7 @@ export class Builtins {
       const conv = isNumLike(t) && isNumLike(a.t) ? (x => (typeof x === "string" && x.length === 1 && t !== "char" ? x.charCodeAt(0) : x)) : x => x;
       return this.fn("bool", [obj, a], (v, w) => { if (v === null || v === undefined) throw nullRef(); return valuesEqual(v, conv(w)); });
     }
-    if (name === "CompareTo" && ["num", "char", "bool", "enum", "datetime", "timespan", "string"].includes(kind)) {
+    if (name === "CompareTo" && ["num", "char", "bool", "enum", "datetime", "timespan", "string", "tuple"].includes(kind)) {
       this.arity(argNodes, node, typeName(t), name, 1);
       const [a] = this.args(argNodes, sc);
       return this.fn("int", [obj, a], (v, w) => (kind === "string" ? compareStrings(v, w) : compareValues(v, w)));

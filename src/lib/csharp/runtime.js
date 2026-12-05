@@ -16,6 +16,7 @@ export const DOTNET_NAMES = {
 // nome do tipo como o compilador mostra nas mensagens
 export function typeName(t) {
   if (!t) return "?";
+  if (t.tuple) return "(" + t.tuple.map((x, i) => typeName(x) + (t.names && t.names[i] ? " " + t.names[i] : "")).join(", ") + ")";
   if (typeof t === "string") return t === "dynamic" ? "object" : t;
   if (t.arr) return typeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
   if (t.gen) return `${t.gen}<${t.args.map(typeName).join(", ")}>`;
@@ -30,6 +31,7 @@ export function typeName(t) {
 // nome completo como o .NET imprime em ToString() de objetos (System.Collections.Generic.List`1[System.Int32])
 export function dotnetTypeName(t) {
   if (!t || t === "dynamic") return "System.Object";
+  if (t.tuple) return `System.ValueTuple\`${t.tuple.length}[${t.tuple.map(dotnetTypeName).join(",")}]`;
   if (typeof t === "string") return "System." + (DOTNET_NAMES[t] || t);
   if (t.arr) return dotnetTypeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
   if (t.gen) {
@@ -85,7 +87,13 @@ export class LazySeq extends CsSeq {
 }
 // chama um lambda (gerador) de forma síncrona, dentro de uma sequência preguiçosa
 // struct é valor: ao copiar para outra coleção/variável, vira um objeto novo (campos struct também)
+// tupla (1, "a"): valor (é copiada ao atribuir, como um struct)
+export class CsTuple {
+  constructor(items) { this.items = items; }
+}
+
 export function copyVal(v) {
+  if (v instanceof CsTuple) return new CsTuple(v.items.map(copyVal));
   if (!(v instanceof CsObject) || v.cls.kind !== "struct") return v;
   const o = new CsObject(v.cls);
   for (const [k, x] of Object.entries(v.f)) o.f[k] = copyVal(x);
@@ -520,6 +528,10 @@ export function compareValues(a, b) {
   }
   if (a instanceof CsEnumVal) return compareValues(a.value, b.value);
   if (a instanceof CsDateTime) return compareValues(a.d.getTime(), b.d.getTime());
+  if (a instanceof CsTuple && b instanceof CsTuple) {
+    for (let i = 0; i < a.items.length; i++) { const r = compareValues(a.items[i], b.items[i]); if (r) return r; }
+    return 0;
+  }
   if (typeof a === "boolean") return a === b ? 0 : a ? 1 : -1;
   if (typeof a === "number" && typeof b === "number") return a < b ? -1 : a > b ? 1 : 0;
   return 0;
@@ -533,6 +545,7 @@ export function valuesEqual(a, b) {
   if (a instanceof CsDateTime && b instanceof CsDateTime) return a.d.getTime() === b.d.getTime();
   if (a instanceof CsTimeSpan && b instanceof CsTimeSpan) return a.ms === b.ms;
   if (a instanceof CsKeyValue && b instanceof CsKeyValue) return valuesEqual(a.Key, b.Key) && valuesEqual(a.Value, b.Value);
+  if (a instanceof CsTuple && b instanceof CsTuple) return a.items.length === b.items.length && a.items.every((x, i) => valuesEqual(x, b.items[i]));
   // record e struct: iguais quando os campos são iguais; classe comum compara pela referência
   if (a && b && a.cls && b.cls && a.cls === b.cls && (a.cls.isRecord || a.cls.kind === "struct")) {
     return Object.keys(a.f).every(k => valuesEqual(a.f[k], b.f[k]));
@@ -549,6 +562,7 @@ export function keyOf(v) {
   // record e struct comparam pelo valor dos campos (new P(1) é a mesma chave que outro new P(1))
   if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) return "obj:" + structuralKey(v);
   if (v instanceof CsKeyValue) return "kv:" + structuralKey(v.Key) + "|" + structuralKey(v.Value);
+  if (v instanceof CsTuple) return "tup:" + structuralKey(v);
   return v;
 }
 function structuralKey(v) {
@@ -557,6 +571,7 @@ function structuralKey(v) {
   if (typeof v === "string") return "s" + JSON.stringify(v);
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
+  if (v instanceof CsTuple) return "(" + v.items.map(structuralKey).join(",") + ")";
   if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) {
     return v.cls.name + "{" + Object.keys(v.f).sort().map(k => k + "=" + structuralKey(v.f[k])).join(",") + "}";
   }
