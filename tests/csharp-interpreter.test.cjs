@@ -354,6 +354,9 @@ class Program { static void Main() {
   await expectOut('new (int, int)[] { ... }', 'var a = new (int, int)[] { (1, 2), (3, 4) }; Console.WriteLine(a[1] + " " + a.Length);', '(3, 4) 2\n')
   await expectOut('tupla com DateTime como chave', 'var d = new Dictionary<(DateTime, int), string>(); d[(new DateTime(2024, 1, 1), 1)] = "ok"; Console.WriteLine(d.ContainsKey((new DateTime(2024, 1, 1), 1)));', 'True\n')
   await expectOut('== de tupla usa o == de cada elemento', 'Console.WriteLine((double.NaN, 1) == (double.NaN, 1)); Console.WriteLine((double.NaN, 1).Equals((double.NaN, 1))); Console.WriteLine((1, 2.0) == (1, 2));', 'False\nTrue\nTrue\n')
+  await expectOut('cast explícito de tupla literal', 'var t = ((int, int))(1.9, 2.9); Console.WriteLine(t);', '(1, 2)\n')
+  await expectOut('lambda recebe cópia da tupla', 'var xs = new List<(int, int)> { (1, 2) }; xs.ForEach(x => x.Item1++); Console.WriteLine(xs[0]); var ys = xs.Select(x => { x.Item2 = 0; return x; }).ToList(); Console.WriteLine(xs[0] + " " + ys[0]);', '(1, 2)\n(1, 2) (1, 0)\n')
+  await expectOut('desconstrução prepara a[x] antes de atribuir x', 'int x = 0; var a = new int[2]; (x, a[x]) = (1, 9); Console.WriteLine(string.Join(",", a) + " " + x);', '9,0 1\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

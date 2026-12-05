@@ -985,9 +985,10 @@ export function installExpressions(Compiler) {
     }
     const self = this;
     const n = e.params.length;
+    const copyArg = ptypes.map(t => !!(t && (t.tuple || (t.cls && t.cls.kind === "struct") || isDyn(t))));
     const make = fr => new CsFunc(function* (args) {
       const f = { v: new Array(fn.nSlots), p: fr, self: fr.self };
-      for (let i = 0; i < n; i++) f.v[i] = args[i];
+      for (let i = 0; i < n; i++) f.v[i] = copyArg[i] ? copyVal(args[i]) : args[i]; // tupla/struct chega como cópia
       if (++self.rt.depth > self.rt.maxDepth) { self.rt.depth = 0; throw new CsException("StackOverflowException", "Stack overflow.", { fatal: true }); }
       try {
         const r = body.s ? body.s(f) : yield* body.g(f);
@@ -1344,7 +1345,8 @@ export function installExpressions(Compiler) {
     const cs = e.items.map((it, i) => {
       const c = this.compileExpr(it.e, sc, exT ? exT.tuple[i] : null);
       if (c.t === "void") this.err(it.e, "CS8210", "Uma tupla não pode conter um valor do tipo void");
-      return exT ? this.coerce(c, exT.tuple[i], it.e) : c;
+      // só converte aqui o que é implícito; ((int, int))(1.9, 2.9) deixa a conversão explícita para o cast
+      return exT && canImplicit(c.t, exT.tuple[i], c.cv) ? this.coerce(c, exT.tuple[i], it.e) : c;
     });
     for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !exT) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
     // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
@@ -1388,24 +1390,27 @@ export function installExpressions(Compiler) {
     const c = this.compileExpr(e.r, sc, expected);
     const { types, get } = this.deconParts(c, n, e.r);
     const slot = sc.fn.alloc();
-    const stores = lvs.map((lv, i) => {
+    // destinos com objeto/posição (a[x], obj.Campo) são preparados antes do lado direito, da esquerda para a direita
+    const plans = lvs.map((lv, i) => {
       if (!lv) return null;
       const part = this.coerce(this.E(types[i], fr => fr.v[slot][i]), lv.t, e.l.items[i].e);
-      const st = this.storeE(lv, part, null);
       if (lv.local) lv.local.assigned = true;
-      return st;
+      if (!lv.fast && (lv.prepS || lv.prepG) && lv.setS) return { prepS: lv.prepS, prepG: lv.prepG, setS: lv.setS, part };
+      return { st: this.storeE(lv, part, null) };
     }).filter(Boolean);
     // guarda os valores antes de atribuir: (t.Item2, t.Item1) = t não pode ler um valor já trocado
     const snap = v => types.map((_, i) => copyVal(get(v, i)));
-    const all = [c, ...stores];
-    if (all.every(x => x.s)) {
-      const cs = c.s, ss = stores.map(x => x.s);
-      return this.E(c.t, fr => { const v = cs(fr); fr.v[slot] = snap(v); for (const f of ss) f(fr); return v; });
-    }
     return this.E(c.t, null, function* (fr) {
+      const objs = [];
+      for (const p of plans) objs.push(p.st ? null : p.prepS ? p.prepS(fr) : yield* p.prepG(fr));
       const v = c.s ? c.s(fr) : yield* c.g(fr);
       fr.v[slot] = snap(v);
-      for (const x of stores) { if (x.s) x.s(fr); else yield* x.g(fr); }
+      for (let k = 0; k < plans.length; k++) {
+        const p = plans[k];
+        if (p.st) { if (p.st.s) p.st.s(fr); else yield* p.st.g(fr); continue; }
+        const val = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
+        p.setS(objs[k], val);
+      }
       return v;
     });
   };
