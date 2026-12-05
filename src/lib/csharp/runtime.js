@@ -425,15 +425,22 @@ export const isUpper = c => /^\p{Lu}$/u.test(c);
 export const isLower = c => /^\p{Ll}$/u.test(c);
 export const isPunct = c => /^\p{P}$/u.test(c);
 
-export function csSplit(s, seps, opts) {
-  let parts;
-  if (!seps.length) parts = s.split(/\s/);
-  else {
-    const re = new RegExp(seps.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"));
-    parts = s.split(re);
+export function csSplit(s, seps, opts, count = Infinity) {
+  // percorre o texto da esquerda para a direita como o .NET: ao chegar em count-1 partes,
+  // o resto do texto vira a última parte, intacto (com os separadores originais)
+  const re = seps.length ? new RegExp(seps.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : /\s/g;
+  const parts = [];
+  const add = p => { if (opts & 2) p = p.trim(); if (!(opts & 1) || p !== "") parts.push(p); };
+  if (count <= 0) return parts;
+  let pos = 0;
+  for (;;) {
+    if (parts.length === count - 1) { add(s.slice(pos)); break; }
+    re.lastIndex = pos;
+    const m = re.exec(s);
+    if (!m) { add(s.slice(pos)); break; }
+    add(s.slice(pos, m.index));
+    pos = m.index + m[0].length;
   }
-  if (opts & 2) parts = parts.map(p => p.trim()); // TrimEntries
-  if (opts & 1) parts = parts.filter(p => p !== "");  // RemoveEmptyEntries
   return parts;
 }
 

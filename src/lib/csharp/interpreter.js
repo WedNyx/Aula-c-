@@ -981,6 +981,17 @@ export class Compiler {
   }
 
   loopBody(body, sc) {
+    // com lambda no corpo, as variáveis declaradas dentro dele são novas a cada volta
+    // ({ int j = i; fs.Add(() => j); } lembra 0, 1, 2): o corpo roda num frame próprio por iteração
+    if (containsLambda(body)) {
+      const pf = sc.fn;
+      const iterFn = new FnCtx(pf, { cls: pf.cls, isStatic: pf.isStatic, ret: pf.ret, method: pf.method, isLambda: pf.isLambda });
+      iterFn.topLevel = pf.topLevel;
+      if (pf.isLambda) iterFn.lambdaRets = pf.lambdaRets;
+      iterFn.loopDepth = 1; iterFn.switchDepth = 0;
+      const b = this.compileStmt(body, new Scope(new Scope(sc, iterFn)));
+      return this.perIterationBody(b, iterFn, false);
+    }
     sc.fn.loopDepth = (sc.fn.loopDepth || 0) + 1;
     const saved = sc.fn.switchDepth; sc.fn.switchDepth = 0;
     try { return this.compileStmt(body, new Scope(sc)); }
@@ -1211,8 +1222,8 @@ export class Compiler {
   }
 
   // corpo de foreach num frame próprio por iteração (variável do laço em fr.__iterVal, slot 0 do frame)
-  perIterationBody(body, fn) {
-    const mk = fr => { const f = { v: new Array(fn.nSlots), p: fr, self: fr.self, ret: undefined }; f.v[0] = fr.__iterVal; return f; };
+  perIterationBody(body, fn, withIterVal = true) {
+    const mk = fr => { const f = { v: new Array(fn.nSlots), p: fr, self: fr.self, ret: undefined }; if (withIterVal) f.v[0] = fr.__iterVal; return f; };
     if (body.s) {
       const bs = body.s;
       return { s: fr => { const f = mk(fr); const r = bs(f); if (r === RET) fr.ret = f.ret; return r; } };
@@ -1397,9 +1408,10 @@ export class Compiler {
     const body = this.compileStmt(st.body, new Scope(inner));
     const self = this;
     return this.mkG(function* (fr) {
-      const r0 = init.s ? init.s(fr) : yield* init.g(fr);
-      void r0;
+      // using (R a = ..., b = ...): se o b falhar ao ser criado, o a já criado ainda é descartado
+      for (const r of resources) fr.v[r.slot] = null;
       try {
+        if (init.s) init.s(fr); else yield* init.g(fr);
         return body.s ? body.s(fr) : yield* body.g(fr);
       } finally {
         for (const r of [...resources].reverse()) {

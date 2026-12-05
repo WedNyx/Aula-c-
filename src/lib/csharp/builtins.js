@@ -892,8 +892,17 @@ export class Builtins {
         break;
       case "dict":
         if (name === "Count") return { t: "int", get: v => v.map.size };
-        if (name === "Keys") return { t: { gen: "IEnumerable", args: [t.args[0]] }, get: v => new CsSeq(v.keyType, self.dictEntries(v).map(e => e.k)) };
-        if (name === "Values") return { t: { gen: "IEnumerable", args: [t.args[1]] }, get: v => new CsSeq(v.valType, self.dictEntries(v).map(e => e.v)) };
+        // Keys/Values são "janelas" do dicionário: guardadas numa variável, mostram o conteúdo atual
+        if (name === "Keys" || name === "Values") {
+          const isK = name === "Keys";
+          return {
+            t: { gen: "IEnumerable", args: [t.args[isK ? 0 : 1]], dictView: true },
+            get: v => { const q = LazySeq.stream(isK ? v.keyType : v.valType, () => self.dictEntries(v).map(e => (isK ? e.k : e.v))); q.viewOf = v; return q; },
+          };
+        }
+        break;
+      case "seq":
+        if (t && t.dictView && name === "Count") return { t: "int", get: v => (v.viewOf ? v.viewOf.map.size : v.items.length) };
         break;
       case "set": case "queue": case "stack":
         if (name === "Count") return { t: "int", get: v => (v instanceof CsSet ? v.size : v.items.length) };
@@ -1148,9 +1157,13 @@ export class Builtins {
         return S("int", cs, (s, x, start, count) => {
           if (start instanceof CsEnumVal) { const ic = cmpMode(start); s = ic ? s.toLowerCase() : s; x = ic ? x.toLowerCase() : x; start = undefined; }
           if (start !== undefined && (start < 0 || start > s.length)) throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')");
+          if (count instanceof CsEnumVal) { const ic = cmpMode(count); s = ic ? s.toLowerCase() : s; x = ic ? x.toLowerCase() : x; count = undefined; }
           if (name === "IndexOf") {
-            const r = s.indexOf(x, start ?? 0);
-            return count !== undefined && r >= (start ?? 0) + count ? -1 : r;
+            const st = start ?? 0;
+            if (count === undefined) return s.indexOf(x, st);
+            if (count < 0 || st + count > s.length) throw exc("ArgumentOutOfRangeException", "Count must be positive and count must refer to a location within the string/array/collection. (Parameter 'count')");
+            // a palavra inteira precisa caber no trecho [start, start+count)
+            return s.slice(0, st + count).indexOf(x, st);
           }
           return start === undefined ? s.lastIndexOf(x) : s.lastIndexOf(x, start);
         });
@@ -1187,13 +1200,8 @@ export class Builtins {
           let count = Infinity;
           if (a.length >= 2 && typeof a[a.length - 1] === "number") count = a.pop();
           const seps = a.flatMap(x => (x instanceof CsArray ? x.data : x === null ? [] : [x])).filter(x => x !== "");
-          let parts = csSplit(s, seps, opts);
-          if (count < parts.length) {
-            // junta o resto na última parte (aproximação suficiente para aula)
-            const sep = seps[0] || " ";
-            parts = [...parts.slice(0, count - 1), parts.slice(count - 1).join(sep)];
-          }
-          return new CsArray("string", parts);
+          if (count < 0) throw exc("ArgumentOutOfRangeException", "Count cannot be less than zero. (Parameter 'count')");
+          return new CsArray("string", csSplit(s, seps, opts, count));
         });
       }
       case "Insert": { const cs = A(); return S("string", cs, (s, i, x) => { if (i < 0 || i > s.length) throw exc("ArgumentOutOfRangeException", "Index was out of range. (Parameter 'startIndex')"); return s.slice(0, i) + x + s.slice(i); }); }
