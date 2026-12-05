@@ -646,6 +646,8 @@ export function installExpressions(Compiler) {
       };
     } else if (t && t.cls) {
       this.unsupported(e, "indexadores em classes (this[...])");
+    } else if (t && ["IList", "IReadOnlyList"].includes(t.gen)) {
+      this.unsupported(e, `indexação em ${typeName(t)}`);
     } else {
       this.err(e, "CS0021", `Não é possível aplicar a indexação com [] a uma expressão do tipo ${tq(t)}`);
     }
@@ -706,16 +708,18 @@ export function installExpressions(Compiler) {
       if (!it.spread) return { c: this.coerce(this.compileExpr(it.e, sc, elemT), elemT, it.e) };
       const c = this.compileExpr(it.e, sc);
       const et = elemTypeOf(c.t);
+      if (c.t && c.t.cls) this.unsupported(it.e, "espalhar (..) um objeto de classe própria");
       if (!(c.t === "string" || c.t.arr || c.t.gen || isDyn(c.t))) this.err(it.e, "CS1579", `A instrução de espalhamento (..) não pode operar em variáveis do tipo ${tq(c.t)}`);
       if (!isDyn(et) && !canImplicit(et, elemT)) this.err(it.e, "CS0029", `Não é possível converter implicitamente tipo ${tq(et)} em ${tq(elemT)}`);
       const conv = this.convFn(isDyn(et) ? "dynamic" : et, elemT); // [..dinamicos] também converte cada item
       return { c, spread: true, conv };
     });
+    // struct entra como cópia (mudar o item novo não muda o original); em object/dynamic a caixa é a mesma
+    const cp = isValueType(elemT) ? copyVal : x => x;
     const add = (out, p, v) => {
-      // struct entra como cópia (mudar o item novo não muda o original)
-      if (!p.spread) { out.push(copyVal(v)); return; }
+      if (!p.spread) { out.push(cp(v)); return; }
       if (v === null || v === undefined) throw nullRef();
-      for (const x of self.iterate(v).items) out.push(copyVal(p.conv ? p.conv(x) : x));
+      for (const x of self.iterate(v).items) out.push(cp(p.conv ? p.conv(x) : x));
     };
     if (parts.every(p => p.c.s)) return this.E(T, fr => { const out = []; for (const p of parts) add(out, p, p.c.s(fr)); return make(out); });
     return this.E(T, null, function* (fr) { const out = []; for (const p of parts) add(out, p, p.c.s ? p.c.s(fr) : yield* p.c.g(fr)); return make(out); });
@@ -729,7 +733,7 @@ export function installExpressions(Compiler) {
     const t = obj.t;
     let lenOf, slice;
     if (t === "string") { lenOf = o => o.length; slice = (o, a, b) => o.slice(a, b); }
-    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b).map(copyVal)); }
+    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; const cp = isValueType(t.arr) ? copyVal : x => x; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b).map(cp)); }
     else if (isDyn(t) || (t && t.cls)) this.unsupported(e, "intervalo (..) nesse tipo de valor");
     else if (t && t.gen === "List") this.err(r, "CS1503", 'Argumento 1: não é possível converter de "System.Range" para "int" (em listas use GetRange(início, quantidade))');
     else this.err(r, "CS0021", `Não é possível aplicar o intervalo [..] a uma expressão do tipo ${tq(t)}`);
@@ -985,7 +989,8 @@ export function installExpressions(Compiler) {
         if (n === ps.length && argNodes[i].e.k === "CollExpr") {
           // forma não expandida só se os itens couberem no vetor inteiro (params int[][] com [1, 2] é um item só)
           let whole = null;
-          try { whole = this.compileExpr(argNodes[i].e, sc, p.type); } catch (err) { if (!(err instanceof CompileError)) throw err; }
+          try { this.compileExpr(argNodes[i].e, new sc.constructor(sc), p.type); whole = true; } catch (err) { if (!(err instanceof CompileError)) throw err; }
+          if (whole) whole = this.compileExpr(argNodes[i].e, sc, p.type);
           if (whole) { args.push(whole); break; }
         }
         const items = [];
