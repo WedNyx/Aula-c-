@@ -660,7 +660,12 @@ export class Compiler {
 
   // aplica conversão implícita, ou dá o erro do compilador
   coerce(c, to, node) {
-    if (!to || to === "dynamic") return c;
+    if (to === "dynamic") {
+      // tupla vira cópia ao ir para dynamic: mudar a original depois não muda o valor guardado
+      const ft = c.t && c.t.nullable ? c.t.nullable : c.t;
+      return ft && ft.tuple && !c.fresh ? this.copyStruct(c) : c;
+    }
+    if (!to) return c;
     const from = c.t;
     if (from === "void") this.err(node, "CS0029", `Não é possível converter implicitamente tipo "void" em ${tq(to)} (o método não devolve valor)`);
     if (c.lambda && to.fn) return c;
@@ -731,7 +736,8 @@ export class Compiler {
     if (from && to && from.tuple && to.tuple) {
       // (char, int) -> (int, int): converte cada elemento
       const fs = from.tuple.map((x, i) => this.convFn(x, to.tuple[i], explicit));
-      if (fs.every(f => !f)) return null;
+      // mesmo sem conversão de valores, a tupla nova leva os tipos do destino (formato e cópia de struct)
+      if (fs.every(f => !f) && from.tuple.every((x, i) => sameType(x, to.tuple[i]))) return null;
       const vt = to.tuple.map(x => isValueType(x));
       return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt, to.tuple));
     }
