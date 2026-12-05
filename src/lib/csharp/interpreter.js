@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -107,6 +107,11 @@ export class Compiler {
       tick() { if (++rt.steps > rt.stepLimit) throw new StepLimitError(); },
     };
     this.builtins = new Builtins(this);
+    setObjectComparer((a, b) => {
+      const m = this.builtins.findCompareTo(a.cls);
+      if (!m) throw exc("InvalidOperationException", "Failed to compare two elements in the array.");
+      return this.invokeSync(m, a, [b]);
+    });
     for (const [name, members] of Object.entries(BUILTIN_ENUMS)) {
       const en = { name, members: new Map(), byValue: new Map(), cache: new Map(), builtin: true };
       members.forEach((m, i) => { en.members.set(m, i); en.byValue.set(i, m); });
@@ -565,7 +570,7 @@ export class Compiler {
     if (t && t.en) return enumValue(t.en, 0);
     if (t && t.cls && t.cls.kind === "struct") { const o = new CsObject(t.cls); this.initFieldDefaults(o, t.cls); return o; }
     if (t && t.gen === "KeyValuePair") return new CsKeyValue(this.defaultValue(t.args[0]), this.defaultValue(t.args[1]), t.args[0], t.args[1]);
-    if (t && t.tuple) return new CsTuple(t.tuple.map(x => this.defaultValue(x)), t.tuple.map(x => isValueType(x)));
+    if (t && t.tuple) return new CsTuple(t.tuple.map(x => this.defaultValue(x)), t.tuple.map(x => isValueType(x)), t.tuple);
     return null;
   }
 
@@ -728,7 +733,7 @@ export class Compiler {
       const fs = from.tuple.map((x, i) => this.convFn(x, to.tuple[i], explicit));
       if (fs.every(f => !f)) return null;
       const vt = to.tuple.map(x => isValueType(x));
-      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt));
+      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt, to.tuple));
     }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
@@ -811,7 +816,7 @@ export class Compiler {
     if (v instanceof CsDecimal) return formatNumber(v, "decimal");
     if (v instanceof CsTuple) {
       const tt = t && t.nullable ? t.nullable : t;
-      return "(" + v.items.map((x, i) => this.str(x, tt && tt.tuple ? tt.tuple[i] : undefined)).join(", ") + ")";
+      return "(" + v.items.map((x, i) => this.str(x, tt && tt.tuple ? tt.tuple[i] : v.ts ? v.ts[i] : undefined)).join(", ") + ")";
     }
     if (v instanceof CsObject) {
       const m = this.findToString(v.cls);

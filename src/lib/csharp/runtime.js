@@ -90,11 +90,15 @@ export class LazySeq extends CsSeq {
 // tupla (1, "a"): valor (é copiada ao atribuir, como um struct)
 export class CsTuple {
   // vt[i]: o elemento i é de tipo valor (struct/tupla) e é copiado junto; object guarda a mesma referência
-  constructor(items, vt) { this.items = items; this.vt = vt; }
+  // ts: tipos dos elementos (para formatar igual mesmo guardada em object: float continua float)
+  constructor(items, vt, ts) { this.items = items; this.vt = vt; this.ts = ts; }
 }
+// comparação de objetos do aluno dentro de tuplas (CompareTo de IComparable): o compilador registra
+let objectComparer = null;
+export function setObjectComparer(fn) { objectComparer = fn; }
 
 export function copyVal(v) {
-  if (v instanceof CsTuple) return new CsTuple(v.items.map((x, i) => (v.vt && !v.vt[i] ? x : copyVal(x))), v.vt);
+  if (v instanceof CsTuple) return new CsTuple(v.items.map((x, i) => (v.vt && !v.vt[i] ? x : copyVal(x))), v.vt, v.ts);
   if (!(v instanceof CsObject) || v.cls.kind !== "struct") return v;
   const o = new CsObject(v.cls);
   for (const [k, x] of Object.entries(v.f)) o.f[k] = copyVal(x);
@@ -531,7 +535,11 @@ export function compareValues(a, b) {
   if (a instanceof CsDateTime) return compareValues(a.d.getTime(), b.d.getTime());
   if (a instanceof CsTimeSpan && b instanceof CsTimeSpan) return compareValues(a.ms, b.ms);
   if (a instanceof CsTuple && b instanceof CsTuple) {
-    for (let i = 0; i < a.items.length; i++) { const r = compareValues(a.items[i], b.items[i]); if (r) return r; }
+    for (let i = 0; i < a.items.length; i++) {
+      const x = a.items[i], y = b.items[i];
+      const r = x instanceof CsObject && objectComparer ? (y === null || y === undefined ? 1 : objectComparer(x, y)) : compareValues(x, y);
+      if (r) return r;
+    }
     return 0;
   }
   if (typeof a === "boolean") return a === b ? 0 : a ? 1 : -1;

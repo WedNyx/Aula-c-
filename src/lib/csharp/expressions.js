@@ -1295,8 +1295,12 @@ export function installExpressions(Compiler) {
         return r.s ? r.s(fr) : yield* r.g(fr);
       });
     }
-    let l = this.compileExpr(e.l, sc);
-    const r = this.compileExpr(e.r, sc);
+    // (1, null) == (1, "a"): dentro de ==/!= o null de uma tupla é comparado com o elemento do outro lado
+    const tupCmp = (op === "==" || op === "!=") && (e.l.k === "Tuple" || e.r.k === "Tuple");
+    const prevNullOk = this.tupleNullOk;
+    if (tupCmp) this.tupleNullOk = true;
+    let l, r;
+    try { l = this.compileExpr(e.l, sc); r = this.compileExpr(e.r, sc); } finally { this.tupleNullOk = prevNullOk; }
     // t == (t.Item1 = 9, 2): o lado esquerdo vale o que era antes do lado direito rodar
     const lT = l.t && l.t.nullable ? l.t.nullable : l.t;
     if (lT && lT.tuple) l = this.mapE(l, l.t, copyVal);
@@ -1374,14 +1378,14 @@ export function installExpressions(Compiler) {
       // só converte aqui o que é implícito; ((int, int))(1.9, 2.9) deixa a conversão explícita para o cast
       return want && canImplicit(c.t, want, c.cv) ? this.coerce(c, want, it.e) : c;
     });
-    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !(exT && exT.tuple[i])) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
+    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !(exT && exT.tuple[i]) && !this.tupleNullOk) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
     // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
     const names = e.items.map(it => it.name || (it.e.k === "Name" ? it.e.name : it.e.k === "Member" ? it.e.name : null));
     const t = { tuple: cs.map(c => c.t), names };
     const vt = t.tuple.map(x => isValueType(x));
     const cp = (x, i) => (vt[i] ? copyVal(x) : x); // struct guardada em object continua a mesma
-    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map((f, i) => cp(f(fr), i)), vt)), fresh: true }; }
-    return { ...this.E(t, null, function* (fr) { const vs = []; for (let i = 0; i < cs.length; i++) { const c = cs[i]; vs.push(cp(c.s ? c.s(fr) : yield* c.g(fr), i)); } return new CsTuple(vs, vt); }), fresh: true };
+    if (cs.every(c => c.s)) { const ss = cs.map(c => c.s); return { ...this.E(t, fr => new CsTuple(ss.map((f, i) => cp(f(fr), i)), vt, t.tuple)), fresh: true }; }
+    return { ...this.E(t, null, function* (fr) { const vs = []; for (let i = 0; i < cs.length; i++) { const c = cs[i]; vs.push(cp(c.s ? c.s(fr) : yield* c.g(fr), i)); } return new CsTuple(vs, vt, t.tuple); }), fresh: true };
   };
 
   // t.Item1, t.Nome: campo de tupla (pode ser lido e alterado)
@@ -1445,7 +1449,7 @@ export function installExpressions(Compiler) {
         const val = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
         p.setS(objs[k], val);
       }
-      return new CsTuple(vals.map((x, i) => (convs[i] ? convs[i](x) : x)), resVt);
+      return new CsTuple(vals.map((x, i) => (convs[i] ? convs[i](x) : x)), resVt, resT.tuple);
     });
   };
 
