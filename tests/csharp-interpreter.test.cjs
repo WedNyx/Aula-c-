@@ -336,6 +336,7 @@ class Program { static void Main() {
   await expectOut('const decimal com conta continua constante', 'const decimal d = 1.10m + 2.20m; Console.WriteLine(d); switch (3.3m) { case 1.10m + 2.20m: Console.WriteLine("ok"); break; } const decimal n = -d; Console.WriteLine(n);', '3,30\nok\n-3,30\n')
   await expectCompileError('1m / 0.00m é divisão por zero constante', 'Console.WriteLine(1m / 0.00m);', 'CS0020')
   await expectOut('decimal com muitas casas não mostra lixo do double', 'Console.WriteLine(0.10000000000000000m); Console.WriteLine(1.230000000000000000m); Console.WriteLine(1.0000000000000000000000000000m);', '0,10000000000000000\n1,230000000000000000\n1,0000000000000000000000000000\n')
+  await expectOut('decimal.Parse não aceita expoente (como no .NET)', 'try { decimal.Parse("1,5e-2"); } catch (FormatException) { Console.WriteLine("fe"); } Console.WriteLine(decimal.TryParse("1e-2", out decimal r)); Console.WriteLine(r); try { Convert.ToDecimal("1e2"); } catch (FormatException) { Console.WriteLine("fe2"); } Console.WriteLine(double.Parse("1,5e-2"));', 'fe\nFalse\n0\nfe2\n0,015\n')
   await expectException('decimal 0,00 ainda divide por zero', 'decimal z = 0.00m; Console.WriteLine(1m / z);', 'DivideByZeroException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 

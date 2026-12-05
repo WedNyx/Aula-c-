@@ -443,7 +443,10 @@ export function parseFloatLike(s, t = "double") {
   if (!FLOAT_RE.test(s) || !/\d/.test(s)) throw formatExc(s);
   const n = Number(trimmed.replace(/\./g, "").replace(",", "."));
   if (Number.isNaN(n)) throw formatExc(s);
-  if (t === "decimal") { const m = trimmed.match(/,(\d+)/); return mkDec(n, m ? m[1].length : 0); } // "1,50" -> 1,50
+  if (t === "decimal") {
+    if (/[eE]/.test(trimmed)) throw formatExc(s); // decimal.Parse do .NET (NumberStyles.Number) não aceita expoente
+    const m = trimmed.match(/,(\d+)/); return mkDec(n, m ? m[1].length : 0); // "1,50" -> 1,50
+  }
   return t === "float" ? Math.fround(n) : n;
 }
 export function parseBool(s) {
