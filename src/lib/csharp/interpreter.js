@@ -1252,9 +1252,11 @@ export class Compiler {
       if (src.sorted) entries.sort((a, b) => compareValues(a.Key, b.Key));
       return { items: entries, check: () => { if (src.version !== ver) throw exc("InvalidOperationException", "Collection was modified; enumeration operation may not execute."); } };
     }
-    if (src instanceof CsSet) { const items = src.values(); if (src.sorted) items.sort(compareValues); return { items }; }
-    if (src instanceof CsQueue) return { items: src.items.slice() };
-    if (src instanceof CsStack) return { items: src.items.slice().reverse() };
+    // HashSet/Queue/Stack: mudar a coleção dentro do foreach dá erro na volta seguinte, como no .NET
+    const versionCheck = c => { const ver = c.version; return () => { if (c.version !== ver) throw exc("InvalidOperationException", "Collection was modified; enumeration operation may not execute."); }; };
+    if (src instanceof CsSet) { const items = src.values(); if (src.sorted) items.sort(compareValues); return { items, check: versionCheck(src) }; }
+    if (src instanceof CsQueue) return { items: src.items.slice(), check: versionCheck(src) };
+    if (src instanceof CsStack) return { items: src.items.slice().reverse(), check: versionCheck(src) };
     if (src instanceof CsSeq) return { items: src.items.slice() };
     throw exc("InvalidOperationException", "Esse valor não pode ser percorrido com foreach.");
   }

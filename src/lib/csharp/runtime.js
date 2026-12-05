@@ -54,16 +54,16 @@ export class CsDict {
 }
 export class CsSet {
   // chave (keyOf) -> valor original: record/struct iguais contam uma vez, mas percorrer devolve o objeto
-  constructor(elemType, sorted = false) { this.elemType = elemType; this.map = new Map(); this.sorted = sorted; }
-  add(v) { const k = keyOf(v); if (this.map.has(k)) return false; this.map.set(k, v); return true; }
+  constructor(elemType, sorted = false) { this.elemType = elemType; this.map = new Map(); this.sorted = sorted; this.version = 0; }
+  add(v) { const k = keyOf(v); if (this.map.has(k)) return false; this.map.set(k, v); this.version++; return true; }
   has(v) { return this.map.has(keyOf(v)); }
-  del(v) { return this.map.delete(keyOf(v)); }
-  clear() { this.map.clear(); }
+  del(v) { const r = this.map.delete(keyOf(v)); if (r) this.version++; return r; }
+  clear() { if (this.map.size) this.version++; this.map.clear(); }
   get size() { return this.map.size; }
   values() { return [...this.map.values()]; }
 }
-export class CsQueue { constructor(elemType) { this.elemType = elemType; this.items = []; } }
-export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; } }
+export class CsQueue { constructor(elemType) { this.elemType = elemType; this.items = []; this.version = 0; } }
+export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; this.version = 0; } }
 export class CsSeq { // resultado de LINQ (IEnumerable<T>)
   constructor(elemType, items) { this.elemType = elemType; this.items = items; }
 }

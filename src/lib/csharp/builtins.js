@@ -1395,22 +1395,23 @@ export class Builtins {
     switch (name) {
       case "Enqueue": case "Push":
         if ((name === "Enqueue") !== isQ) return null;
-        return F("void", [arg(0, et)], (q, v) => { q.items.push(v); });
+        return F("void", [arg(0, et)], (q, v) => { q.items.push(v); q.version++; });
       case "Dequeue": case "Pop":
         if ((name === "Dequeue") !== isQ) return null;
-        return F(et, [], q => { if (!q.items.length) throw empty(); return isQ ? q.items.shift() : q.items.pop(); });
+        return F(et, [], q => { if (!q.items.length) throw empty(); q.version++; return isQ ? q.items.shift() : q.items.pop(); });
       case "Peek": return F(et, [], q => { if (!q.items.length) throw empty(); return isQ ? q.items[0] : q.items[q.items.length - 1]; });
       case "TryDequeue": case "TryPop": case "TryPeek": {
         const ref = this.outTarget(argNodes[0], sc, et);
         const def = c.defaultValue(et);
         return F("bool", [ref], (q, r) => {
           if (!q.items.length) { r.set(def); return false; }
+          if (name !== "TryPeek") q.version++;
           r.set(name === "TryPeek" ? (isQ ? q.items[0] : q.items[q.items.length - 1]) : isQ ? q.items.shift() : q.items.pop());
           return true;
         });
       }
       case "Contains": return F("bool", [arg(0, et)], (q, v) => q.items.some(x => valuesEqual(x, v)));
-      case "Clear": return F("void", [], q => { q.items = []; });
+      case "Clear": return F("void", [], q => { q.items = []; q.version++; });
       case "ToArray": return F({ arr: et, dims: 1 }, [], q => new CsArray(et, (isQ ? q.items.slice() : q.items.slice().reverse()).map(copyVal)));
       default: return null;
     }
@@ -1422,7 +1423,16 @@ export class Builtins {
     const types = cs.map(x => x.t);
     const B = (rt, f) => this.fn(rt, [obj, ...cs], (b, ...a) => { if (!b) throw nullRef(); return f(b, ...a); });
     switch (name) {
-      case "Append": return B("StringBuilder", (b, v, k) => { if (types[0] === "char" && k !== undefined) b.s += v.repeat(k); else b.s += self.str(v, types[0]); return b; });
+      case "Append": return B("StringBuilder", (b, v, k, n) => {
+        if (types[0] === "char" && k !== undefined) { if (k < 0) throw argOut(); b.s += v.repeat(k); return b; }
+        if (n !== undefined) {
+          // Append(texto, início, quantidade) / Append(char[], início, quantidade): só o trecho pedido
+          const src = v === null ? "" : typeof v === "string" ? v : v instanceof CsArray ? v.data.join("") : self.str(v, types[0]);
+          if (k < 0 || n < 0 || k + n > src.length) throw argOut();
+          b.s += src.substr(k, n); return b;
+        }
+        b.s += self.str(v, types[0]); return b;
+      });
       case "AppendLine": return B("StringBuilder", (b, v) => { b.s += (v === undefined ? "" : self.str(v, types[0])) + "\n"; return b; });
       case "AppendFormat": return B("StringBuilder", (b, f, ...vals) => { b.s += self.composite(f, vals, types.slice(1)); return b; });
       case "Insert": return B("StringBuilder", (b, i, v) => { if (i < 0 || i > b.s.length) throw argOut(); b.s = b.s.slice(0, i) + self.str(v, types[1]) + b.s.slice(i); return b; });
@@ -1656,8 +1666,9 @@ export class Builtins {
         });
       }
       case "Contains": { const x = c.coerce(c.compileExpr(argNodes[0].e, sc, et), et, argNodes[0].e); return this.fn("bool", [obj, x], (src, v) => { chkSrc(src); for (const y of stream(src)) if (valuesEqual(y, v)) return true; return false; }); }
-      case "Distinct": return FD(seqT(et), [], xs => { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(v); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); });
-      case "DistinctBy": { const s = lam(0, [et]); return GD(seqT(et), [s], function* (xs, f) { const seen = new Set(); const out = []; for (const v of xs) { const k = keyOf(yield* call(f, [v])); if (!seen.has(k)) { seen.add(k); out.push(v); } } return new CsSeq(et, out); }); }
+      // Distinct/DistinctBy entregam um por vez (First depois de Distinct não calcula o resto)
+      case "Distinct": return SD(seqT(et), [], function* (src) { const seen = new Set(); for (const v of stream(src)) { const k = keyOf(v); if (!seen.has(k)) { seen.add(k); yield v; } } });
+      case "DistinctBy": { const s = lam(0, [et]); return SD(seqT(et), [s], function* (src, f) { const seen = new Set(); for (const v of stream(src)) { const k = keyOf(callSync(f, [v])); if (!seen.has(k)) { seen.add(k); yield v; } } }); }
       case "Reverse": return FD(seqT(et), [], xs => new CsSeq(et, xs.slice().reverse()));
       case "Take": case "Skip": {
         const k = c.coerce(raw(0), "int", argNodes[0].e);

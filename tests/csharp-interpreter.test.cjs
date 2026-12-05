@@ -298,6 +298,12 @@ class Program { static void Main() {
   await expectOut('??= com valor não altera a lista', 'var xs = new List<string>{"x"}; foreach (var x in xs) { xs[0] ??= "y"; Console.WriteLine(x); } var ys = new List<string>{null}; ys[0] ??= "z"; Console.WriteLine(ys[0]);', 'x\nz\n')
   await expectOut('Array.Fill com início e quantidade', 'int[] a = {1,2,3}; Array.Fill(a, 9, 1, 1); Console.WriteLine(string.Join(",", a));', '1,9,3\n')
   await expectOut('TimeSpan com milissegundos', 'Console.WriteLine(new TimeSpan(1,2,3,4,5).TotalMilliseconds);', '93784005\n')
+  // 11ª rodada da revisão do Codex
+  await expectOut('?? escolhe o tipo mais largo', 'int? x = null; double y = x ?? 1.5; Console.WriteLine(y); long? l = 5; int? i = null; Console.WriteLine(i ?? l); int? k = 3; int? n = null; Console.WriteLine(n ?? k);', '1.5\n5\n3\n')
+  await expectOut('Distinct entrega um por vez', 'Console.WriteLine(new int[]{1,0}.Select(x => 10 / x).Distinct().First()); Console.WriteLine(string.Join(",", new[]{1,2,1,3}.Distinct()));', '10\n1,2,3\n')
+  await expectOut('~ em long usa 64 bits', 'long x = 4294967296L; Console.WriteLine(~x);', '-4294967297\n')
+  await expectOut('Queue/Stack/HashSet alterados no foreach dão erro', 'var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); try { foreach (var v in q) { Console.WriteLine(v); if (v == 1) q.Enqueue(3); } } catch (InvalidOperationException) { Console.WriteLine("ioe"); } var s = new Stack<int>(); s.Push(1); try { foreach (var v in s) s.Pop(); } catch (InvalidOperationException) { Console.WriteLine("ioe2"); } var hs = new HashSet<int>{1,2}; try { foreach (var v in hs) hs.Add(9); } catch (InvalidOperationException) { Console.WriteLine("ioe3"); } foreach (var v in hs) hs.Contains(v); Console.WriteLine("ok");', '1\nioe\nioe2\nioe3\nok\n')
+  await expectOut('StringBuilder.Append com trecho', 'var b = new System.Text.StringBuilder(); b.Append("abcdef", 1, 2); Console.WriteLine(b.ToString());', 'bc\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
@@ -352,7 +358,7 @@ class Program { static void Main() {
   count++
 
   // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
-  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;']) {
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;', 'object a = 1; object b = a; Console.WriteLine(a == b);', 'ulong u = 1; Console.WriteLine(~u);']) {
     const c = compileCSharp([{ name: 'Program.cs', code }])
     assert.equal(c.ok, false)
     assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)

@@ -1014,6 +1014,9 @@ export function installExpressions(Compiler) {
     const resT = op === "-" && rt === "uint" ? "long" : rt;
     if (op === "+") return { t: resT, fn: v => codeOf(v) };
     if (op === "-") return { t: resT, fn: INT_TYPES.has(resT) ? v => wrap(-codeOf(v), resT) : v => -codeOf(v) };
+    // ~ em long/ulong: complemento de 64 bits (o ~ do JavaScript corta em 32)
+    if (resT === "long") return { t: resT, fn: v => Number(BigInt.asIntN(64, ~BigInt(Math.trunc(codeOf(v))))) };
+    if (resT === "ulong") this.unsupported(e, "~ em ulong"); // o resultado passa da precisão dos números do navegador
     return { t: resT, fn: v => wrap(~codeOf(v), resT) };
   };
   P.unaryE = function (c, t, f) {
@@ -1035,6 +1038,13 @@ export function installExpressions(Compiler) {
     if (op === "+" && (L === "string" || R === "string")) {
       if (L === "void" || R === "void") err();
       return { t: "string", f: (a, b) => self.str(a, L) + self.str(b, R) };
+    }
+    // == com object compara referência (o mesmo objeto), não valor: object a = 1, c = 1; a == c é false.
+    // Números "dentro" de object não têm identidade aqui, então esse caso vai para o servidor
+    if ((op === "==" || op === "!=") && (L === "object" || R === "object") && L !== "null" && R !== "null") {
+      if (L === "object" && R === "object") this.unsupported(node, "== entre dois valores do tipo object");
+      const neg = op === "!=";
+      if (!isDyn(L) || !isDyn(R)) return { t: "bool", f: (a, b) => (a === b) !== neg };
     }
     if (isDyn(L) || isDyn(R)) return this.dynBinOp(op, L, R);
     // DateTime / TimeSpan (com DateTime? e TimeSpan?: null em qualquer lado dá null, ou false na comparação)
@@ -1206,12 +1216,19 @@ export function installExpressions(Compiler) {
       const l = this.compileExpr(e.l, sc);
       const lt = l.t && l.t.nullable ? l.t.nullable : l.t;
       if (isValueType(l.t) && !(l.t && l.t.nullable)) this.err(e, "CS0019", `O operador "??" não pode ser aplicado a operandos do tipo ${tq(l.t)} (só funciona com valores que podem ser null)`);
-      const r = this.coerce(this.compileExpr(e.r, sc, lt), isDyn(lt) ? null : lt, e.r);
-      const t = r.t === "dynamic" ? lt : canImplicit(r.t, lt) ? lt : r.t;
-      if (l.s && r.s) { const a = l.s, b = r.s; return this.E(t, fr => { const v = a(fr); return v === null || v === undefined ? b(fr) : v; }); }
+      // tipo do resultado como no C#: o da esquerda se o da direita couber nele; senão o da direita
+      // (int? ?? 1.5 dá double; int? ?? long? dá long?; int? ?? int? continua int?)
+      const rc = this.compileExpr(e.r, sc, lt);
+      let r, t, convL = null;
+      if (rc.t && rc.t.nullable && l.t && l.t.nullable && canImplicit(rc.t.nullable, lt)) { r = this.coerce(rc, l.t, e.r); t = l.t; }
+      else if (isDyn(lt) || isDyn(rc.t) || rc.lambda || rc.methodGroup || canImplicit(rc.t, lt, rc.cv)) { r = this.coerce(rc, isDyn(lt) ? null : lt, e.r); t = r.t === "dynamic" ? lt : canImplicit(r.t, lt) ? lt : r.t; }
+      else if (canImplicit(lt, rc.t) || (l.t && l.t.nullable && canImplicit(l.t, rc.t))) { r = rc; t = rc.t; convL = this.convFn(lt, rc.t && rc.t.nullable ? rc.t.nullable : rc.t); }
+      else { r = this.coerce(rc, lt, e.r); t = lt; } // dá o erro de conversão de sempre
+      const cl = convL;
+      if (l.s && r.s) { const a = l.s, b = r.s; return this.E(t, fr => { const v = a(fr); return v === null || v === undefined ? b(fr) : cl ? cl(v) : v; }); }
       return this.E(t, null, function* (fr) {
         const v = l.s ? l.s(fr) : yield* l.g(fr);
-        if (v !== null && v !== undefined) return v;
+        if (v !== null && v !== undefined) return cl ? cl(v) : v;
         return r.s ? r.s(fr) : yield* r.g(fr);
       });
     }
