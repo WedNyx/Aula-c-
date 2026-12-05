@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.9.0', title: 'Números em português', date: '2026-12-05', changes: [
+    'O terminal mostra os números como um dotnet run num computador em português: 3,5 em vez de 3.5, 1.234,56 e R$ 10,50.',
+    'double.Parse e Convert.ToDouble entendem a vírgula: o aluno digita 3,5. Como no .NET em português, 3.5 vira 35.',
+    'Datas em português: 05/12/2026, "sábado, 5 de dezembro de 2026" e nomes dos meses e dias da semana.',
+    'Programas que rodam no compilador do servidor também usam o formato brasileiro.',
+  ], highlights: [
+    'Números, dinheiro e datas no formato brasileiro, igual ao VS Code.',
+  ] },
   { version: '1.8.1', title: 'Terminal mais fiel', date: '2026-12-05', changes: [
     'O terminal do navegador ficou mais parecido com o .NET em dezenas de detalhes revisados: listas, dicionários, LINQ, datas, números e exceções.',
     'Mudar uma lista dentro de um foreach (até por um Where ou Select) agora dá o mesmo erro que no Visual Studio.',

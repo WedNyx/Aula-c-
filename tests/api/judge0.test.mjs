@@ -69,6 +69,14 @@ const submittedCode = Buffer.from(submittedBody.source_code, 'base64').toString(
 assert.equal((submittedCode.match(/using System;/g) || []).length, 1)
 assert.match(submittedCode, /Pessoa\.cs/)
 
+// cultura pt-BR no servidor: entra logo depois do { do Main, na mesma linha (numeração das linhas igual)
+const { withBrazilianCulture } = await import(handlerPath)
+const withMain = 'using System;\nclass Program\n{\n    static void Main(string[] args)\n    {\n        Console.WriteLine(3.5);\n    }\n}'
+const cultured = withBrazilianCulture(withMain)
+assert.match(cultured, /static void Main\(string\[\] args\)\n    \{System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*new System\.Globalization\.CultureInfo\("pt-BR"\); \n        Console\.WriteLine\(3\.5\);/)
+assert.equal(cultured.split('\n').length, withMain.split('\n').length)
+assert.equal(withBrazilianCulture('Console.WriteLine(1);'), 'Console.WriteLine(1);')
+
 const invalid = response()
 await handler(request({ language: 'python', sourceCode: 'print(1)' }), invalid)
 assert.equal(invalid.statusCode, 400)

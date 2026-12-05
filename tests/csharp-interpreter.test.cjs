@@ -47,11 +47,11 @@ async function main() {
 namespace Aula { class Program { static void Main(string[] args) { Console.Write("a"); Console.Write(1); Console.WriteLine(); } } }`, 'a1\n')
   await expectOut('divisão inteira e double', `int a = 7, b = 2;
 Console.WriteLine(a / b); Console.WriteLine(a % b); Console.WriteLine((double)a / b);
-double c = 7; Console.WriteLine(c / 2); Console.WriteLine(7 / 2.0); Console.WriteLine(-7 / 2 + " " + -7 % 2);`, '3\n1\n3.5\n3.5\n3.5\n-3 -1\n')
+double c = 7; Console.WriteLine(c / 2); Console.WriteLine(7 / 2.0); Console.WriteLine(-7 / 2 + " " + -7 % 2);`, '3\n1\n3,5\n3,5\n3,5\n-3 -1\n')
   await expectOut('formatação de double como o .NET', `Console.WriteLine(0.1 + 0.2);
 Console.WriteLine(10.0 / 3); Console.WriteLine(5.0); Console.WriteLine(1e20); Console.WriteLine(0.00001);
 Console.WriteLine(1.0 / 0); Console.WriteLine(1/3f); Console.WriteLine(long.MaxValue);`,
-  '0.30000000000000004\n3.3333333333333335\n5\n1E+20\n1E-05\n∞\n0.33333334\n9223372036854775807\n')
+  '0,30000000000000004\n3,3333333333333335\n5\n1E+20\n1E-05\n∞\n0,33333334\n9223372036854775807\n')
   await expectOut('estouro de int dá a volta', 'Console.WriteLine(int.MaxValue + 1); byte b = 255; b++; Console.WriteLine(b);', '-2147483648\n0\n')
   await expectOut('char é número em contas', `Console.WriteLine('a' + 1); Console.WriteLine((char)('a' + 1));
 for (char c = 'a'; c <= 'e'; c++) Console.Write(c);
@@ -60,10 +60,10 @@ Console.WriteLine();`, '98\nb\nabcde\n')
 Console.WriteLine(3.0.ToString("0.00") + " " + 1234567.ToString("#,##0") + " " + 0.5.ToString("0%"));
 Console.WriteLine($"[{"ab",5}] [{"ab",-5}] [{3.5,8:F2}]");
 Console.WriteLine(string.Format("{0} + {1} = {2:F1}", 1, 2, 3.0));`,
-  '3.14 1,234,567.89 25.6 % 00042 FF\n3.00 1,234,567 50%\n[   ab] [ab   ] [    3.50]\n1 + 2 = 3.0\n')
-  await expectOut('Math.Round é bancário', 'Console.WriteLine(Math.Round(2.5) + " " + Math.Round(3.5) + " " + Math.Round(1.25, 1) + " " + Math.Round(2.5, MidpointRounding.AwayFromZero));', '2 4 1.2 3\n')
-  await expectOut('Math', 'Console.WriteLine(Math.Pow(2, 10) + " " + Math.Sqrt(2) + " " + Math.Max(3, 7.5) + " " + Math.Abs(-3) + " " + Math.Floor(-2.5));', '1024 1.4142135623730951 7.5 3 -3\n')
-  await expectOut('Convert', 'Console.WriteLine(Convert.ToInt32(2.5) + " " + Convert.ToInt32(3.5) + " " + Convert.ToInt32("42") + " " + (int)2.9 + " " + Convert.ToDouble("3.25"));', '2 4 42 2 3.25\n')
+  '3,14 1.234.567,89 25,6% 00042 FF\n3,00 1.234.567 50%\n[   ab] [ab   ] [    3,50]\n1 + 2 = 3,0\n')
+  await expectOut('Math.Round é bancário', 'Console.WriteLine(Math.Round(2.5) + " " + Math.Round(3.5) + " " + Math.Round(1.25, 1) + " " + Math.Round(2.5, MidpointRounding.AwayFromZero));', '2 4 1,2 3\n')
+  await expectOut('Math', 'Console.WriteLine(Math.Pow(2, 10) + " " + Math.Sqrt(2) + " " + Math.Max(3, 7.5) + " " + Math.Abs(-3) + " " + Math.Floor(-2.5));', '1024 1,4142135623730951 7,5 3 -3\n')
+  await expectOut('Convert', 'Console.WriteLine(Convert.ToInt32(2.5) + " " + Convert.ToInt32(3.5) + " " + Convert.ToInt32("42") + " " + (int)2.9 + " " + Convert.ToDouble("3,25"));', '2 4 42 2 3,25\n')
   await expectOut('bool imprime True/False', 'Console.WriteLine(true); Console.WriteLine(3 > 5);', 'True\nFalse\n')
 
   // ---------------------------------------------------------------- entrada interativa
@@ -118,7 +118,7 @@ if (notas.TryGetValue("Bia", out double nb)) Console.WriteLine(nb);
 var hs = new HashSet<int> { 1, 2, 2, 3 }; Console.WriteLine(hs.Count);
 var pilha = new Stack<string>(); pilha.Push("a"); pilha.Push("b"); Console.WriteLine(pilha.Pop() + pilha.Peek());
 var fila = new Queue<int>(); fila.Enqueue(1); fila.Enqueue(2); Console.WriteLine(fila.Dequeue());`,
-  'Ana | Bia | Caio | Davi 4\nAna: 9.5\nBia: 7\nFalse\n7\n3\nba\n1\n')
+  'Ana | Bia | Caio | Davi 4\nAna: 9,5\nBia: 7\nFalse\n7\n3\nba\n1\n')
   await expectOut('LINQ', `var nums = new[] { 5, 2, 8, 1, 9 };
 Console.WriteLine(string.Join(" ", nums.OrderBy(n => n)));
 Console.WriteLine(nums.Where(n => n % 2 == 1).Sum() + " " + nums.Max() + " " + nums.Average());
@@ -153,7 +153,7 @@ class Program {
     var lista = new List<Pessoa> { p, new Pessoa("Lia", 30) };
     Console.WriteLine(string.Join(", ", lista));
   }
-}`, 'Sou Rafa e tenho 15 anos e tirei 8.5\nRafa, Lia\n')
+}`, 'Sou Rafa e tenho 15 anos e tirei 8,5\nRafa, Lia\n')
   await expectOut('interface, abstrata, enum, static, const', `enum Cor { Vermelho, Verde = 5, Azul }
 interface IForma { double Area(); string Nome { get; } }
 abstract class Forma : IForma {
@@ -175,7 +175,7 @@ class Program {
     pontos += 2; pontos++;
     Console.WriteLine(NOME + pontos);
   }
-}`, 'círculo com área 3.14\nforma com área 6.00\nforma>círculo\nAzul 6 Verde\nJogo3\n')
+}`, 'círculo com área 3,14\nforma com área 6,00\nforma>círculo\nAzul 6 Verde\nJogo3\n')
   await expectOut('struct copia, record compara por valor, propriedade com validação', `struct Ponto { public int X; public Ponto(int x) { X = x; } }
 record Pessoa(string Nome, int Idade);
 class Produto { private double preco; public double Preco { get { return preco; } set { preco = value < 0 ? 0 : value; } } }
@@ -299,7 +299,7 @@ class Program { static void Main() {
   await expectOut('Array.Fill com início e quantidade', 'int[] a = {1,2,3}; Array.Fill(a, 9, 1, 1); Console.WriteLine(string.Join(",", a));', '1,9,3\n')
   await expectOut('TimeSpan com milissegundos', 'Console.WriteLine(new TimeSpan(1,2,3,4,5).TotalMilliseconds);', '93784005\n')
   // 11ª rodada da revisão do Codex
-  await expectOut('?? escolhe o tipo mais largo', 'int? x = null; double y = x ?? 1.5; Console.WriteLine(y); long? l = 5; int? i = null; Console.WriteLine(i ?? l); int? k = 3; int? n = null; Console.WriteLine(n ?? k);', '1.5\n5\n3\n')
+  await expectOut('?? escolhe o tipo mais largo', 'int? x = null; double y = x ?? 1.5; Console.WriteLine(y); long? l = 5; int? i = null; Console.WriteLine(i ?? l); int? k = 3; int? n = null; Console.WriteLine(n ?? k);', '1,5\n5\n3\n')
   await expectOut('Distinct entrega um por vez', 'Console.WriteLine(new int[]{1,0}.Select(x => 10 / x).Distinct().First()); Console.WriteLine(string.Join(",", new[]{1,2,1,3}.Distinct()));', '10\n1,2,3\n')
   await expectOut('~ em long usa 64 bits', 'long x = 4294967296L; Console.WriteLine(~x);', '-4294967297\n')
   await expectOut('Queue/Stack/HashSet alterados no foreach dão erro', 'var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); try { foreach (var v in q) { Console.WriteLine(v); if (v == 1) q.Enqueue(3); } } catch (InvalidOperationException) { Console.WriteLine("ioe"); } var s = new Stack<int>(); s.Push(1); try { foreach (var v in s) s.Pop(); } catch (InvalidOperationException) { Console.WriteLine("ioe2"); } var hs = new HashSet<int>{1,2}; try { foreach (var v in hs) hs.Add(9); } catch (InvalidOperationException) { Console.WriteLine("ioe3"); } foreach (var v in hs) hs.Contains(v); Console.WriteLine("ok");', '1\nioe\nioe2\nioe3\nok\n')
@@ -317,6 +317,10 @@ class Program { static void Main() {
   await expectException('estouro de pilha em static continua fatal', 'class C { public static int X = F(1); static int F(int n) { return F(n + 1); } } class Program { static void Main() { try { Console.WriteLine(C.X); } catch (Exception) { Console.WriteLine("caught"); } } }', 'StackOverflowException')
   await expectOut('@checked e @class são nomes comuns', 'class Program { static int @checked(int x) { return x + 1; } static void Main() { Console.WriteLine(@checked(1)); int @class = 3; Console.WriteLine(@class); } }', '2\n3\n')
   await expectOut('TypeInitializationException guarda a causa', 'class C { public static int X = int.Parse("bad"); } class Program { static void Main() { try { Console.WriteLine(C.X); } catch (TypeInitializationException e) { Console.WriteLine(e.InnerException is FormatException); } } }', 'True\n')
+  // cultura pt-BR: como um "dotnet run" num computador em português
+  await expectOut('números no formato brasileiro', 'double a = 1.62; Console.WriteLine("Altura: " + a); Console.WriteLine($"{1234.5:N2} | {10.5:C} | {-3.25:C} | {0.1234:P1} | {2.5:0.00} | {1234567.891:#,##0.00}"); Console.WriteLine(12345.678.ToString("E2"));', 'Altura: 1,62\n1.234,50 | R$\u00A010,50 | -R$\u00A03,25 | 12,3% | 2,50 | 1.234.567,89\n1,23E+004\n')
+  await expectOut('double.Parse com vírgula (ponto é milhar)', 'Console.WriteLine(double.Parse("3,5") + 1); Console.WriteLine(double.Parse("3.5")); Console.WriteLine(double.Parse("1.000,25")); int.TryParse("1.000", out int q); Console.WriteLine(q); double x = double.Parse(Console.ReadLine()); Console.WriteLine(x * 2);', '4,5\n35\n1000,25\n0\n5\n', ['2,5'])
+  await expectOut('datas em português', 'var d = new DateTime(2026, 12, 5, 0, 32, 7); Console.WriteLine(d); Console.WriteLine(d.ToString("D")); Console.WriteLine(d.ToShortDateString()); Console.WriteLine(d.ToString("dddd, dd \'de\' MMMM")); Console.WriteLine(d.DayOfWeek);', '05/12/2026 00:32:07\nsábado, 5 de dezembro de 2026\n05/12/2026\nsábado, 05 de dezembro\nSaturday\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

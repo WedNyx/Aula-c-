@@ -46,6 +46,17 @@ function combineCsharpFiles(files) {
   return [...usings, '', ...bodies].join('\n')
 }
 
+// Cultura pt-BR também no servidor: o terminal do navegador mostra 3,5 e R$ 10,50, como um
+// "dotnet run" num computador em português, e o Judge0 (Linux) mostraria 3.5. A troca de cultura
+// entra logo depois da chave de abertura do Main, na mesma linha, para não mudar a numeração das linhas.
+const CULTURE_LINE = 'System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
+export function withBrazilianCulture(code) {
+  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(code)
+  if (!match) return code
+  const at = match.index + match[0].length
+  return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+}
+
 async function judgeFetch(path, options = {}) {
   const cfg = config()
   const response = await fetch(`${cfg.url}${path}`, { ...options, headers: { ...headers(cfg), ...(options.headers || {}) }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
@@ -118,7 +129,7 @@ export default async function handler(req, res) {
   const { files, sourceCode, stdin = '', language = 'csharp', mode = 'run' } = req.body || {}
   if (language !== 'csharp') return res.status(400).json({ error: 'language_not_allowed', message: 'Nesta primeira versão, apenas C# está liberado.' })
   if (!['run', 'build'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' })
-  const code = combineCsharpFiles(safeFiles(files, sourceCode))
+  const code = withBrazilianCulture(combineCsharpFiles(safeFiles(files, sourceCode)))
   if (!code.trim()) return res.status(400).json({ error: 'empty_code', message: 'Escreva algum código antes de executar.' })
   if (Buffer.byteLength(code, 'utf8') > CODE_LIMIT) return res.status(413).json({ error: 'code_too_large', message: 'O projeto ultrapassa o limite de 50 KB.' })
   if (Buffer.byteLength(String(stdin), 'utf8') > STDIN_LIMIT) return res.status(413).json({ error: 'stdin_too_large', message: 'A entrada ultrapassa o limite de 10 KB.' })
