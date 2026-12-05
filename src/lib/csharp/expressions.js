@@ -1076,6 +1076,13 @@ export function installExpressions(Compiler) {
         default: break;
       }
     }
+    // tuplas: (a, b) == (c, d) usa o == de cada elemento (NaN == NaN é false)
+    if ((op === "==" || op === "!=") && L && R && L.tuple && R.tuple) {
+      if (L.tuple.length !== R.tuple.length) this.err(node, "CS8373", `Tuplas com tamanhos diferentes não podem ser comparadas (${L.tuple.length} e ${R.tuple.length} elementos)`);
+      const fs = L.tuple.map((x, i) => this.binOp("==", x, R.tuple[i], node).f);
+      const neg = op === "!=";
+      return lift((a, b) => fs.every((f, i) => f(a.items[i], b.items[i])) !== neg, "bool");
+    }
     // igualdade
     if (op === "==" || op === "!=") {
       const neg = op === "!=";
@@ -1383,18 +1390,21 @@ export function installExpressions(Compiler) {
     const slot = sc.fn.alloc();
     const stores = lvs.map((lv, i) => {
       if (!lv) return null;
-      const part = this.coerce(this.E(types[i], fr => copyVal(get(fr.v[slot], i))), lv.t, e.l.items[i].e);
-      return this.storeE(lv, part, null);
+      const part = this.coerce(this.E(types[i], fr => fr.v[slot][i]), lv.t, e.l.items[i].e);
+      const st = this.storeE(lv, part, null);
+      if (lv.local) lv.local.assigned = true;
+      return st;
     }).filter(Boolean);
-    const self = this;
+    // guarda os valores antes de atribuir: (t.Item2, t.Item1) = t não pode ler um valor já trocado
+    const snap = v => types.map((_, i) => copyVal(get(v, i)));
     const all = [c, ...stores];
     if (all.every(x => x.s)) {
       const cs = c.s, ss = stores.map(x => x.s);
-      return this.E(c.t, fr => { const v = cs(fr); fr.v[slot] = v; for (const f of ss) f(fr); return v; });
+      return this.E(c.t, fr => { const v = cs(fr); fr.v[slot] = snap(v); for (const f of ss) f(fr); return v; });
     }
     return this.E(c.t, null, function* (fr) {
       const v = c.s ? c.s(fr) : yield* c.g(fr);
-      fr.v[slot] = v;
+      fr.v[slot] = snap(v);
       for (const x of stores) { if (x.s) x.s(fr); else yield* x.g(fr); }
       return v;
     });

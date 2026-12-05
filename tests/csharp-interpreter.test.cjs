@@ -348,6 +348,12 @@ class Program { static void Main() {
   await expectCompileError('desconstruir em número errado de variáveis', 'var (a, b, c) = (1, 2);', 'CS8132')
   await expectCompileError('tupla com tipo errado', '(int, string) t = ("a", 1);', 'CS0029')
   await expectCompileError('alterar tupla devolvida por método', 'class Program { static (int, int) F() => (1, 2); static void Main() { F().Item1 = 3; } }', 'CS1612')
+  // revisão do Codex no PR das tuplas
+  await expectOut('desconstrução lê os valores antes de atribuir', 'var t = (1, 2); (t.Item2, t.Item1) = t; Console.WriteLine(t); int x, y; (x, y) = (1, 2); x += 1; y++; Console.WriteLine(x + y);', '(2, 1)\n5\n')
+  await expectOut('conversão de tupla converte cada elemento', 'var c = ((char)65, 2); (int, int) u = c; Console.WriteLine(u.Item1 + 1); var dd = (2.7, 1); var ii = ((int, int))dd; Console.WriteLine(ii);', '66\n(2, 1)\n')
+  await expectOut('new (int, int)[] { ... }', 'var a = new (int, int)[] { (1, 2), (3, 4) }; Console.WriteLine(a[1] + " " + a.Length);', '(3, 4) 2\n')
+  await expectOut('tupla com DateTime como chave', 'var d = new Dictionary<(DateTime, int), string>(); d[(new DateTime(2024, 1, 1), 1)] = "ok"; Console.WriteLine(d.ContainsKey((new DateTime(2024, 1, 1), 1)));', 'True\n')
+  await expectOut('== de tupla usa o == de cada elemento', 'Console.WriteLine((double.NaN, 1) == (double.NaN, 1)); Console.WriteLine((double.NaN, 1).Equals((double.NaN, 1))); Console.WriteLine((1, 2.0) == (1, 2));', 'False\nTrue\nTrue\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

@@ -1078,7 +1078,18 @@ class Parser {
     if (this.is("(")) {
       const save = this.i;
       const tp = this.tryParseType();
-      if (tp && tp.k === "TupleType" && this.is("[")) tupleElem = tp; else this.i = save;
+      const tup = tp && (tp.k === "TupleType" ? tp : tp.name === "[]" && tp.elem && tp.elem.k === "TupleType" ? tp.elem : null);
+      if (tup && (this.is("[") || tp !== tup)) {
+        // volta para logo depois do ")" da tupla: os [ ] (tamanho ou vazio) são lidos abaixo
+        let k = save, depth = 0;
+        for (; k < this.t.length; k++) {
+          const v = this.t[k].type === "punct" ? this.t[k].value : null;
+          if (v === "(") depth++;
+          else if (v === ")" && --depth === 0) break;
+        }
+        this.i = k + 1;
+        tupleElem = tup;
+      } else this.i = save;
     }
     // new() { ... }  (tipo alvo)
     if (this.is("(") && !tupleElem) {

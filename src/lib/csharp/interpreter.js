@@ -723,6 +723,12 @@ export class Compiler {
       return v => { if (v === null) throw exc("InvalidOperationException", "Nullable object must have a value."); return inner ? inner(v) : v; };
     }
     if (isDyn(from)) return v => this.dynConv(v, to, explicit);
+    if (from && to && from.tuple && to.tuple) {
+      // (char, int) -> (int, int): converte cada elemento
+      const fs = from.tuple.map((x, i) => this.convFn(x, to.tuple[i], explicit));
+      if (fs.every(f => !f)) return null;
+      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x))));
+    }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
     if (isIntegral(to) && (from === "double" || from === "float" || from === "decimal")) {

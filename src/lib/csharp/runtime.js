@@ -572,6 +572,8 @@ function structuralKey(v) {
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
   if (v instanceof CsTuple) return "(" + v.items.map(structuralKey).join(",") + ")";
+  if (v instanceof CsDateTime) return "dt" + v.d.getTime();
+  if (v instanceof CsTimeSpan) return "ts" + v.ms;
   if (v instanceof CsObject && (v.cls.isRecord || v.cls.kind === "struct")) {
     return v.cls.name + "{" + Object.keys(v.f).sort().map(k => k + "=" + structuralKey(v.f[k])).join(",") + "}";
   }
