@@ -1,6 +1,6 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
-  { version: '1.10.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
+  { version: '1.12.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
     'Contar do fim com ^: vetor[^1] é o último item, texto[^2] o penúltimo caractere.',
     'Intervalos com ..: texto[0..3], vetor[1..^1] e texto[4..] pegam um pedaço, como no .NET.',
     'Expressões de coleção do C# 12: int[] v = [1, 2, 3]; List<int> l = [..v, 4]; e listas vazias com [].',
@@ -8,6 +8,14 @@ export const RELEASES = [
     'Esses recursos agora rodam direto no navegador, sem depender do compilador do servidor.',
   ], highlights: [
     'v[^1], texto[1..3], [1, 2, 3] e using var rodam no terminal do navegador.',
+  ] },
+  { version: '1.11.0', title: 'Tuplas no navegador', date: '2026-12-05', changes: [
+    'Tuplas rodam direto no terminal do navegador: var t = (1, "a"); (string Nome, int Idade) p = ("Ana", 30);',
+    'Métodos podem devolver mais de um valor: static (int Min, int Max) Extremos(int[] v) e depois r.Min, r.Max.',
+    'Desconstrução: var (a, b) = Extremos(v); (x, y) = (y, x) troca dois valores; foreach (var (chave, valor) in dicionario).',
+    'Tuplas se comportam como no .NET: são copiadas ao atribuir, comparam com == e mostram (1, a) no Console.',
+  ], highlights: [
+    'Tuplas e desconstrução, como var (min, max) = Extremos(v), rodam no navegador.',
   ] },
   { version: '1.9.1', title: 'Decimal com os zeros', date: '2026-12-05', changes: [
     'decimal agora guarda as casas como no .NET: 10.50m aparece 10,50 (antes saía 10,5), e 5.00m aparece 5,00.',

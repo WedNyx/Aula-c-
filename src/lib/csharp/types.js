@@ -50,6 +50,7 @@ export function isValueType(t) {
   if (typeof t === "string") return VALUE_TYPES.has(t) || t === "DateTime" || t === "TimeSpan" || t === "ConsoleKeyInfo";
   if (t && t.en) return true;
   if (t && t.cls && t.cls.kind === "struct") return true;
+  if (t && t.tuple) return true;
   return false;
 }
 
@@ -61,6 +62,8 @@ export function sameType(a, b) {
   if (a.cls && b.cls) return a.cls === b.cls;
   if (a.en && b.en) return a.en === b.en;
   if (a.nullable && b.nullable) return sameType(a.nullable, b.nullable);
+  // (int Id, string Nome) e (int, string) são o mesmo tipo: os nomes não contam
+  if (a.tuple && b.tuple) return a.tuple.length === b.tuple.length && a.tuple.every((x, i) => sameType(x, b.tuple[i]));
   return false;
 }
 
@@ -92,6 +95,7 @@ export function canImplicit(from, to, constVal) {
   if (from === "null") return !isValueType(to) || !!to.nullable;
   if (to.nullable) return canImplicit(from, to.nullable, constVal) || (from.nullable && canImplicit(from.nullable, to.nullable));
   if (from.nullable) return false;
+  if (from.tuple || to.tuple) return !!(from.tuple && to.tuple && from.tuple.length === to.tuple.length && from.tuple.every((x, i) => canImplicit(x, to.tuple[i])));
   if (typeof from === "string" && typeof to === "string") {
     if ((WIDEN[from] || []).includes(to)) return true;
     // constante inteira cabe num tipo menor: byte b = 10;
@@ -132,6 +136,11 @@ function implementsIface(cls, name) {
 // existe conversão explícita (cast)?
 export function canExplicit(from, to) {
   if (canImplicit(from, to)) return true;
+  {
+    // (double, double)? -> (int, int), ((int, int)?)(1.9, 2.9): tira o ? dos dois lados antes de comparar os elementos
+    const F = from && from.nullable ? from.nullable : from, T = to && to.nullable ? to.nullable : to;
+    if (F && T && (F.tuple || T.tuple)) return !!(F.tuple && T.tuple && F.tuple.length === T.tuple.length && F.tuple.every((x, i) => canExplicit(x, T.tuple[i])));
+  }
   if (isNumLike(from) && isNumLike(to)) return true;
   if ((from && from.en && isNumLike(to)) || (to && to.en && isNumLike(from))) return true;
   if (from && from.en && to && to.en) return true;
