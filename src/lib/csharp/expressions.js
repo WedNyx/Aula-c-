@@ -521,7 +521,28 @@ export function installExpressions(Compiler) {
   P.memberAccessLV = function (e, sc) {
     const obj = this.compileTarget(e.obj, sc);
     const t = obj.t;
-    if (t && t.tuple) return this.tupleMemberLV(obj, e);
+    if (t && t.tuple) {
+      // t.Item1 = ...: altera a tupla que estiver na variável/campo/posição na hora de gravar
+      // (t.Item1 = (t = (3, 4)).Item2 grava na tupla nova, como no C#)
+      const target = e.obj.k === "Paren" ? e.obj.e : e.obj;
+      if (["Name", "Member", "Index"].includes(target.k)) {
+        const base = this.tupleMemberLV(obj, e);
+        if (base.cantModify) return base;
+        const inner = this.compileLValue(target, sc);
+        const i = base.index;
+        const lv = { node: e, name: e.name, t: base.t };
+        let cur = null;
+        if (inner.fast && inner.getS && !inner.prepS && !inner.prepG) { lv.prepS = fr => fr; cur = o => inner.getS(o); }
+        else if (inner.getS && (inner.prepS || inner.prepG)) { lv.prepS = inner.prepS; lv.prepG = inner.prepG; cur = o => inner.getS(o); }
+        if (cur) {
+          lv.getS = o => cur(o).items[i];
+          lv.setS = (o, v) => { cur(o).items[i] = v; };
+          return lv;
+        }
+        return base;
+      }
+      return this.tupleMemberLV(obj, e);
+    }
     if (t && t.typeRef) {
       if (t.cls) {
         const mem = this.findField(t.cls, e.name);
@@ -985,7 +1006,7 @@ export function installExpressions(Compiler) {
     }
     const self = this;
     const n = e.params.length;
-    const copyArg = ptypes.map(t => !!(t && (t.tuple || (t.cls && t.cls.kind === "struct") || isDyn(t))));
+    const copyArg = ptypes.map(t => { const u = t && t.nullable ? t.nullable : t; return !!(u && (u.tuple || (u.cls && u.cls.kind === "struct"))); });
     const make = fr => new CsFunc(function* (args) {
       const f = { v: new Array(fn.nSlots), p: fr, self: fr.self };
       for (let i = 0; i < n; i++) f.v[i] = copyArg[i] ? copyVal(args[i]) : args[i]; // tupla/struct chega como cópia
@@ -1368,7 +1389,7 @@ export function installExpressions(Compiler) {
     const m = /^Item([1-9][0-9]*)$/.exec(e.name);
     if (i < 0 && m && +m[1] <= tt.tuple.length) i = +m[1] - 1;
     if (i < 0) this.err(e, "CS1061", `${tq(tt)} não contém uma definição para ${Q(e.name)}`);
-    const lv = { node: e, name: e.name, t: tt.tuple[i] };
+    const lv = { node: e, name: e.name, t: tt.tuple[i], index: i };
     const os = obj.s, og = obj.g;
     if (os) lv.prepS = fr => { const o = os(fr); if (o === null || o === undefined) throw nullRef(); return o; };
     else lv.prepG = function* (fr) { const o = yield* og(fr); if (o === null || o === undefined) throw nullRef(); return o; };
@@ -1387,6 +1408,7 @@ export function installExpressions(Compiler) {
     const lvs = e.l.items.map(it => {
       if (it.name) this.err(it.e, "CS8131", "Uma desconstrução não pode ter nomes de elementos");
       if (it.e.k === "Name" && it.e.name === "_" && !sc.lookup("_")) return null; // descarte
+      if (it.e.k === "Tuple") this.unsupported(it.e, "desconstrução aninhada: (a, (b, c)) = ...");
       const lv = this.compileLValue(it.e, sc);
       this.checkWritable(lv, it.e);
       return lv;

@@ -136,7 +136,11 @@ function implementsIface(cls, name) {
 // existe conversão explícita (cast)?
 export function canExplicit(from, to) {
   if (canImplicit(from, to)) return true;
-  if (from && to && (from.tuple || to.tuple)) return !!(from.tuple && to.tuple && from.tuple.length === to.tuple.length && from.tuple.every((x, i) => canExplicit(x, to.tuple[i])));
+  {
+    // (double, double)? -> (int, int), ((int, int)?)(1.9, 2.9): tira o ? dos dois lados antes de comparar os elementos
+    const F = from && from.nullable ? from.nullable : from, T = to && to.nullable ? to.nullable : to;
+    if (F && T && (F.tuple || T.tuple)) return !!(F.tuple && T.tuple && F.tuple.length === T.tuple.length && F.tuple.every((x, i) => canExplicit(x, T.tuple[i])));
+  }
   if (isNumLike(from) && isNumLike(to)) return true;
   if ((from && from.en && isNumLike(to)) || (to && to.en && isNumLike(from))) return true;
   if (from && from.en && to && to.en) return true;

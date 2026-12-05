@@ -1095,6 +1095,8 @@ export class Builtins {
     if (name === "Equals" && ["object", "tuple", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb"].includes(kind)) {
       this.arity(argNodes, node, typeName(t), name, 1);
       const [a] = this.args(argNodes, sc);
+      // ('a', 1).Equals(("a", 1)) é false: (char, int) e (string, int) são tipos diferentes
+      if (kind === "tuple" && a.t && a.t.tuple && !sameType(t, a.t)) return this.fn("bool", [obj, a], () => false);
       if (kind === "object") {
         const m = this.findEquals(t.cls);
         if (m) return c.callUserMethods([m], obj, { args: argNodes, line: node.line, col: node.col }, sc, "Equals", {});

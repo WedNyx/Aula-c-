@@ -578,6 +578,7 @@ class Parser {
       const target = typed => {
         const tk = this.cur;
         let type = null;
+        if (!typed && this.is("(")) this.unsupported("desconstrução aninhada: var (a, (b, c))");
         if (typed) {
           if (this.isIdent(0, "var") && this.isIdent(1)) this.next();
           else { type = this.tryParseType(); if (!type) throw new CompileError(this.file, tk.line, tk.col, "CS1001", "x"); }
