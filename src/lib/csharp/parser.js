@@ -1045,6 +1045,10 @@ class Parser {
           const elem = () => {
             let name = null;
             if (this.isIdent(0) && this.is(":", 1)) { name = this.next().value; this.next(); }
+            // (a, int b) = ...: desconstrução que mistura variável existente e nova vai para o servidor
+            const sv = this.i, ty = this.tryParseType();
+            if (ty && this.isIdent(0) && (this.is(",", 1) || this.is(")", 1))) this.unsupported("desconstrução que mistura variáveis novas e existentes");
+            this.i = sv;
             return { name, e: this.parseExpr() };
           };
           const first = elem();

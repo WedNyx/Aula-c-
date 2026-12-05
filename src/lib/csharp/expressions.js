@@ -795,7 +795,8 @@ export function installExpressions(Compiler) {
       this.err(node, "CS1501", `Nenhuma sobrecarga para o método ${Q(label)} usa ${n} argumento${n === 1 ? "" : "s"}`);
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
-    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    // tupla literal é compilada com o tipo do parâmetro: F((1, 2)) serve para (byte, byte)
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {
@@ -804,6 +805,10 @@ export function installExpressions(Compiler) {
         if (p.mod === "params" && !(n === m.params.length && pre[i] && pre[i].t && pre[i].t.arr)) pt = pt.arr || pt;
         const a = argNodes[i];
         if ((a.mod || null) !== ((p.mod === "params" ? null : p.mod) || null)) return -1;
+        if (a.e && a.e.k === "Tuple") {
+          try { const c = this.compileExpr(a.e, sc, pt); if (!canImplicit(c.t, pt)) return -1; s += sameType(c.t, pt) ? 3 : 2; continue; }
+          catch (err) { if (err instanceof CompileError) return -1; throw err; }
+        }
         if (!pre[i]) { s += 1; continue; }
         const at = pre[i].t;
         if (sameType(at, pt)) s += 3;
@@ -1424,12 +1429,15 @@ export function installExpressions(Compiler) {
     const { types, get } = this.deconParts(c, n, e.r);
     const slot = sc.fn.alloc();
     // destinos com objeto/posição (a[x], obj.Campo) são preparados antes do lado direito, da esquerda para a direita
+    // todas as conversões acontecem antes da primeira atribuição (se uma falhar, nada muda)
+    const slot2 = sc.fn.alloc();
     const plans = lvs.map((lv, i) => {
       if (!lv) return null;
       const part = this.coerce(this.E(types[i], fr => fr.v[slot][i]), lv.t, e.l.items[i].e);
+      const ready = this.E(lv.t, fr => fr.v[slot2][i]);
       if (lv.local) lv.local.assigned = true;
-      if (!lv.fast && (lv.prepS || lv.prepG) && lv.setS) return { prepS: lv.prepS, prepG: lv.prepG, setS: lv.setS, part };
-      return { st: this.storeE(lv, part, null) };
+      if (!lv.fast && (lv.prepS || lv.prepG) && lv.setS) return { i, prepS: lv.prepS, prepG: lv.prepG, setS: lv.setS, part };
+      return { i, part, st: this.storeE(lv, ready, null) };
     }).filter(Boolean);
     // guarda os valores antes de atribuir: (t.Item2, t.Item1) = t não pode ler um valor já trocado
     const snap = v => types.map((tt, i) => (isValueType(tt) ? copyVal(get(v, i)) : get(v, i)));
@@ -1443,11 +1451,13 @@ export function installExpressions(Compiler) {
       const v = c.s ? c.s(fr) : yield* c.g(fr);
       const vals = snap(v);
       fr.v[slot] = vals;
+      const conv = [];
+      for (const p of plans) conv[p.i] = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
+      fr.v[slot2] = conv;
       for (let k = 0; k < plans.length; k++) {
         const p = plans[k];
         if (p.st) { if (p.st.s) p.st.s(fr); else yield* p.st.g(fr); continue; }
-        const val = p.part.s ? p.part.s(fr) : yield* p.part.g(fr);
-        p.setS(objs[k], val);
+        p.setS(objs[k], conv[p.i]);
       }
       return new CsTuple(vals.map((x, i) => (convs[i] ? convs[i](x) : x)), resVt, resT.tuple);
     });
