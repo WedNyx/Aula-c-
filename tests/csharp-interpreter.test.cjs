@@ -314,6 +314,7 @@ class Program { static void Main() {
   await expectOut('classe com static que falhou continua inutilizável', 'class C { public static int X = F(); static int F() { throw new Exception("x"); } } class Program { static void Main() { for (int i = 0; i < 2; i++) { try { Console.WriteLine(C.X); } catch (TypeInitializationException) { Console.WriteLine("tie"); } } } }', 'tie\ntie\n')
   await expectOut('Aggregate consome um elemento por vez', 'int n = 0; Console.WriteLine(new int[]{1,2}.Select(x => ++n).Aggregate(0, (a, x) => a + n)); Console.WriteLine(new[]{1,2,3}.Aggregate((a, b) => a * b));', '3\n6\n')
   await expectOut('new DateTime com milissegundos', 'var d = new DateTime(2024,1,2,3,4,5,678); Console.WriteLine(d.Millisecond + " " + d.Second); Console.WriteLine(new DateTime().Year);', '678 5\n1\n')
+  await expectException('estouro de pilha em static continua fatal', 'class C { public static int X = F(1); static int F(int n) { return F(n + 1); } } class Program { static void Main() { try { Console.WriteLine(C.X); } catch (Exception) { Console.WriteLine("caught"); } } }', 'StackOverflowException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

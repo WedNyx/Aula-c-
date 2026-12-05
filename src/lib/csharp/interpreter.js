@@ -528,6 +528,7 @@ export class Compiler {
       r = this.initStatics(cls).next();
     } catch (e) {
       if (!(e instanceof CsException) && !(e instanceof CsObject)) throw e;
+      if (e.fatal) throw e; // estouro de pilha continua fatal (não vira TypeInitializationException capturável)
       cls.staticState = 3;
       cls.staticError = new CsException("TypeInitializationException", `The type initializer for '${cls.name}' threw an exception.`);
       throw cls.staticError;
