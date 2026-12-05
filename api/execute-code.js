@@ -186,7 +186,8 @@ function topLevelInsert(code) {
   if (pos >= visible.length) return null
   const rest = visible.slice(pos)
   // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
-  if (/^(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || rest.startsWith('[')) return null
+  // (modificadores seguidos de função, como "static void Print() { }", são função local: o programa começa ali)
+  if (/^(?:(?:public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static|new|ref)\s+)*(?:namespace|class|struct|record|interface|enum|delegate)\b/.test(rest) || rest.startsWith('[')) return null
   return { at: pos, text: CULTURE_LINE }
 }
 
