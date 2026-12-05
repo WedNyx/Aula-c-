@@ -694,6 +694,12 @@ export function installExpressions(Compiler) {
     if (T.arr && T.dims === 1) { elemT = T.arr; make = xs => new CsArray(elemT, xs); }
     else if (T.gen && ["List", "IList", "ICollection", "IEnumerable", "IReadOnlyList", "IReadOnlyCollection"].includes(T.gen)) { elemT = T.args[0]; make = xs => new CsList(elemT, xs); }
     else if (T.gen === "HashSet" || T.gen === "ISet") { elemT = T.args[0]; make = xs => { const st = new CsSet(elemT, !!T.sorted); for (const x of xs) st.add(x); return st; }; }
+    else if (T.gen && /Dictionary$/.test(T.gen) && e.items.length === 0) {
+      // Dictionary<K, V> d = []; cria um dicionário vazio
+      const sorted = !!T.sorted;
+      return this.E(T, () => { const d = new CsDict(T.args[0], T.args[1]); d.sorted = sorted; return d; });
+    }
+    else if (T.gen || T.cls) this.unsupported(e, `expressão de coleção para ${typeName(T)}`);
     else this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
     const self = this;
     const parts = e.items.map(it => {
@@ -894,6 +900,9 @@ export function installExpressions(Compiler) {
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
     // tupla literal e [1, 2] são compilados com o tipo do parâmetro: F((1, 2)) serve para (byte, byte)
+    // [ ... out var n ... ] ou (… out var n …) seguido de outro argumento: a ordem das declarações fica com o servidor
+    const declares = node => { if (!node || typeof node !== "object") return false; if (node.k === "OutDecl" || node.k === "Is") return true; return Object.values(node).some(v => (Array.isArray(v) ? v.some(declares) : v && typeof v === "object" && declares(v))); };
+    argNodes.forEach((a, i) => { if (i < argNodes.length - 1 && a.e && (a.e.k === "CollExpr" || a.e.k === "Tuple") && declares(a.e)) this.unsupported(a.e, "declaração dentro de [ ] ou ( , ) usada por outro argumento"); });
     const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "CollExpr" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
