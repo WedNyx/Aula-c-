@@ -1190,7 +1190,8 @@ export class Compiler {
     if (varT === null) varT = elemT;
     else if (!canExplicit(elemT, varT)) this.err(st.type, "CS0030", `Não é possível converter tipo ${tq(elemT)} em ${tq(varT)}`);
     const conv0 = this.convFn(elemT, varT, true);
-    const isStructVar = varT && varT.cls && varT.cls.kind === "struct";
+    const vT = varT && varT.nullable ? varT.nullable : varT;
+    const isStructVar = vT && ((vT.cls && vT.cls.kind === "struct") || vT.tuple);
     const conv = isStructVar ? (conv0 ? v => copyVal(conv0(v)) : copyVal) : conv0; // a variável do foreach é uma cópia da struct
     if (sc.conflict(st.name)) this.err({ line: st.nameLine, col: st.nameCol }, "CS0136", `Uma variável local chamada ${Q(st.name)} não pode ser declarada neste escopo porque esse nome é usado em um escopo delimitador`);
     // com lambda no corpo, cada volta precisa da própria variável (() => i lembra o i daquela volta):
@@ -1442,7 +1443,8 @@ export class Compiler {
   // var (a, b) = tupla;  /  (int x, string y) = (1, "a");
   compileDeconstruct(st, sc) {
     const n = st.targets.length;
-    const expected = st.targets.every(tg => tg.type) ? { tuple: st.targets.map(tg => this.resolveType(tg.type, sc)), names: st.targets.map(() => null) } : null;
+    // tipos conhecidos ajudam o lado direito ((string x, var y) = (null, 1)); var e _ ficam com o tipo natural
+    const expected = { tuple: st.targets.map(tg => (tg.type && tg.name !== "_" ? this.resolveType(tg.type, sc) : null)), names: st.targets.map(() => null) };
     const c = this.compileExpr(st.init, sc, expected);
     const { types, get } = this.deconParts(c, n, st.init);
     const slot = sc.fn.alloc();
@@ -1632,6 +1634,8 @@ export class Compiler {
   // testar ou converter esses tipos a partir de object fica com o compilador do servidor
   checkBoxedTest(fromT, toT, node) {
     const inner = toT && toT.nullable ? toT.nullable : toT;
+    // tupla guardada em object: os tipos dos elementos não dá para conferir aqui
+    if (inner && inner.tuple && !(fromT && (fromT.tuple || (fromT.nullable && fromT.nullable.tuple)))) this.unsupported(node, `teste de tipo ${typeName(inner)}`);
     if (isDyn(fromT) && typeof inner === "string" && (isNumLike(inner) || inner === "string")) {
       this.unsupported(node, `teste de tipo ${typeName(inner)} em valor do tipo object`);
     }

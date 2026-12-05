@@ -528,6 +528,7 @@ export function compareValues(a, b) {
   }
   if (a instanceof CsEnumVal) return compareValues(a.value, b.value);
   if (a instanceof CsDateTime) return compareValues(a.d.getTime(), b.d.getTime());
+  if (a instanceof CsTimeSpan && b instanceof CsTimeSpan) return compareValues(a.ms, b.ms);
   if (a instanceof CsTuple && b instanceof CsTuple) {
     for (let i = 0; i < a.items.length; i++) { const r = compareValues(a.items[i], b.items[i]); if (r) return r; }
     return 0;

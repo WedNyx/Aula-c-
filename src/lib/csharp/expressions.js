@@ -1274,7 +1274,11 @@ export function installExpressions(Compiler) {
         return r.s ? r.s(fr) : yield* r.g(fr);
       });
     }
-    const l = this.compileExpr(e.l, sc), r = this.compileExpr(e.r, sc);
+    let l = this.compileExpr(e.l, sc);
+    const r = this.compileExpr(e.r, sc);
+    // t == (t.Item1 = 9, 2): o lado esquerdo vale o que era antes do lado direito rodar
+    const lT = l.t && l.t.nullable ? l.t.nullable : l.t;
+    if (lT && lT.tuple) l = this.mapE(l, l.t, copyVal);
     for (const [c, n] of [[l, e.l], [r, e.r]]) {
       if (c.typeOnly) this.err(n, "CS0119", `${tq(c.t)} é um tipo, que não é válido no contexto fornecido`);
       if (c.methodGroup) this.err(n, "CS0019", `O operador ${Q(op)} não pode ser aplicado a operandos do tipo "grupo de métodos". Faltou o () na chamada de ${Q(c.methodGroup)}?`);
@@ -1343,12 +1347,13 @@ export function installExpressions(Compiler) {
     const ex = expected && expected.nullable ? expected.nullable : expected;
     const exT = ex && ex.tuple && ex.tuple.length === e.items.length ? ex : null;
     const cs = e.items.map((it, i) => {
-      const c = this.compileExpr(it.e, sc, exT ? exT.tuple[i] : null);
+      const want = exT ? exT.tuple[i] : null; // pode faltar (var ou _ numa desconstrução)
+      const c = this.compileExpr(it.e, sc, want);
       if (c.t === "void") this.err(it.e, "CS8210", "Uma tupla não pode conter um valor do tipo void");
       // só converte aqui o que é implícito; ((int, int))(1.9, 2.9) deixa a conversão explícita para o cast
-      return exT && canImplicit(c.t, exT.tuple[i], c.cv) ? this.coerce(c, exT.tuple[i], it.e) : c;
+      return want && canImplicit(c.t, want, c.cv) ? this.coerce(c, want, it.e) : c;
     });
-    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !exT) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
+    for (let i = 0; i < cs.length; i++) if (cs[i].t === "null" && !(exT && exT.tuple[i])) this.err(e.items[i].e, "CS8135", "A tupla com elementos null não tem tipo natural (declare o tipo da tupla)");
     // nomes: os escritos, ou o nome da variável usada ((x, y) tem campos x e y)
     const names = e.items.map(it => it.name || (it.e.k === "Name" ? it.e.name : it.e.k === "Member" ? it.e.name : null));
     const t = { tuple: cs.map(c => c.t), names };
@@ -1386,7 +1391,7 @@ export function installExpressions(Compiler) {
       this.checkWritable(lv, it.e);
       return lv;
     });
-    const expected = lvs.every(Boolean) ? { tuple: lvs.map(lv => lv.t), names: lvs.map(() => null) } : null;
+    const expected = { tuple: lvs.map(lv => (lv ? lv.t : null)), names: lvs.map(() => null) };
     const c = this.compileExpr(e.r, sc, expected);
     const { types, get } = this.deconParts(c, n, e.r);
     const slot = sc.fn.alloc();
