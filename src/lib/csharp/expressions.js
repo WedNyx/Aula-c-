@@ -705,18 +705,18 @@ export function installExpressions(Compiler) {
     else this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
     const self = this;
     const parts = e.items.map(it => {
-      if (!it.spread) return { c: this.coerce(this.compileExpr(it.e, sc, elemT), elemT, it.e) };
+      if (!it.spread) { const c0 = this.compileExpr(it.e, sc, elemT); return { c: this.coerce(c0, elemT, it.e), vt: isValueType(c0.t) || isValueType(elemT) }; }
       const c = this.compileExpr(it.e, sc);
       const et = elemTypeOf(c.t);
       if (c.t && c.t.cls) this.unsupported(it.e, "espalhar (..) um objeto de classe própria");
       if (!(c.t === "string" || c.t.arr || c.t.gen || isDyn(c.t))) this.err(it.e, "CS1579", `A instrução de espalhamento (..) não pode operar em variáveis do tipo ${tq(c.t)}`);
       if (!isDyn(et) && !canImplicit(et, elemT)) this.err(it.e, "CS0029", `Não é possível converter implicitamente tipo ${tq(et)} em ${tq(elemT)}`);
       const conv = this.convFn(isDyn(et) ? "dynamic" : et, elemT); // [..dinamicos] também converte cada item
-      return { c, spread: true, conv };
+      return { c, spread: true, conv, vt: isValueType(et) || isValueType(elemT) };
     });
-    // struct entra como cópia (mudar o item novo não muda o original); em object/dynamic a caixa é a mesma
-    const cp = isValueType(elemT) ? copyVal : x => x;
+    // struct entra como cópia (mudar o item novo não muda o original); uma caixa que já existe (object/dynamic) continua a mesma
     const add = (out, p, v) => {
+      const cp = p.vt ? copyVal : x => x;
       if (!p.spread) { out.push(cp(v)); return; }
       if (v === null || v === undefined) throw nullRef();
       for (const x of self.iterate(v).items) out.push(cp(p.conv ? p.conv(x) : x));
