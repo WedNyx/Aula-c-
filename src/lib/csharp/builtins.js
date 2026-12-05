@@ -269,6 +269,8 @@ export class Builtins {
         : s => { if (s === null) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 's')"); if (s.length !== 1) throw exc("FormatException", "String must be exactly one character long."); return s; };
       if (name === "Parse") {
         if (n < 1 || n > 3) this.arity(argNodes, at, type, name, 1);
+        // Parse(texto, NumberStyles/CultureInfo): o formato escolhido pelo aluno manda; vai para o servidor
+        if (n > 1) this.unsupported(at, `${type}.Parse com estilo ou cultura`);
         const [s] = this.args(argNodes.slice(0, 1), sc);
         if (s.t !== "string" && !isDyn(s.t)) {
           let hint = "";
@@ -278,6 +280,7 @@ export class Builtins {
         return this.fn(type, [s], parser);
       }
       if (n !== 2 && n !== 3 && n !== 4) this.arity(argNodes, at, type, name, 2);
+      if (n > 2) this.unsupported(at, `${type}.TryParse com estilo ou cultura`);
       const [s] = this.args(argNodes.slice(0, 1), sc);
       if (s.t !== "string" && !isDyn(s.t)) this.err(argNodes[0].e, "CS1503", `Argumento 1: não é possível converter de ${tq(s.t)} para "string"`);
       const ref = this.outTarget(argNodes[n - 1], sc, type);

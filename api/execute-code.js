@@ -50,8 +50,39 @@ function combineCsharpFiles(files) {
 // "dotnet run" num computador em português, e o Judge0 (Linux) mostraria 3.5. A troca de cultura
 // entra logo depois da chave de abertura do Main, na mesma linha, para não mudar a numeração das linhas.
 const CULTURE_LINE = 'System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
+// troca comentários, textos e caracteres por espaços (mesmo tamanho), para achar o Main de verdade
+function maskCommentsAndStrings(code) {
+  let out = ''
+  let i = 0
+  const blank = text => text.replace(/[^\n]/g, ' ')
+  while (i < code.length) {
+    const c = code[i], next = code[i + 1]
+    let end = -1
+    if (c === '/' && next === '/') { end = code.indexOf('\n', i); if (end < 0) end = code.length }
+    else if (c === '/' && next === '*') { end = code.indexOf('*/', i + 2); end = end < 0 ? code.length : end + 2 }
+    else if (c === '"' || c === "'" || ((c === '@' || c === '$') && (next === '"' || ((next === '@' || next === '$') && code[i + 2] === '"')))) {
+      let j = i
+      let verbatim = false
+      while (code[j] === '@' || code[j] === '$') { if (code[j] === '@') verbatim = true; j++ }
+      const quote = code[j]
+      j++
+      while (j < code.length) {
+        if (verbatim && code[j] === '"' && code[j + 1] === '"') { j += 2; continue }
+        if (!verbatim && code[j] === '\\') { j += 2; continue }
+        if (code[j] === quote) { j++; break }
+        if (!verbatim && code[j] === '\n') break
+        j++
+      }
+      end = j
+    }
+    if (end >= 0) { out += blank(code.slice(i, end)); i = end }
+    else { out += c; i++ }
+  }
+  return out
+}
+
 export function withBrazilianCulture(code) {
-  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(code)
+  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(maskCommentsAndStrings(code))
   if (!match) return code
   const at = match.index + match[0].length
   return code.slice(0, at) + CULTURE_LINE + code.slice(at)

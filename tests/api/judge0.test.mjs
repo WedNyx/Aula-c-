@@ -76,6 +76,13 @@ const cultured = withBrazilianCulture(withMain)
 assert.match(cultured, /static void Main\(string\[\] args\)\n    \{System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*new System\.Globalization\.CultureInfo\("pt-BR"\); \n        Console\.WriteLine\(3\.5\);/)
 assert.equal(cultured.split('\n').length, withMain.split('\n').length)
 assert.equal(withBrazilianCulture('Console.WriteLine(1);'), 'Console.WriteLine(1);')
+// "static void Main() {" dentro de comentário ou texto não é o Main de verdade
+const tricky = '// exemplo: static void Main() { }\nclass Program {\n  static string s = "static void Main() {";\n  static void Main() {\n    Console.WriteLine(s);\n  }\n}'
+const trickyOut = withBrazilianCulture(tricky)
+assert.match(trickyOut, /\n  static void Main\(\) \{System\.Globalization\.CultureInfo/)
+assert.equal((trickyOut.match(/CultureInfo\("pt-BR"\)/g) || []).length, 1)
+assert.match(trickyOut, /^\/\/ exemplo: static void Main\(\) \{ \}\n/)
+assert.match(trickyOut, /"static void Main\(\) \{";/)
 
 const invalid = response()
 await handler(request({ language: 'python', sourceCode: 'print(1)' }), invalid)
