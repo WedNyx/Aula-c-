@@ -115,6 +115,8 @@ assert.match(mixed, /^global::System\.Globalization.*\("pt-BR"\); Console\.Write
 assert.match(withBrazilianCulture('class P { static async System.Threading.Tasks.Task Main() { } }'), /Task Main\(\) \{global::System\.GC\.KeepAlive\(__aulaCultura\); /)
 // using quebrado em duas linhas: a troca entra depois dele
 assert.match(withBrazilianCulture('using\nSystem;\nConsole.WriteLine(3.5);'), /^using\nSystem;\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
+// alias com global:: também é um using
+assert.match(withBrazilianCulture('using C = global::System.Console; C.WriteLine(1);'), /^using C = global::System\.Console; global::System\.Globalization.*\("pt-BR"\); C\.WriteLine\(1\);$/)
 // comando dentro de #if false não recebe a troca; o primeiro comando ativo recebe
 assert.match(withBrazilianCulture('#if false\nConsole.WriteLine(0);\n#endif\nConsole.WriteLine(3.5);'), /^#if false\nConsole\.WriteLine\(0\);\n#endif\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
 assert.match(withBrazilianCulture('#define LIGADO\n#if LIGADO\nConsole.WriteLine(1);\n#endif'), /\n#if LIGADO\nglobal::System\.Globalization.*Console\.WriteLine\(1\);/)
