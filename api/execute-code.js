@@ -87,11 +87,50 @@ function maskCommentsAndStrings(code, { keepStrings = false } = {}) {
 const CULTURE_FIELD = 'static readonly object __aulaCultura = ' + CULTURE_LINE.trim().replace(/;$/, '; ')
 const CULTURE_TOUCH = 'global::System.GC.KeepAlive(__aulaCultura); '
 // Main com corpo { ... } ou com => (static void Main() => Console.WriteLine(3.5);)
-const MAIN_RE = /\bstatic\s+(async\s+)?(void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*(\{|=>)/g
+const MAIN_RE = /\bstatic\s+(async\s+)?(void|int|(?:(?:global::)?System\s*\.\s*Threading\s*\.\s*Tasks\s*\.\s*)?Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*(\{|=>)/g
 const TYPE_RE = /\b(class|struct|record)\b[^;{}()=]*$/
 
+// trechos desligados por #if (e as próprias linhas #...) viram espaços: o compilador não vê esse código
+function maskInactiveRegions(masked) {
+  const defined = new Set()
+  // avalia a condição do #if (nomes, true/false, !, &&, ||, ==, !=, parênteses) sem eval
+  const evalCond = expr => {
+    const tokens = expr.match(/\|\||&&|==|!=|!|\(|\)|[A-Za-z_]\w*|\S/g) || []
+    let i = 0
+    const primary = () => {
+      const t = tokens[i++]
+      if (t === '!') return !primary()
+      if (t === '(') { const v = or(); i++; return v }
+      if (t === 'true') return true
+      if (t === 'false') return false
+      if (t && /^[A-Za-z_]\w*$/.test(t)) return defined.has(t)
+      throw new Error('condição desconhecida')
+    }
+    const eq = () => { let v = primary(); while (tokens[i] === '==' || tokens[i] === '!=') { const op = tokens[i++]; const r = primary(); v = op === '==' ? v === r : v !== r } return v }
+    const and = () => { let v = eq(); while (tokens[i] === '&&') { i++; v = eq() && v } return v }
+    const or = () => { let v = and(); while (tokens[i] === '||') { i++; v = and() || v } return v }
+    try { const v = or(); return i === tokens.length ? v : true } catch { return true } // não entendeu: considera ligada
+  }
+  const stack = [] // { parentActive, taken, active }
+  const active = () => (stack.length ? stack[stack.length - 1].active : true)
+  return masked.split('\n').map(line => {
+    const m = /^\s*#\s*(\w+)\s*(.*)$/.exec(line)
+    if (m) {
+      const [, dir, arg] = m
+      if (dir === 'define' && active()) defined.add(arg.trim())
+      else if (dir === 'undef' && active()) defined.delete(arg.trim())
+      else if (dir === 'if') { const on = active() && evalCond(arg); stack.push({ parentActive: active(), taken: on, active: on }) }
+      else if (dir === 'elif' && stack.length) { const top = stack[stack.length - 1]; const on = top.parentActive && !top.taken && evalCond(arg); top.active = on; top.taken ||= on }
+      else if (dir === 'else' && stack.length) { const top = stack[stack.length - 1]; top.active = top.parentActive && !top.taken; top.taken = true }
+      else if (dir === 'endif') stack.pop()
+      return line.replace(/[^\n]/g, ' ')
+    }
+    return active() ? line : line.replace(/[^\n]/g, ' ')
+  }).join('\n')
+}
+
 export function withBrazilianCulture(code) {
-  const masked = maskCommentsAndStrings(code)
+  const masked = maskInactiveRegions(maskCommentsAndStrings(code))
   // todos os Main (um dentro de #if false não atrapalha: o ativo também recebe a troca)
   const mains = [...masked.matchAll(MAIN_RE)]
   if (mains.length) {
@@ -116,7 +155,7 @@ export function withBrazilianCulture(code) {
           const end = endOfExpression(masked, bodyStart)
           if (end < 0) continue
           const isThrow = /^\s*throw\b/.test(masked.slice(bodyStart, end))
-          const returnsValue = !isThrow && main[2] !== 'void' && !(main[1] && /^Task$/.test(main[2]))
+          const returnsValue = !isThrow && main[2] !== 'void' && !(main[1] && /Task$/.test(main[2]))
           inserts.push({ at: bodyStart - 2, remove: 2, text: '{ ' + first + (returnsValue ? 'return ' : '') })
           inserts.push({ at: end + 1, text: ' }' })
         }
@@ -126,36 +165,29 @@ export function withBrazilianCulture(code) {
       else if (masked[i] === '}') stack.pop()
     }
     // comandos soltos no arquivo também podem existir junto de uma classe com Main (que nem é o ponto de entrada)
-    const top = topLevelInsert(code, masked)
+    const top = topLevelInsert(code)
     if (top) inserts.push(top)
     return applyInserts(code, inserts)
   }
-  const top = topLevelInsert(code, masked)
+  const top = topLevelInsert(code)
   return top ? applyInserts(code, [top]) : code
 }
 
 // comandos de nível superior (Console.WriteLine(...) direto no arquivo):
 // a troca entra no começo do primeiro comando, na mesma linha, depois dos using (mesmo os da mesma linha)
-function topLevelInsert(code, masked) {
-  const DIRECTIVE = /^\s*(?:global\s+)?using\s+(?:static\s+)?[\w.]+(?:\s*=\s*[\w.<>, ]+)?\s*;/
-  let offset = 0
-  for (const line of masked.split('\n')) {
-    let rest = line
-    let skipped = 0
-    for (let m = DIRECTIVE.exec(rest); m; m = DIRECTIVE.exec(rest)) { skipped += m[0].length; rest = rest.slice(m[0].length) }
-    const isDirective = /^\s*$/.test(rest) || /^\s*(#|extern\s+alias\b)/.test(rest)
-    if (!isDirective) {
-      // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
-      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || /^\s*\[/.test(rest)) return null
-      // posição sem comentários mas com os textos: um comando que começa com "texto" fica todo depois da troca,
-      // e um comentário que termina nessa linha fica antes dela
-      const from = offset + skipped
-      const commentsOnly = maskCommentsAndStrings(code, { keepStrings: true })
-      return { at: from + commentsOnly.slice(from, offset + line.length).search(/\S/), text: CULTURE_LINE }
-    }
-    offset += line.length + 1
-  }
-  return null
+function topLevelInsert(code) {
+  // sem comentários e sem trechos desligados por #if, mas com os textos: um comando que começa com "texto"
+  // fica todo depois da troca, e um comentário que termina antes dele fica antes da troca
+  const visible = maskInactiveRegions(maskCommentsAndStrings(code, { keepStrings: true }))
+  // pula espaços, using (mesmo quebrados em várias linhas) e extern alias; o que vier depois é o primeiro comando
+  const SKIP = /^(?:\s+|(?:global\s+)?using\s+(?:static\s+)?[\w.\s]+?(?:=\s*[\w.<>,\s]+?)?\s*;|extern\s+alias\s+\w+\s*;)/
+  let pos = 0
+  for (let m = SKIP.exec(visible); m && m[0].length; m = SKIP.exec(visible.slice(pos))) pos += m[0].length
+  if (pos >= visible.length) return null
+  const rest = visible.slice(pos)
+  // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
+  if (/^(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || rest.startsWith('[')) return null
+  return { at: pos, text: CULTURE_LINE }
 }
 
 // fim da expressão de um corpo "=>": o ";" fora de parênteses, colchetes e chaves

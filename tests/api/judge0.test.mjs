@@ -111,6 +111,13 @@ assert.match(withBrazilianCulture('class P { static Task<int> Main() => throw ne
 // comandos soltos + uma classe com um Main que não é o ponto de entrada: os comandos também recebem a troca
 const mixed = withBrazilianCulture('Console.WriteLine(3.5);\nclass Helper { static void Main() { } }')
 assert.match(mixed, /^global::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);\nclass Helper \{static readonly object __aulaCultura/)
+// Task escrito com o nome completo também é reconhecido
+assert.match(withBrazilianCulture('class P { static async System.Threading.Tasks.Task Main() { } }'), /Task Main\(\) \{global::System\.GC\.KeepAlive\(__aulaCultura\); /)
+// using quebrado em duas linhas: a troca entra depois dele
+assert.match(withBrazilianCulture('using\nSystem;\nConsole.WriteLine(3.5);'), /^using\nSystem;\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
+// comando dentro de #if false não recebe a troca; o primeiro comando ativo recebe
+assert.match(withBrazilianCulture('#if false\nConsole.WriteLine(0);\n#endif\nConsole.WriteLine(3.5);'), /^#if false\nConsole\.WriteLine\(0\);\n#endif\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
+assert.match(withBrazilianCulture('#define LIGADO\n#if LIGADO\nConsole.WriteLine(1);\n#endif'), /\n#if LIGADO\nglobal::System\.Globalization.*Console\.WriteLine\(1\);/)
 // muitos Main não deixam a troca lenta (uma passada só)
 const many = 'class P { ' + 'static void Main() { } '.repeat(5000) + '}'
 const t0 = Date.now()
