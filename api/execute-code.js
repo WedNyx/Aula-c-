@@ -52,7 +52,7 @@ function combineCsharpFiles(files) {
 // global:: para que uma variável do aluno chamada "System" não atrapalhe
 const CULTURE_LINE = 'global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture = global::System.Threading.Thread.CurrentThread.CurrentCulture = new global::System.Globalization.CultureInfo("pt-BR"); '
 // troca comentários, textos e caracteres por espaços (mesmo tamanho), para achar o Main de verdade
-function maskCommentsAndStrings(code) {
+function maskCommentsAndStrings(code, { keepStrings = false } = {}) {
   let out = ''
   let i = 0
   const blank = text => text.replace(/[^\n]/g, ' ')
@@ -76,7 +76,7 @@ function maskCommentsAndStrings(code) {
       }
       end = j
     }
-    if (end >= 0) { out += blank(code.slice(i, end)); i = end }
+    if (end >= 0) { const piece = code.slice(i, end); out += keepStrings && !(c === '/' && (next === '/' || next === '*')) ? piece : blank(piece); i = end }
     else { out += c; i++ }
   }
   return out
@@ -115,7 +115,8 @@ export function withBrazilianCulture(code) {
           // corpo com =>: vira { troca; return? expressão; } na mesma linha
           const end = endOfExpression(masked, bodyStart)
           if (end < 0) continue
-          const returnsValue = main[2] !== 'void' && !(main[1] && /^Task$/.test(main[2]))
+          const isThrow = /^\s*throw\b/.test(masked.slice(bodyStart, end))
+          const returnsValue = !isThrow && main[2] !== 'void' && !(main[1] && /^Task$/.test(main[2]))
           inserts.push({ at: bodyStart - 2, remove: 2, text: '{ ' + first + (returnsValue ? 'return ' : '') })
           inserts.push({ at: end + 1, text: ' }' })
         }
@@ -124,10 +125,18 @@ export function withBrazilianCulture(code) {
       if (masked[i] === '{') stack.push(TYPE_RE.test(masked.slice(Math.max(0, i - 200), i)) ? i : -1)
       else if (masked[i] === '}') stack.pop()
     }
+    // comandos soltos no arquivo também podem existir junto de uma classe com Main (que nem é o ponto de entrada)
+    const top = topLevelInsert(code, masked)
+    if (top) inserts.push(top)
     return applyInserts(code, inserts)
   }
-  // sem Main: comandos de nível superior (Console.WriteLine(...) direto no arquivo).
-  // A troca entra no começo do primeiro comando, na mesma linha, depois dos using (mesmo os da mesma linha).
+  const top = topLevelInsert(code, masked)
+  return top ? applyInserts(code, [top]) : code
+}
+
+// comandos de nível superior (Console.WriteLine(...) direto no arquivo):
+// a troca entra no começo do primeiro comando, na mesma linha, depois dos using (mesmo os da mesma linha)
+function topLevelInsert(code, masked) {
   const DIRECTIVE = /^\s*(?:global\s+)?using\s+(?:static\s+)?[\w.]+(?:\s*=\s*[\w.<>, ]+)?\s*;/
   let offset = 0
   for (const line of masked.split('\n')) {
@@ -137,14 +146,16 @@ export function withBrazilianCulture(code) {
     const isDirective = /^\s*$/.test(rest) || /^\s*(#|extern\s+alias\b)/.test(rest)
     if (!isDirective) {
       // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
-      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || /^\s*\[/.test(rest)) return code
-      // posição pelo código original: um comando que começa com "texto" fica todo depois da troca
+      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || /^\s*\[/.test(rest)) return null
+      // posição sem comentários mas com os textos: um comando que começa com "texto" fica todo depois da troca,
+      // e um comentário que termina nessa linha fica antes dela
       const from = offset + skipped
-      return applyInserts(code, [{ at: from + code.slice(from, offset + line.length).search(/\S/), text: CULTURE_LINE }])
+      const commentsOnly = maskCommentsAndStrings(code, { keepStrings: true })
+      return { at: from + commentsOnly.slice(from, offset + line.length).search(/\S/), text: CULTURE_LINE }
     }
     offset += line.length + 1
   }
-  return code
+  return null
 }
 
 // fim da expressão de um corpo "=>": o ";" fora de parênteses, colchetes e chaves
