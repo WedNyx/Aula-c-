@@ -179,11 +179,18 @@ function topLevelInsert(code) {
   // sem comentários e sem trechos desligados por #if, mas com os textos: um comando que começa com "texto"
   // fica todo depois da troca, e um comentário que termina antes dele fica antes da troca
   const visible = maskInactiveRegions(maskCommentsAndStrings(code, { keepStrings: true }))
-  // pula espaços, using (mesmo quebrados em várias linhas) e extern alias; o que vier depois é o primeiro comando
-  // (atributos [assembly: ...] e [module: ...] também ficam antes dos comandos)
-  const SKIP = /^(?:\s+|(?:global\s+)?using\s+(?:static\s+)?[\w.:\s]+?(?:=\s*[\w.:<>,\[\]\s]+?)?\s*;|extern\s+alias\s+\w+\s*;|\[\s*(?:assembly|module)\s*:[^\]]*\])/
+  // pula espaços, using (mesmo quebrados em várias linhas), extern alias e atributos [assembly: ...] / [module: ...];
+  // o que vier depois é o primeiro comando. Os using e atributos são lidos com os textos apagados
+  // (um "]" dentro de um texto do atributo não fecha o atributo); os espaços, com os textos visíveis
+  const blanked = maskInactiveRegions(maskCommentsAndStrings(code))
+  const SPACE = /^\s+/
+  const DIRECTIVE = /^(?:(?:global\s+)?using\s+(?:static\s+)?[\w.:\s]+?(?:=\s*[\w.:<>,\[\]\s]+?)?\s*;|extern\s+alias\s+\w+\s*;|\[\s*(?:assembly|module)\s*:[^\]]*\])/
   let pos = 0
-  for (let m = SKIP.exec(visible); m && m[0].length; m = SKIP.exec(visible.slice(pos))) pos += m[0].length
+  for (;;) {
+    const m = SPACE.exec(visible.slice(pos)) || DIRECTIVE.exec(blanked.slice(pos))
+    if (!m || !m[0].length) break
+    pos += m[0].length
+  }
   if (pos >= visible.length) return null
   const rest = visible.slice(pos)
   // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca

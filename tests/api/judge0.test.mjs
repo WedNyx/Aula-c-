@@ -122,6 +122,8 @@ assert.match(withBrazilianCulture('static void Print() { Console.WriteLine(1); }
 assert.equal(withBrazilianCulture('static class Util { }'), 'static class Util { }')
 // atributo [assembly: ...] antes dos comandos: a troca entra depois dele
 assert.match(withBrazilianCulture('using System; [assembly: System.CLSCompliant(true)] Console.WriteLine(3.5);'), /\[assembly: System\.CLSCompliant\(true\)\] global::System\.Globalization.*Console\.WriteLine\(3\.5\);$/)
+// "]" dentro de um texto do atributo não fecha o atributo
+assert.match(withBrazilianCulture('[assembly: System.Reflection.AssemblyTitle("Demo [C#]")]\nConsole.WriteLine(3.5);'), /^\[assembly: System\.Reflection\.AssemblyTitle\("Demo \[C#\]"\)\]\nglobal::System\.Globalization.*Console\.WriteLine\(3\.5\);$/)
 // comando dentro de #if false não recebe a troca; o primeiro comando ativo recebe
 assert.match(withBrazilianCulture('#if false\nConsole.WriteLine(0);\n#endif\nConsole.WriteLine(3.5);'), /^#if false\nConsole\.WriteLine\(0\);\n#endif\nglobal::System\.Globalization.*\("pt-BR"\); Console\.WriteLine\(3\.5\);$/)
 assert.match(withBrazilianCulture('#define LIGADO\n#if LIGADO\nConsole.WriteLine(1);\n#endif'), /\n#if LIGADO\nglobal::System\.Globalization.*Console\.WriteLine\(1\);/)
