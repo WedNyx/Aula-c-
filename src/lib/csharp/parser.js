@@ -640,7 +640,8 @@ class Parser {
         const n = this.next();
         return this.node("PType", tok, { type, name: n.value });
       }
-      if (type && type.name !== "[]" && PREDEFINED.has(type.name) && (this.is(":") || this.is("=>") || this.is(")") || this.isIdent(0, "when") || this.isIdent(0, "and") || this.isIdent(0, "or") || this.is(","))) {
+      let baseT = type; while (baseT && baseT.name === "[]") baseT = baseT.elem; // int[] também é um tipo
+      if (type && baseT && PREDEFINED.has(baseT.name) && (this.is(":") || this.is("=>") || this.is(")") || this.isIdent(0, "when") || this.isIdent(0, "and") || this.isIdent(0, "or") || this.is(",") || this.is(";") || this.is("&&") || this.is("||") || this.is("?"))) {
         return this.node("PType", tok, { type, name: null });
       }
       this.i = save;

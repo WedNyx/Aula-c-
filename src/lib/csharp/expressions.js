@@ -1068,6 +1068,7 @@ export function installExpressions(Compiler) {
       const neg = op === "!=";
       if (isNumLike(L) && isNumLike(R)) {
         if (L === "char" && R === "char") return lift((a, b) => (a === b) !== neg, "bool");
+        if (promote(L, R) === "float") return lift((a, b) => (Math.fround(codeOf(a)) === Math.fround(codeOf(b))) !== neg, "bool");
         return lift((a, b) => (codeOf(a) === codeOf(b)) !== neg, "bool");
       }
       if (L === "null" || R === "null") {
@@ -1103,7 +1104,9 @@ export function installExpressions(Compiler) {
       if (["<", ">", "<=", ">="].includes(op) && L === "string" && R === "string") this.err(node, "CS0019", `O operador ${Q(op)} não pode ser aplicado a operandos do tipo "string" e "string" (para comparar textos use string.Compare ou .CompareTo)`);
       err();
     }
-    if (["<", ">", "<=", ">="].includes(op)) return lift(this.cmpOp(op, codeOf).f, "bool");
+    // float: os dois lados viram float antes de comparar (16777217 vira 16777216f)
+    const isF = promote(L, R) === "float";
+    if (["<", ">", "<=", ">="].includes(op)) return lift(this.cmpOp(op, isF ? v => Math.fround(codeOf(v)) : codeOf).f, "bool");
     let t = promote(L, R);
     if (!t) err();
     if (op === "<<" || op === ">>") {
@@ -1154,7 +1157,7 @@ export function installExpressions(Compiler) {
         break;
       default: err();
     }
-    if (t === "float") { const g = f; f = (a, b) => Math.fround(g(a, b)); }
+    if (t === "float") { const g = f; f = (a, b) => Math.fround(g(Math.fround(a), Math.fround(b))); } // operandos e resultado em float
     if (A) { const g = f; f = (a, b) => g(A(a), A(b)); }
     return lift(f, t);
   };

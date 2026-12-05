@@ -645,8 +645,26 @@ export class Builtins {
         return this.fn("void", [first], arr => { chkArr(arr); self.sortSync(arr.data, et); });
       }
       case "Reverse": return this.fn("void", [first, ...rest(1)], (arr, i, n) => { chkArr(arr); if (i === undefined) arr.data.reverse(); else { const part = arr.data.slice(i, i + n).reverse(); arr.data.splice(i, n, ...part); } });
-      case "IndexOf": return this.fn("int", [first, ...rest(1)], (arr, v) => chkArr(arr).data.findIndex(x => valuesEqual(x, v)));
-      case "LastIndexOf": return this.fn("int", [first, ...rest(1)], (arr, v) => { chkArr(arr); for (let i = arr.data.length - 1; i >= 0; i--) if (valuesEqual(arr.data[i], v)) return i; return -1; });
+      // IndexOf/LastIndexOf com início (e quantidade) procuram só no trecho pedido
+      case "IndexOf": return this.fn("int", [first, ...rest(1)], (arr, v, i, n) => {
+        const d = chkArr(arr).data, len = d.length;
+        const st = i ?? 0;
+        if (st < 0 || st > len) throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')");
+        const end = n === undefined ? len : st + n;
+        if (n !== undefined && (n < 0 || end > len)) throw exc("ArgumentOutOfRangeException", "Count must be positive and count must refer to a location within the string/array/collection. (Parameter 'count')");
+        for (let k = st; k < end; k++) if (valuesEqual(d[k], v)) return k;
+        return -1;
+      });
+      case "LastIndexOf": return this.fn("int", [first, ...rest(1)], (arr, v, i, n) => {
+        const d = chkArr(arr).data, len = d.length;
+        if (len === 0) return -1;
+        const st = i ?? len - 1;
+        if (st < 0 || st >= len) throw exc("ArgumentOutOfRangeException", "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'startIndex')");
+        const low = n === undefined ? 0 : st - n + 1;
+        if (n !== undefined && (n < 0 || low < 0)) throw exc("ArgumentOutOfRangeException", "Count must be positive and count must refer to a location within the string/array/collection. (Parameter 'count')");
+        for (let k = st; k >= low; k--) if (valuesEqual(d[k], v)) return k;
+        return -1;
+      });
       case "Clear": return this.fn("void", [first, ...rest(1)], (arr, i = 0, n) => { chkArr(arr); const def = c.defaultValue(et); const end = n === undefined ? arr.data.length : i + n; for (let k = i; k < end; k++) arr.data[k] = def; });
       case "Fill": return this.fn("void", [first, ...rest(1)], (arr, v, i, k) => {
         chkArr(arr);

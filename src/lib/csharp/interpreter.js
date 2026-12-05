@@ -545,7 +545,7 @@ export class Compiler {
       if (INT_TYPES.has(t) || FLOAT_TYPES.has(t)) return 0;
       if (t === "bool") return false;
       if (t === "char") return ZERO_CHAR;
-      if (t === "DateTime") return new CsDateTime(new Date(1, 0, 1));
+      if (t === "DateTime") { const d = new Date(2000, 0, 1); d.setFullYear(1, 0, 1); return new CsDateTime(d); } // ano 1 (new Date(1, ...) daria 1901)
       if (t === "TimeSpan") return new CsTimeSpan(0);
       return null;
     }
@@ -1583,9 +1583,14 @@ export class Compiler {
     }
     if (t.cls) return v => { if (!(v instanceof CsObject)) return false; for (let c = v.cls; c; c = c.base) if (c === t.cls || (c.ifaceNames || []).includes(t.cls.name)) return true; return false; };
     if (t.en) return v => v instanceof CsEnumVal && v.en === t.en;
-    if (t.arr) return v => v instanceof CsArray;
-    if (t.gen === "List") return v => v instanceof CsList;
-    if (t.gen === "Dictionary") return v => v instanceof CsDict;
+    // coleções: confere também o tipo dos itens (List<int> não é List<string>; string[] é object[])
+    const elemOk = (have, want) => sameType(have, want) || isDyn(want) && !isValueType(have) || (!isValueType(have) && !isValueType(want) && canImplicit(have, want));
+    if (t.arr) return v => v instanceof CsArray && (v.dims ? v.dims.length : 1) === (t.dims || 1) && elemOk(v.elemType, t.arr);
+    if (t.gen === "List") return v => v instanceof CsList && sameType(v.elemType, t.args[0]);
+    if (t.gen === "Dictionary") return v => v instanceof CsDict && sameType(v.keyType, t.args[0]) && sameType(v.valType, t.args[1]);
+    if (t.gen === "HashSet") return v => v instanceof CsSet && sameType(v.elemType, t.args[0]);
+    if (t.gen === "Queue") return v => v instanceof CsQueue && sameType(v.elemType, t.args[0]);
+    if (t.gen === "Stack") return v => v instanceof CsStack && sameType(v.elemType, t.args[0]);
     if (t.nullable) return this.typeTest(t.nullable);
     return v => v !== null && v !== undefined;
   }
