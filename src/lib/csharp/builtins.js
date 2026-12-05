@@ -7,6 +7,7 @@ import {
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
+  CsDecimal, mkDec, decScale,
 } from "./runtime.js";
 import { canImplicit, promote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isEnumerable, sameType, EXC_TYPES } from "./types.js";
 import { suggest, ExitSignal } from "./interpreter.js";
@@ -446,13 +447,14 @@ export class Builtins {
         this.arity(argNodes, at, "Math", name, 1);
         const x = asNum(cs[0]);
         const t = ["byte", "short", "sbyte", "ushort"].includes(x.t) ? "int" : x.t;
-        return this.fn(t, [x], v => { if (t === "int" && v === -2147483648) throw exc("OverflowException", "Negating the minimum value of a twos complement number is invalid."); return Math.abs(v); });
+        return this.fn(t, [x], v => { if (t === "int" && v === -2147483648) throw exc("OverflowException", "Negating the minimum value of a twos complement number is invalid."); return v instanceof CsDecimal ? mkDec(Math.abs(v.v), v.s) : Math.abs(v); });
       }
       case "Max": case "Min": {
         this.arity(argNodes, at, "Math", name, 2);
         const t = isDyn(cs[0].t) || isDyn(cs[1].t) ? "dynamic" : promote(cs[0].t, cs[1].t);
         if (!t) this.err(at, "CS0121", `A chamada é ambígua entre os métodos Math.${name} para ${tq(cs[0].t)} e ${tq(cs[1].t)}`);
         const a = c.convert(cs[0], cs[0].t, t), b = c.convert(cs[1], cs[1].t, t);
+        if (t === "decimal") return this.fn(t, [a, b], name === "Max" ? (x, y) => (+y > +x ? y : x) : (x, y) => (+y < +x ? y : x)); // devolve o próprio valor (com as casas dele)
         return this.fn(t, [a, b], name === "Max" ? (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.max(x, y)) : (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.min(x, y)));
       }
       case "Clamp": {
@@ -472,6 +474,8 @@ export class Builtins {
         const t = cs[0].t === "decimal" ? "decimal" : "double";
         const vals = [t === "double" ? D(cs[0]) : cs[0], ...cs.slice(1)];
         return this.fn(t, vals, (v, a, b) => {
+          const scale0 = t === "decimal" ? decScale(v) : 0;
+          v = +v;
           let digits = 0, mode = 0;
           if (a instanceof CsEnumVal) mode = a.value; else if (a !== undefined) digits = a;
           if (b instanceof CsEnumVal) mode = b.value;
@@ -482,6 +486,7 @@ export class Builtins {
           else if (mode === 3) r = Math.floor(v * 10 ** digits) / 10 ** digits;
           else if (mode === 4) r = Math.ceil(v * 10 ** digits) / 10 ** digits;
           else r = roundHalfEven(v, digits);
+          if (t === "decimal") return mkDec(r === 0 ? 0 : r, Math.min(scale0, digits)); // Math.Round(2.567m, 2) = 2,57
           return r === 0 ? 0 : r;
         });
       }
@@ -516,6 +521,7 @@ export class Builtins {
         return v.charCodeAt(0);
       }
       if (v instanceof CsEnumVal) v = v.value;
+      if (v instanceof CsDecimal) { if (target === "decimal") return v; v = v.v; }
       if (target === "bool") return v !== 0;
       if (target === "char") { if (v < 0 || v > 65535 || !Number.isInteger(v)) throw overflow("char"); return String.fromCharCode(v); }
       if (isInt) {
@@ -885,7 +891,7 @@ export class Builtins {
   }
   kindOfValue(v) {
     if (typeof v === "string") return v.length === 1 ? "char" : "string";
-    if (typeof v === "number") return "num";
+    if (typeof v === "number" || v instanceof CsDecimal) return "num";
     if (typeof v === "boolean") return "bool";
     if (v instanceof CsArray) return "array";
     if (v instanceof CsList) return "list";
@@ -1082,7 +1088,7 @@ export class Builtins {
       return c.mapE(obj, "string", v => { if (v === null || v === undefined) throw nullRef(); return self.str(v, t); });
     }
     if (name === "GetType") this.unsupported(node, "GetType()");
-    if (name === "GetHashCode") return c.mapE(obj, "int", v => (typeof v === "number" ? v | 0 : typeof v === "string" ? [...v].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0) : 0));
+    if (name === "GetHashCode") return c.mapE(obj, "int", v => (v instanceof CsDecimal ? v.v | 0 : typeof v === "number" ? v | 0 : typeof v === "string" ? [...v].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0) : 0));
     if (name === "Equals" && ["object", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb"].includes(kind)) {
       this.arity(argNodes, node, typeName(t), name, 1);
       const [a] = this.args(argNodes, sc);
@@ -1682,10 +1688,11 @@ export class Builtins {
               let sum = 0n; for (const v of nums) { sum += B(v); if (sum > MAX || sum < MIN) throw ovf(); }
               return sum === MAX ? 2 ** 63 : Number(sum);
             }
+            if (st === "decimal") { let sum = 0, sc = 0; for (const v of nums) { sum += +v; sc = Math.max(sc, decScale(v)); } return mkDec(sum, sc); }
             let sum = 0; for (const v of nums) sum += v; return sum;
           }
           if (!nums.length) throw noElements();
-          if (name === "Average") return nums.reduce((a, b) => a + b, 0) / nums.length;
+          if (name === "Average") return nums.reduce((a, b) => a + +b, 0) / nums.length;
           let best = nums[0];
           for (const v of nums.slice(1)) { const r = compareValues(v, best); if (name === "Max" ? r > 0 : r < 0) best = v; }
           return best;

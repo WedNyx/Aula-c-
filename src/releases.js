@@ -1,5 +1,12 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.9.1', title: 'Decimal com os zeros', date: '2026-12-05', changes: [
+    'decimal agora guarda as casas como no .NET: 10.50m aparece 10,50 (antes saía 10,5), e 5.00m aparece 5,00.',
+    'As contas seguem as regras do C#: 1.10m + 2.20m dá 3,30, 2.50m * 3 dá 7,50 e 10m / 4m dá 2,5.',
+    'decimal.Parse, Convert.ToDecimal, Math.Round, Sum e Max mantêm as casas do jeito que o Visual Studio mostra.',
+  ], highlights: [
+    'Preços em decimal aparecem com os zeros: 10,50 em vez de 10,5.',
+  ] },
   { version: '1.9.0', title: 'Números em português', date: '2026-12-05', changes: [
     'O terminal mostra os números como um dotnet run num computador em português: 3,5 em vez de 3.5, 1.234,56 e R$ 10,50.',
     'double.Parse e Convert.ToDouble entendem a vírgula: o aluno digita 3,5. Como no .NET em português, 3.5 vira 35.',

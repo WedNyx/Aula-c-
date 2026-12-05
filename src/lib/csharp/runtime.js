@@ -196,7 +196,31 @@ export function formatFloat(v) {
   return plainNumber(n);
 }
 
+// decimal com escala (quantas casas depois da vírgula ele guarda): 1.50m é 1,50, 1.10m + 2.20m é 3,30.
+// Só vira CsDecimal quando a escala difere da escrita mais curta do número; senão continua um número comum.
+export class CsDecimal {
+  constructor(v, s) { this.v = v; this.s = s; }
+  valueOf() { return this.v; }
+}
+// casas decimais da escrita mais curta (2.5 -> 1, 3 -> 0)
+export function shortestScale(v) {
+  const t = plainNumber(Number(Math.abs(v).toPrecision(15)));
+  const i = t.indexOf(".");
+  return i < 0 ? 0 : t.length - i - 1;
+}
+export function decScale(x) { return x instanceof CsDecimal ? x.s : shortestScale(+x); }
+export function mkDec(v, s) {
+  s = Math.max(0, Math.min(28, s));
+  const r = s <= 20 ? Number(Number(v).toFixed(s)) : Number(v);
+  if (Object.is(r, -0)) return mkDec(0, s);
+  return s === shortestScale(r) ? r : new CsDecimal(r, s);
+}
+
 export function formatDecimal(v) {
+  if (v instanceof CsDecimal) {
+    if (v.s > 20) return plainNumber(Number(v.v.toPrecision(15)));
+    return v.v.toFixed(v.s);
+  }
   if (v === 0) return "0";
   const r = Number(v.toPrecision(15));
   return plainNumber(r);
@@ -258,6 +282,7 @@ function groupThousands(intStr) {
 // valor.ToString("F2"), $"{x:N1}", string.Format("{0:C}", x)...
 export function formatWithSpec(v, t, spec) {
   if (spec == null || spec === "") return null;
+  if (v instanceof CsDecimal) v = v.v; // F2, N2, C... definem as casas; a escala do decimal não importa aqui
   if (v instanceof CsDateTime) return formatDate(v.d, spec);
   if (typeof v === "string" && t === "char") return v;
   if (typeof v !== "number") return null;
@@ -408,6 +433,7 @@ export function parseFloatLike(s, t = "double") {
   if (!FLOAT_RE.test(s) || !/\d/.test(s)) throw formatExc(s);
   const n = Number(trimmed.replace(/\./g, "").replace(",", "."));
   if (Number.isNaN(n)) throw formatExc(s);
+  if (t === "decimal") { const m = trimmed.match(/,(\d+)/); return mkDec(n, m ? m[1].length : 0); } // "1,50" -> 1,50
   return t === "float" ? Math.fround(n) : n;
 }
 export function parseBool(s) {
@@ -470,6 +496,8 @@ export function compareStrings(a, b) {
 }
 
 export function compareValues(a, b) {
+  if (a instanceof CsDecimal) a = a.v;
+  if (b instanceof CsDecimal) b = b.v;
   if (a === b) return 0;
   if (a === null || a === undefined) return -1;
   if (b === null || b === undefined) return 1;
@@ -485,6 +513,8 @@ export function compareValues(a, b) {
 }
 
 export function valuesEqual(a, b) {
+  if (a instanceof CsDecimal) a = a.v; // 1.50m == 1.5m (a escala não conta na comparação)
+  if (b instanceof CsDecimal) b = b.v;
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return a === b || (Number.isNaN(a) && Number.isNaN(b));
   if (a instanceof CsDateTime && b instanceof CsDateTime) return a.d.getTime() === b.d.getTime();
@@ -499,6 +529,7 @@ export function valuesEqual(a, b) {
 
 // chave para Dictionary/HashSet: tipos primitivos viram string única, objetos usam a referência
 export function keyOf(v) {
+  if (v instanceof CsDecimal) return v.v;
   if (v instanceof CsEnumVal) return v;
   if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
   if (v instanceof CsTimeSpan) return "ts:" + v.ms;
@@ -509,6 +540,7 @@ export function keyOf(v) {
 }
 function structuralKey(v) {
   if (v === null || v === undefined) return "null";
+  if (v instanceof CsDecimal) v = v.v;
   if (typeof v === "string") return "s" + JSON.stringify(v);
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
