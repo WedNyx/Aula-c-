@@ -84,6 +84,7 @@ function maskCommentsAndStrings(code) {
 // campo static que roda primeiro na classe do Main: cobre o construtor static e os outros campos static
 // dessa classe (que rodam antes do próprio Main), como double.Parse("1,5") num inicializador
 const CULTURE_FIELD = 'static readonly object __aulaCultura = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
+const CULTURE_TOUCH = 'System.GC.KeepAlive(__aulaCultura); '
 const MAIN_RE = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/g
 const TYPE_RE = /\b(class|struct|record)\b[^;{}()=]*$/
 
@@ -103,7 +104,9 @@ export function withBrazilianCulture(code) {
       }
       const typeBrace = [...stack].reverse().find(at => at >= 0)
       if (typeBrace !== undefined && !typeOpenings.has(typeBrace)) { typeOpenings.add(typeBrace); inserts.push({ at: typeBrace + 1, text: CULTURE_FIELD }) }
-      inserts.push({ at: main.index + main[0].length, text: CULTURE_LINE })
+      // o Main só "toca" no campo (garante que ele rodou) e não troca a cultura de novo:
+      // se o construtor static escolheu outra cultura (InvariantCulture...), a escolha do aluno fica
+      inserts.push({ at: main.index + main[0].length, text: typeBrace !== undefined ? CULTURE_TOUCH : CULTURE_LINE })
     }
     return applyInserts(code, inserts)
   }
