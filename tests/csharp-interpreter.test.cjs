@@ -352,6 +352,8 @@ class Program { static void Main() {
   await expectCompileError('var com expressão de coleção', 'var x = [1, 2];', 'CS9176')
   await expectOut('struct em caixa (dynamic) continua a mesma em [ ], [..] e [a..b]', 'using System; struct S { public int X; public void Set(int v) { X = v; } } class P { static void Main() { dynamic o = new S { X = 1 }; object[] b = [o]; object[] c = [..b]; object[] d = b[0..1]; o.Set(9); Console.WriteLine(((S)b[0]).X + " " + ((S)c[0]).X + " " + ((S)d[0]).X); } }', '9 9 9\n')
   await expectOut('struct espalhada em object[] vira caixa nova', 'using System; struct S { public int X; } class P { static void Main() { S[] a = {new S {X=1}}; object[] b = [..a]; a[0].X = 9; Console.WriteLine(((S)b[0]).X); S s = new S{X=2}; object[] c = [s]; s.X = 7; Console.WriteLine(((S)c[0]).X); } }', '1\n2\n')
+  // o compilador transforma a[^n] em a[a.Length - n] (sem criar System.Index): ^-1 dá IndexOutOfRangeException
+  await expectOut('^ com número negativo em vetor', 'using System; class P { static void Main() { int n = -1; int[] a = {1,2}; try { Console.WriteLine(a[^n]); } catch (IndexOutOfRangeException) { Console.WriteLine("index"); } catch (ArgumentOutOfRangeException) { Console.WriteLine("arg"); } } }', 'index\n')
   await expectOut('params bool[][] com out var na forma expandida', 'using System; class P { static void F(params bool[][] a) { Console.WriteLine(a.Length + " " + a[0][0]); } static void Main() { F([int.TryParse("1", out var n)]); Console.WriteLine(n); } }', '1 True\n1\n')
   await expectOut('Dictionary vazio com []', 'Dictionary<int, int> d = []; d[1] = 2; Console.WriteLine(d.Count);', '1\n')
   await expectCompileError('expressão de coleção em int', 'int x = [];', 'CS9174')
