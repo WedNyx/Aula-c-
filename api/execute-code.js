@@ -82,10 +82,26 @@ function maskCommentsAndStrings(code) {
 }
 
 export function withBrazilianCulture(code) {
-  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(maskCommentsAndStrings(code))
-  if (!match) return code
-  const at = match.index + match[0].length
-  return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+  const masked = maskCommentsAndStrings(code)
+  const match = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/.exec(masked)
+  if (match) {
+    const at = match.index + match[0].length
+    return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+  }
+  // sem Main: comandos de nível superior (Console.WriteLine(...) direto no arquivo).
+  // A troca entra no começo do primeiro comando, na mesma linha, depois dos using.
+  let offset = 0
+  for (const line of masked.split('\n')) {
+    const isDirective = /^\s*$/.test(line) || /^\s*(global\s+)?using\s+(static\s+)?[\w.]+(\s*=\s*[\w.<>, ]+)?\s*;\s*$/.test(line) || /^\s*(#|extern\s+alias\b)/.test(line)
+    if (!isDirective) {
+      // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
+      if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static|\[)\b/.test(line) || /^\s*\[/.test(line)) return code
+      const at = offset + line.search(/\S/)
+      return code.slice(0, at) + CULTURE_LINE + code.slice(at)
+    }
+    offset += line.length + 1
+  }
+  return code
 }
 
 async function judgeFetch(path, options = {}) {

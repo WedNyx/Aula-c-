@@ -75,7 +75,14 @@ const withMain = 'using System;\nclass Program\n{\n    static void Main(string[]
 const cultured = withBrazilianCulture(withMain)
 assert.match(cultured, /static void Main\(string\[\] args\)\n    \{System\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*new System\.Globalization\.CultureInfo\("pt-BR"\); \n        Console\.WriteLine\(3\.5\);/)
 assert.equal(cultured.split('\n').length, withMain.split('\n').length)
-assert.equal(withBrazilianCulture('Console.WriteLine(1);'), 'Console.WriteLine(1);')
+// sem Main (comandos de nível superior): a troca entra no começo do primeiro comando, depois dos using
+const topLevel = 'using System;\nusing System.Linq;\n\n// ===== Program.cs =====\nConsole.WriteLine(3.5);\nConsole.WriteLine(1);'
+const topOut = withBrazilianCulture(topLevel)
+assert.equal(topOut.split('\n').length, topLevel.split('\n').length)
+assert.match(topOut, /\nSystem\.Globalization\.CultureInfo\.DefaultThreadCurrentCulture = .*\("pt-BR"\); Console\.WriteLine\(3\.5\);\n/)
+assert.match(topOut, /^using System;\nusing System\.Linq;\n\n\/\/ ===== Program\.cs =====\n/)
+// só declarações (sem comandos soltos e sem Main): nada muda
+assert.equal(withBrazilianCulture('using System;\nclass Pessoa { }'), 'using System;\nclass Pessoa { }')
 // "static void Main() {" dentro de comentário ou texto não é o Main de verdade
 const tricky = '// exemplo: static void Main() { }\nclass Program {\n  static string s = "static void Main() {";\n  static void Main() {\n    Console.WriteLine(s);\n  }\n}'
 const trickyOut = withBrazilianCulture(tricky)
