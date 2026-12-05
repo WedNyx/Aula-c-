@@ -117,7 +117,6 @@ class Parser {
       if (this.looksLikeTypeDecl()) { const d = this.parseTypeDecl(); d.ns = this.fileNs || ""; unit.types.push(d); continue; }
       unit.stmts.push(this.parseStatement());
     }
-    unit.stmts = this.wrapUsingDecls(unit.stmts);
     return unit;
   }
 
@@ -125,15 +124,11 @@ class Parser {
   isUsingDecl() {
     if (!this.is("using")) return false;
     if (this.is("var", 1)) return true;
-    return this.isIdent(1) && (this.isIdent(2) || this.is("<", 2) || this.is("[", 2) || this.is("?", 2));
-  }
-  // "using var x = ...;" vale até o fim do bloco: o resto do bloco vira o corpo de um using (...) { }
-  wrapUsingDecls(list) {
-    const i = list.findIndex(s => s.k === "UsingDecl");
-    if (i < 0) return list;
-    const u = list[i];
-    const rest = this.wrapUsingDecls(list.slice(i + 1));
-    return [...list.slice(0, i), this.node("Using", u, { decl: u.decl, e: null, body: this.node("Block", u, { body: rest }), declForm: true })];
+    // using Tipo nome = ...; ou using System.IO.StringReader r = ...; (a diretiva termina em ; ou tem =)
+    let j = 1;
+    if (!this.isIdent(j)) return false;
+    while (this.is(".", j + 1) && this.isIdent(j + 2)) j += 2;
+    return this.isIdent(j + 1) || this.is("<", j + 1) || this.is("[", j + 1) || this.is("?", j + 1);
   }
 
   parseDottedName() {
@@ -383,7 +378,7 @@ class Parser {
       body.push(this.parseStatement());
     }
     this.next();
-    return this.node("Block", tok, { body: this.wrapUsingDecls(body) });
+    return this.node("Block", tok, { body });
   }
 
   parseEmbedded() {
@@ -630,7 +625,7 @@ class Parser {
         if (this.cur.type === "eof") this.fail("} esperado", "CS1513");
         body.push(this.parseStatement());
       }
-      sections.push({ labels, body: this.wrapUsingDecls(body), line: labels[0].line, col: labels[0].col });
+      sections.push({ labels, body, line: labels[0].line, col: labels[0].col });
     }
     this.expect("}");
     return this.node("Switch", tok, { e, sections });

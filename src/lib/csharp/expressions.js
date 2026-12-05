@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale, CsSet,
+  CsDecimal, mkDec, decScale, CsSet, copyVal,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -631,10 +631,8 @@ export function installExpressions(Compiler) {
       else if (t === "StringBuilder") lenOf = o => o.s.length;
       else if (isDyn(t) || (t && t.arr)) this.unsupported(e, "^ nesse tipo de valor");
       else this.err(e.args[fromEnd.indexOf(true)], "CS1503", `Argumento 1: não é possível converter de "System.Index" para ${tq(t && t.gen === "Dictionary" ? t.args[0] : "int")} (^ só funciona em textos, vetores e listas)`);
-      const fix = (o, ix) => { if (o === null || o === undefined) throw nullRef(); const n = lenOf(o); return ix.map((v, k) => (fromEnd[k] ? n - v : v)); };
-      const get0 = get, set0 = set;
-      get = (o, ix) => get0(o, fix(o, ix));
-      if (set0) set = (o, ix, v) => set0(o, fix(o, ix), v);
+      // a posição é resolvida uma vez, antes do lado direito: a[^1] = F(a) usa o tamanho de antes de F mudar a lista
+      lv.fixEnd = (o, ix) => { if (o === null || o === undefined) throw nullRef(); const n = lenOf(o); return ix.map((v, k) => (fromEnd[k] ? n - v : v)); };
     }
     const os = obj.s, og = obj.g;
     const allS = os && args.every(a => a.s);
@@ -648,6 +646,11 @@ export function installExpressions(Compiler) {
         for (const a of args) ix.push(a.s ? a.s(fr) : yield* a.g(fr));
         return [o, ix];
       };
+    }
+    if (lv.fixEnd) {
+      const fixEnd = lv.fixEnd;
+      if (lv.prepS) { const p0 = lv.prepS; lv.prepS = fr => { const [o, ix] = p0(fr); return [o, fixEnd(o, ix)]; }; }
+      else { const p0 = lv.prepG; lv.prepG = function* (fr) { const [o, ix] = yield* p0(fr); return [o, fixEnd(o, ix)]; }; }
     }
     lv.getS = ([o, ix]) => get(o, ix);
     if (set) lv.setS = ([o, ix], v) => set(o, ix, v);
@@ -677,9 +680,10 @@ export function installExpressions(Compiler) {
       return { c, spread: true, conv };
     });
     const add = (out, p, v) => {
-      if (!p.spread) { out.push(v); return; }
+      // struct entra como cópia (mudar o item novo não muda o original)
+      if (!p.spread) { out.push(copyVal(v)); return; }
       if (v === null || v === undefined) throw nullRef();
-      for (const x of self.iterate(v).items) out.push(p.conv ? p.conv(x) : x);
+      for (const x of self.iterate(v).items) out.push(copyVal(p.conv ? p.conv(x) : x));
     };
     if (parts.every(p => p.c.s)) return this.E(T, fr => { const out = []; for (const p of parts) add(out, p, p.c.s(fr)); return make(out); });
     return this.E(T, null, function* (fr) { const out = []; for (const p of parts) add(out, p, p.c.s ? p.c.s(fr) : yield* p.c.g(fr)); return make(out); });
@@ -693,7 +697,7 @@ export function installExpressions(Compiler) {
     const t = obj.t;
     let lenOf, slice;
     if (t === "string") { lenOf = o => o.length; slice = (o, a, b) => o.slice(a, b); }
-    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b)); }
+    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b).map(copyVal)); }
     else if (isDyn(t)) this.unsupported(e, "intervalo (..) em valor dynamic");
     else if (t && t.gen === "List") this.err(r, "CS1503", 'Argumento 1: não é possível converter de "System.Range" para "int" (em listas use GetRange(início, quantidade))');
     else this.err(r, "CS0021", `Não é possível aplicar o intervalo [..] a uma expressão do tipo ${tq(t)}`);
@@ -930,6 +934,8 @@ export function installExpressions(Compiler) {
       if (p.mod === "params") {
         const elemT = p.type.arr || "dynamic";
         if (n === ps.length && pre[i] && pre[i].t && pre[i].t.arr) { args.push(this.coerce(pre[i], p.type, argNodes[i].e)); break; }
+        // F([1, 2]) com params int[]: a expressão de coleção já é o vetor inteiro
+        if (n === ps.length && argNodes[i].e.k === "CollExpr") { args.push(this.compileExpr(argNodes[i].e, sc, p.type)); break; }
         const items = [];
         for (let j = i; j < n; j++) items.push(this.coerce(pre[j] || this.compileExpr(argNodes[j].e, sc, elemT), elemT, argNodes[j].e));
         packed = this.buildArray(elemT, items, null, p.type);
