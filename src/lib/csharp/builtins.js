@@ -920,6 +920,12 @@ export class Builtins {
     const et = elemTypeOf(t);
     const self = this;
     switch (kind) {
+      case "tuple": {
+        // tupla guardada em dynamic: t.Item1, t.Item2...
+        const m = /^Item([1-9][0-9]*)$/.exec(name);
+        if (m) { const i = +m[1] - 1; return { t: "dynamic", get: v => { if (i >= v.items.length) throw exc("InvalidOperationException", `'${name}' não existe nesta tupla`); return v.items[i]; } }; }
+        break;
+      }
       case "string": if (name === "Length") return { t: "int", get: v => v.length }; break;
       case "array":
         if (name === "Length") return { t: "int", get: v => v.data.length };

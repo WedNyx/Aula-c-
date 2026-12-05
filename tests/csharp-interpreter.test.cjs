@@ -372,6 +372,8 @@ class Program { static void Main() {
   await expectOut('null dentro de tupla no ==', 'Console.WriteLine((1, null) == (1, "a")); Console.WriteLine((1, (string)null) != (1, null));', 'False\nFalse\n')
   await expectOut('tupla literal como argumento usa o tipo do parâmetro', 'class Program { static void F((byte, byte) t) { Console.WriteLine(t.Item1 + t.Item2); } static void G(object o) { Console.WriteLine(o); } static void Main() { F((1, 2)); G((1, "x")); } }', '3\n(1, x)\n')
   await expectOut('desconstrução converte tudo antes de atribuir', 'int a = 0, b = 0; dynamic d = "oops"; var s = (1, d); try { (a, b) = s; } catch (Exception) { Console.WriteLine("erro"); } Console.WriteLine(a);', 'erro\n0\n')
+  await expectOut('tupla em dynamic lê Item1', 'dynamic t = (1, 2); Console.WriteLine(t.Item1); Console.WriteLine(t.Item2 + 1);', '1\n3\n')
+  await expectOut('tupla com texto de 1 letra ordena como texto', 'Console.WriteLine(("a", 0).CompareTo(("B", 0))); var arr = new[] { ("B", 0), ("a", 0) }; Array.Sort(arr); Console.WriteLine(arr[0].Item1); Console.WriteLine((\'a\', 0).CompareTo((\'B\', 0)));', '-1\na\n1\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)

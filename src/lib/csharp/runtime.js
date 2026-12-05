@@ -537,7 +537,9 @@ export function compareValues(a, b) {
   if (a instanceof CsTuple && b instanceof CsTuple) {
     for (let i = 0; i < a.items.length; i++) {
       const x = a.items[i], y = b.items[i];
-      const r = x instanceof CsObject && objectComparer ? (y === null || y === undefined ? 1 : objectComparer(x, y)) : compareValues(x, y);
+      // texto de 1 letra continua sendo texto ("a" vs "B" usa a ordem de string, não de char)
+      const isStr = a.ts && a.ts[i] === "string" && typeof x === "string" && typeof y === "string";
+      const r = x instanceof CsObject && objectComparer ? (y === null || y === undefined ? 1 : objectComparer(x, y)) : isStr ? compareStrings(x, y) : compareValues(x, y);
       if (r) return r;
     }
     return 0;
