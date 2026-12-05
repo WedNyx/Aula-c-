@@ -1276,7 +1276,7 @@ export function installExpressions(Compiler) {
         cv = undefined;
       }
       const v = cv;
-      if (typeof v !== "object" || v === null) return this.E(t, () => v, null, { cv: v });
+      if (typeof v !== "object" || v === null || v instanceof CsDecimal) return this.E(t, () => v, null, { cv: v });
     }
     if (l.s && r.s) { const a = l.s, b = r.s; return this.E(t, fr => f(a(fr), b(fr))); }
     return this.E(t, null, function* (fr) {

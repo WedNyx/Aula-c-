@@ -333,6 +333,8 @@ class Program { static void Main() {
   await expectCompileError('case 1.50m e case 1.5m são o mesmo rótulo', 'switch (1.5m) { case 1.50m: break; case 1.5m: break; }', 'CS0152')
   await expectOut('decimal com casas convertido para enum', 'enum E { A = 1 } class Program { static void Main() { E e = (E)1.00m; Console.WriteLine(e); Console.WriteLine(e == E.A); Console.WriteLine((int)e); } }', 'A\nTrue\n1\n')
   await expectOut('divisão não exata não perde precisão na conta seguinte', 'decimal d = 1m / 3m; Console.WriteLine(d + 0m == d); Console.WriteLine(d * 1m == d); Console.WriteLine(d - 0m == d); Console.WriteLine(Math.Round(d, 2)); var l = new List<decimal>{d, 1.50m}; Console.WriteLine(l.Sum() == d + 1.5m);', 'True\nTrue\nTrue\n0,33\nTrue\n')
+  await expectOut('const decimal com conta continua constante', 'const decimal d = 1.10m + 2.20m; Console.WriteLine(d); switch (3.3m) { case 1.10m + 2.20m: Console.WriteLine("ok"); break; } const decimal n = -d; Console.WriteLine(n);', '3,30\nok\n-3,30\n')
+  await expectCompileError('1m / 0.00m é divisão por zero constante', 'Console.WriteLine(1m / 0.00m);', 'CS0020')
   await expectException('decimal 0,00 ainda divide por zero', 'decimal z = 0.00m; Console.WriteLine(1m / z);', 'DivideByZeroException')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
