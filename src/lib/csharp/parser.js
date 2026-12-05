@@ -731,7 +731,9 @@ class Parser {
     const c = this.parseBinary(0);
     if (this.is("?")) {
       const tok = this.next();
-      const a = this.parseExpr();
+      (this.condStack ||= []).push(this.i - 1); // ?: que ainda esperam o seu ":" (para entender "a? [0] :")
+      let a;
+      try { a = this.parseExpr(); } finally { this.condStack.pop(); }
       this.expect(":", "CS1003");
       const b = this.parseExpr();
       return this.node("Cond", tok, { c, a, b, line: c.line, col: c.col });
@@ -892,7 +894,19 @@ class Parser {
           if (this.is("[", j) || this.is("(", j) || this.is("{", j)) depth++;
           else if (this.is("]", j) || this.is(")", j) || this.is("}", j)) { depth--; if (depth === 0) break; }
         }
-        if (this.is(":", j + 1)) qIdx = false;
+        // conta os ":" livres até o fim da expressão: se sobrar um além dos ?: que já esperam o seu, é b ? [1] : [2]
+        let colons = 0, quests = 0, d = 0;
+        for (let k = j + 1; this.peek(k).type !== "eof"; k++) {
+          if (this.is("(", k) || this.is("[", k) || this.is("{", k)) d++;
+          else if (this.is(")", k) || this.is("]", k) || this.is("}", k)) { if (d === 0) break; d--; }
+          else if (d === 0 && (this.is(";", k) || this.is(",", k))) break;
+          else if (d === 0 && this.is("?", k)) quests++;
+          else if (d === 0 && this.is(":", k)) colons++;
+        }
+        // só contam os ?: abertos no mesmo nível de parênteses que este ponto
+        const sameLevel = q => { let b = 0; for (let k = q + 1; k < this.i; k++) { const v = this.t[k].type === "punct" ? this.t[k].value : null; if (v === "(" || v === "[" || v === "{") b++; else if (v === ")" || v === "]" || v === "}") b--; } return b === 0; };
+        const pending = (this.condStack || []).filter(sameLevel).length;
+        if (this.is(":", j + 1) && colons - quests > pending) qIdx = false;
       }
       if (this.is("?.") || qIdx) {
         // a?.b.c() : se "a" for null, a cadeia inteira vira null (nada depois do ?. roda)

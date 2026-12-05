@@ -876,6 +876,12 @@ export function installExpressions(Compiler) {
         if (p.mod === "params" && !(n === m.params.length && pre[i] && pre[i].t && pre[i].t.arr)) pt = pt.arr || pt;
         const a = argNodes[i];
         if ((a.mod || null) !== ((p.mod === "params" ? null : p.mod) || null)) return -1;
+        if (a.e && a.e.k === "CollExpr") {
+          // [1, 2] só serve para parâmetros que aceitam a coleção (com params, também o vetor inteiro)
+          const fits = t => { try { this.compileExpr(a.e, sc, t); return true; } catch (err) { if (err instanceof CompileError) return false; throw err; } };
+          if (fits(pt) || (p.mod === "params" && n === m.params.length && fits(p.type))) { s += 2; continue; }
+          return -1;
+        }
         if (!pre[i]) { s += 1; continue; }
         const at = pre[i].t;
         if (sameType(at, pt)) s += 3;

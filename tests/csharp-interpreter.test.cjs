@@ -363,6 +363,8 @@ class Program { static void Main() {
   await expectOut('params int[][] com [1, 2] é um item só', 'class Program { static void F(params int[][] a) { Console.WriteLine(a.Length + " " + a[0].Length); } static void Main() { F([1, 2]); } }', '1 2\n')
   await expectOut('SortedSet com expressão de coleção fica em ordem', 'SortedSet<int> s = [3, 1, 3]; Console.WriteLine(string.Join(",", s));', '1,3\n')
   await expectOut('a? [0] com espaço continua nulo-condicional', 'int[] a = {7}; Console.WriteLine(a? [0]); int[] n = null; Console.WriteLine(n? [0] == null);', '7\nTrue\n')
+  await expectOut('a? [0] dentro de ?: e ?: aninhado com coleções', 'bool flag = true, b = false; int[] a = {7}; Console.WriteLine(flag ? a? [0] : 2); int[] y = flag ? (b ? [1] : [4, 5, 6]) : []; Console.WriteLine(y.Length); int[] z = flag ? b ? [1] : [2] : [3, 3, 3]; Console.WriteLine(z.Length);', '7\n3\n1\n')
+  await expectOut('sobrecarga escolhe quem aceita a coleção', 'class Program { static void F(int x, int y) { Console.WriteLine("int"); } static void F(int[] x, long y) { Console.WriteLine("vetor " + x.Length); } static void Main() { F([1, 2], 1); F(1, 2); } }', 'vetor 2\nint\n')
   await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
 
   // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
