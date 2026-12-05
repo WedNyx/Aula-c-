@@ -1,5 +1,17 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.8.0', title: 'Terminal de verdade', date: '2026-12-04', changes: [
+    'O terminal agora roda o C# direto no navegador do aluno: não depende mais do servidor nem da internet para executar o programa.',
+    'Console.ReadLine pergunta na hora: o programa para, o aluno digita a resposta no próprio terminal e aperta Enter, como no Visual Studio.',
+    'Erros de compilação aparecem no formato do dotnet build (arquivo, linha, coluna e código CS), em português e com uma dica para quem está começando.',
+    'Exceções aparecem como no .NET, com a linha onde aconteceram e uma explicação do que deu errado.',
+    'Botão Parar (e Ctrl+C) para interromper um programa; um laço infinito não trava mais a página.',
+    'Console.ForegroundColor, Console.Clear, Console.ReadKey e Thread.Sleep funcionam no terminal.',
+    'Se o programa usar algo que o executor do navegador ainda não roda, o terminal manda para o compilador do servidor sozinho.',
+  ], highlights: [
+    'O terminal roda C# no navegador, com Console.ReadLine interativo e botão Parar.',
+    'Erros do compilador em português, com linha, coluna e dica.',
+  ] },
   { version: '1.7.2', title: 'Selo no lugar', date: '2026-12-04', changes: [
     'O selo da versão não cobre mais o topo da barra lateral: a barra ganhou um espaço só para ele.',
     'No celular, o selo da versão desceu para o canto de baixo e parou de tapar o nome no cabeçalho.',

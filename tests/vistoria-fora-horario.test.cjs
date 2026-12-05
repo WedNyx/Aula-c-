@@ -9,8 +9,11 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   const tk = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const toHM = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const endMin = Math.max(1, nowMin - 5); // horário que já encerrou há 5 min
-  const startMin = Math.max(0, endMin - 60);
+  // horário que já encerrou há 5 min; logo depois da meia-noite não existe "antes" no mesmo dia,
+  // então usa um horário que ainda não começou (a turma também está fechada)
+  const early = nowMin < 10;
+  const endMin = early ? nowMin + 120 : nowMin - 5;
+  const startMin = early ? nowMin + 60 : Math.max(0, endMin - 60);
 
   const kvStore = baseKvStore({
     schedule: { matutino: { start: toHM(startMin), end: toHM(endMin) }, vespertino: { start: '', end: '' } },

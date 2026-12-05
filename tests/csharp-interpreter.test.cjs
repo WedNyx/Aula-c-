@@ -1,0 +1,390 @@
+// Interpretador de C# do navegador (src/lib/csharp): saídas iguais às do .NET, erros de compilação
+// no formato do dotnet build (em português), exceções, entrada interativa e proteções.
+const assert = require('node:assert/strict')
+
+async function main() {
+  const { runCSharp, compileCSharp } = await import('../src/lib/csharp/index.js')
+
+  async function run(code, inputs = [], opts = {}) {
+    let out = ''
+    const q = [...inputs]
+    const r = await runCSharp([{ name: 'Program.cs', code }], {
+      write: t => { out += t },
+      clear: () => { out += '[CLEAR]' },
+      readLine: async () => { const v = q.shift(); return v === undefined ? null : v },
+      readKey: async () => 'k',
+      sleep: async () => {},
+      ...opts,
+    })
+    return { out, r }
+  }
+  let count = 0
+  async function expectOut(name, code, expected, inputs) {
+    const { out, r } = await run(code, inputs)
+    assert.equal(r.status, 'ok', `${name}: status ${r.status} ${JSON.stringify(r.error || r.exception || '')}`)
+    assert.equal(out, expected, `${name}: saída diferente`)
+    count++
+  }
+  async function expectCompileError(name, code, codeId, msgPart) {
+    const { r } = await run(code)
+    assert.equal(r.status, 'compile-error', `${name}: esperava erro de compilação, veio ${r.status} ${JSON.stringify(r.exception || '')}`)
+    assert.equal(r.error.code, codeId, `${name}: código ${r.error.code} (${r.error.text})`)
+    if (msgPart) assert.ok(r.error.text.includes(msgPart), `${name}: mensagem "${r.error.text}" não contém "${msgPart}"`)
+    count++
+    return r.error
+  }
+  async function expectException(name, code, type, inputs) {
+    const { out, r } = await run(code, inputs)
+    assert.equal(r.status, 'exception', `${name}: esperava exceção, veio ${r.status}`)
+    assert.equal(r.exception.type, type, `${name}: tipo ${r.exception.type}`)
+    count++
+    return { out, r }
+  }
+
+  // ---------------------------------------------------------------- saída e números
+  await expectOut('olá mundo', 'Console.WriteLine("Olá, mundo!");', 'Olá, mundo!\n')
+  await expectOut('Main clássico', `using System;
+namespace Aula { class Program { static void Main(string[] args) { Console.Write("a"); Console.Write(1); Console.WriteLine(); } } }`, 'a1\n')
+  await expectOut('divisão inteira e double', `int a = 7, b = 2;
+Console.WriteLine(a / b); Console.WriteLine(a % b); Console.WriteLine((double)a / b);
+double c = 7; Console.WriteLine(c / 2); Console.WriteLine(7 / 2.0); Console.WriteLine(-7 / 2 + " " + -7 % 2);`, '3\n1\n3.5\n3.5\n3.5\n-3 -1\n')
+  await expectOut('formatação de double como o .NET', `Console.WriteLine(0.1 + 0.2);
+Console.WriteLine(10.0 / 3); Console.WriteLine(5.0); Console.WriteLine(1e20); Console.WriteLine(0.00001);
+Console.WriteLine(1.0 / 0); Console.WriteLine(1/3f); Console.WriteLine(long.MaxValue);`,
+  '0.30000000000000004\n3.3333333333333335\n5\n1E+20\n1E-05\n∞\n0.33333334\n9223372036854775807\n')
+  await expectOut('estouro de int dá a volta', 'Console.WriteLine(int.MaxValue + 1); byte b = 255; b++; Console.WriteLine(b);', '-2147483648\n0\n')
+  await expectOut('char é número em contas', `Console.WriteLine('a' + 1); Console.WriteLine((char)('a' + 1));
+for (char c = 'a'; c <= 'e'; c++) Console.Write(c);
+Console.WriteLine();`, '98\nb\nabcde\n')
+  await expectOut('formatos', `Console.WriteLine($"{3.14159:F2} {1234567.891:N2} {0.256:P1} {42:D5} {255:X}");
+Console.WriteLine(3.0.ToString("0.00") + " " + 1234567.ToString("#,##0") + " " + 0.5.ToString("0%"));
+Console.WriteLine($"[{"ab",5}] [{"ab",-5}] [{3.5,8:F2}]");
+Console.WriteLine(string.Format("{0} + {1} = {2:F1}", 1, 2, 3.0));`,
+  '3.14 1,234,567.89 25.6 % 00042 FF\n3.00 1,234,567 50%\n[   ab] [ab   ] [    3.50]\n1 + 2 = 3.0\n')
+  await expectOut('Math.Round é bancário', 'Console.WriteLine(Math.Round(2.5) + " " + Math.Round(3.5) + " " + Math.Round(1.25, 1) + " " + Math.Round(2.5, MidpointRounding.AwayFromZero));', '2 4 1.2 3\n')
+  await expectOut('Math', 'Console.WriteLine(Math.Pow(2, 10) + " " + Math.Sqrt(2) + " " + Math.Max(3, 7.5) + " " + Math.Abs(-3) + " " + Math.Floor(-2.5));', '1024 1.4142135623730951 7.5 3 -3\n')
+  await expectOut('Convert', 'Console.WriteLine(Convert.ToInt32(2.5) + " " + Convert.ToInt32(3.5) + " " + Convert.ToInt32("42") + " " + (int)2.9 + " " + Convert.ToDouble("3.25"));', '2 4 42 2 3.25\n')
+  await expectOut('bool imprime True/False', 'Console.WriteLine(true); Console.WriteLine(3 > 5);', 'True\nFalse\n')
+
+  // ---------------------------------------------------------------- entrada interativa
+  await expectOut('ReadLine + Parse', `Console.Write("Nome: ");
+string nome = Console.ReadLine();
+Console.Write("Idade: ");
+int idade = int.Parse(Console.ReadLine());
+Console.WriteLine($"Olá {nome}, você tem {idade} anos.");
+if (idade >= 18) Console.WriteLine("Maior"); else Console.WriteLine("Menor");`, 'Nome: Idade: Olá Ana, você tem 17 anos.\nMenor\n', ['Ana', '17'])
+  await expectOut('validação com TryParse em do/while', `int n;
+do { Console.Write("?"); } while (!int.TryParse(Console.ReadLine(), out n) || n < 1 || n > 10);
+Console.WriteLine(n);`, '???6\n', ['abc', '11', '6'])
+  await expectOut('ler até "fim"', `string linha;
+while ((linha = Console.ReadLine()) != "fim") Console.WriteLine("eco: " + linha);`, 'eco: a\neco: b\n', ['a', 'b', 'fim'])
+  await expectOut('vetor lido do teclado', `int n = int.Parse(Console.ReadLine());
+int[] v = new int[n];
+for (int i = 0; i < n; i++) v[i] = Convert.ToInt32(Console.ReadLine());
+Console.WriteLine($"Maior: {v.Max()}, Menor: {v.Min()}, Soma: {v.Sum()}");`, 'Maior: 10, Menor: -2, Soma: 12\n', ['3', '4', '-2', '10'])
+
+  // ---------------------------------------------------------------- controle de fluxo
+  await expectOut('switch com texto, while/break/continue', `string cmd = "sair";
+switch (cmd) { case "entrar": Console.WriteLine("E"); break; case "sair": Console.WriteLine("S"); break; default: break; }
+int i = 0;
+while (true) { i++; if (i == 2) continue; if (i > 4) break; Console.Write(i); }
+Console.WriteLine();
+int x = 6;
+string faixa = x switch { < 5 => "baixo", >= 5 and < 8 => "médio", _ => "alto" };
+Console.WriteLine(faixa);
+Console.WriteLine(x > 5 ? "grande" : "pequeno");`, 'S\n134\nmédio\ngrande\n')
+
+  // ---------------------------------------------------------------- textos
+  await expectOut('métodos de string', `string s = "  Programação em C#  ";
+Console.WriteLine(s.Trim().ToUpper()); Console.WriteLine(s.Length); Console.WriteLine(s.Contains("C#"));
+Console.WriteLine(s.Trim().Substring(0, 11)); Console.WriteLine(s.Replace("C#", "CSharp").Trim());
+Console.WriteLine("a,b,,c".Split(',').Length); Console.WriteLine("abc".IndexOf('c'));
+Console.WriteLine("x".PadLeft(5, '*')); Console.WriteLine(new string('-', 3));
+Console.WriteLine(new string("banana".Reverse().ToArray()));`, 'PROGRAMAÇÃO EM C#\n21\nTrue\nProgramação\nProgramação em CSharp\n4\n2\n****x\n---\nananab\n')
+  await expectOut('StringBuilder', `var sb = new System.Text.StringBuilder();
+for (int i = 0; i < 3; i++) sb.Append(i).Append('-');
+sb.AppendLine("fim");
+Console.Write(sb.ToString());`, '0-1-2-fim\n')
+
+  // ---------------------------------------------------------------- coleções e LINQ
+  await expectOut('List, Dictionary, HashSet, Stack, Queue', `var nomes = new List<string> { "Bia", "Ana", "Caio" };
+nomes.Add("Davi"); nomes.Sort();
+Console.WriteLine(string.Join(" | ", nomes) + " " + nomes.Count);
+var notas = new Dictionary<string, double>();
+notas["Ana"] = 9.5; notas.Add("Bia", 7);
+foreach (var kv in notas) Console.WriteLine($"{kv.Key}: {kv.Value}");
+Console.WriteLine(notas.ContainsKey("Caio"));
+if (notas.TryGetValue("Bia", out double nb)) Console.WriteLine(nb);
+var hs = new HashSet<int> { 1, 2, 2, 3 }; Console.WriteLine(hs.Count);
+var pilha = new Stack<string>(); pilha.Push("a"); pilha.Push("b"); Console.WriteLine(pilha.Pop() + pilha.Peek());
+var fila = new Queue<int>(); fila.Enqueue(1); fila.Enqueue(2); Console.WriteLine(fila.Dequeue());`,
+  'Ana | Bia | Caio | Davi 4\nAna: 9.5\nBia: 7\nFalse\n7\n3\nba\n1\n')
+  await expectOut('LINQ', `var nums = new[] { 5, 2, 8, 1, 9 };
+Console.WriteLine(string.Join(" ", nums.OrderBy(n => n)));
+Console.WriteLine(nums.Where(n => n % 2 == 1).Sum() + " " + nums.Max() + " " + nums.Average());
+Console.WriteLine(nums.First(n => n > 5) + " " + nums.Any(n => n > 8) + " " + nums.All(n => n > 0) + " " + nums.Count(n => n > 2));
+Console.WriteLine(string.Join(",", nums.Select(n => n * 10).Take(2)));
+var lista = nums.ToList(); lista.RemoveAll(n => n < 3); Console.WriteLine(string.Join(",", lista));`,
+  '1 2 5 8 9\n15 9 5\n8 True True 3\n50,20\n5,8,9\n')
+  await expectOut('matriz e vetor de vetores', `int[,] m = new int[3, 3];
+for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i, j] = i * 3 + j;
+Console.WriteLine(m[2, 1] + " " + m.GetLength(0) + " " + m.Length);
+int[][] jag = new int[2][]; jag[0] = new int[] { 1, 2 }; jag[1] = new int[3];
+Console.WriteLine(jag[0][1] + jag[1].Length);
+int[] v = { 5, 3, 9, 1 }; Array.Sort(v); Console.WriteLine(string.Join(", ", v));`, '7 3 9\n5\n1, 3, 5, 9\n')
+
+  // ---------------------------------------------------------------- orientação a objetos
+  await expectOut('classes, herança, virtual/override, ToString', `class Pessoa {
+  public string Nome { get; set; }
+  public int Idade { get; set; }
+  public Pessoa(string nome, int idade) { Nome = nome; Idade = idade; }
+  public virtual string Apresentar() => $"Sou {Nome} e tenho {Idade} anos";
+  public override string ToString() => Nome;
+}
+class Aluno : Pessoa {
+  public double Nota { get; set; }
+  public Aluno(string n, int i, double nota) : base(n, i) { Nota = nota; }
+  public override string Apresentar() => base.Apresentar() + $" e tirei {Nota}";
+}
+class Program {
+  static void Main() {
+    Pessoa p = new Aluno("Rafa", 15, 8.5);
+    Console.WriteLine(p.Apresentar());
+    var lista = new List<Pessoa> { p, new Pessoa("Lia", 30) };
+    Console.WriteLine(string.Join(", ", lista));
+  }
+}`, 'Sou Rafa e tenho 15 anos e tirei 8.5\nRafa, Lia\n')
+  await expectOut('interface, abstrata, enum, static, const', `enum Cor { Vermelho, Verde = 5, Azul }
+interface IForma { double Area(); string Nome { get; } }
+abstract class Forma : IForma {
+  public abstract double Area();
+  public virtual string Nome => "forma";
+  public override string ToString() => $"{Nome} com área {Area():F2}";
+}
+class Circulo : Forma { double r; public Circulo(double r) { this.r = r; } public override double Area() => Math.PI * r * r; public override string Nome => "círculo"; }
+class Ret : Forma { public double L { get; init; } public double A { get; init; } public override double Area() => L * A; }
+class Program {
+  const string NOME = "Jogo";
+  static int pontos = 0;
+  static void Main() {
+    List<IForma> formas = new() { new Circulo(1), new Ret { L = 2, A = 3 } };
+    foreach (var f in formas) Console.WriteLine(f);
+    Console.WriteLine(string.Join(">", formas.OrderByDescending(f => f.Area()).Select(f => f.Nome)));
+    Cor c = Cor.Azul;
+    Console.WriteLine(c + " " + (int)c + " " + (Cor)5);
+    pontos += 2; pontos++;
+    Console.WriteLine(NOME + pontos);
+  }
+}`, 'círculo com área 3.14\nforma com área 6.00\nforma>círculo\nAzul 6 Verde\nJogo3\n')
+  await expectOut('struct copia, record compara por valor, propriedade com validação', `struct Ponto { public int X; public Ponto(int x) { X = x; } }
+record Pessoa(string Nome, int Idade);
+class Produto { private double preco; public double Preco { get { return preco; } set { preco = value < 0 ? 0 : value; } } }
+class Program { static void Main() {
+  Ponto a = new Ponto(1); Ponto b = a; b.X = 10; Console.WriteLine(a.X + " " + b.X);
+  Console.WriteLine(new Pessoa("Ana", 20) == new Pessoa("Ana", 20));
+  Console.WriteLine(new Pessoa("Ana", 20));
+  var p = new Produto { Preco = -3 }; Console.WriteLine(p.Preco);
+} }`, '1 10\nTrue\nPessoa { Nome = Ana, Idade = 20 }\n0\n')
+  await expectOut('funções locais, ref/out/params, lambdas, recursão', `int Fat(int n) => n <= 1 ? 1 : n * Fat(n - 1);
+int Soma(params int[] valores) { int s = 0; foreach (var v in valores) s += v; return s; }
+void Troca(ref int a, ref int b) { int t = a; a = b; b = t; }
+bool Divide(int a, int b, out int r) { if (b == 0) { r = 0; return false; } r = a / b; return true; }
+Func<int, int> quadrado = x => x * x;
+int contador = 0; Action inc = () => contador++; inc(); inc();
+int p = 1, q = 2; Troca(ref p, ref q);
+Console.WriteLine($"{Fat(10)} {Soma(1, 2, 3)} {p}{q} {quadrado(7)} {contador}");
+if (Divide(10, 3, out var res)) Console.WriteLine(res);
+string? talvez = null; int? ni = null;
+Console.WriteLine((talvez ?? "vazio") + " " + ni.HasValue + " " + (ni ?? 4));`, '3628800 6 21 49 2\n3\nvazio False 4\n')
+  await expectOut('exceção própria e try/catch/finally/when', `class SaldoException : Exception { public SaldoException(string m) : base(m) { } }
+class Program { static void Main() {
+  try { throw new SaldoException("sem saldo"); } catch (SaldoException e) { Console.WriteLine("Erro: " + e.Message); }
+  try { int.Parse("abc"); } catch (FormatException) { Console.WriteLine("formato"); } finally { Console.WriteLine("fim"); }
+  try { throw new ArgumentException("x"); } catch (Exception e) when (e is ArgumentException) { Console.WriteLine("arg"); }
+} }`, 'Erro: sem saldo\nformato\nfim\narg\n')
+  await expectOut('métodos genéricos e Enumerable.Range', `static T Maior<T>(T a, T b) where T : IComparable<T> => a.CompareTo(b) >= 0 ? a : b;
+Console.WriteLine(Maior(3, 9) + " " + Maior("abc", "abd"));
+Console.WriteLine(string.Join(",", Enumerable.Range(1, 5).Where(n => n % 2 == 1)));
+class Caixa<T> { public T Valor { get; set; } public Caixa(T v) { Valor = v; } }`, '9 abd\n1,3,5\n')
+  // achados da revisão do Codex no PR #81
+  await expectOut('função local enxerga variável do mesmo bloco', 'int x = 3; int F() => x; Console.WriteLine(F());', '3\n')
+  await expectOut('construtor estático', 'class A { public static int N; static A() { N = 5; } } class Program { static void Main() { Console.WriteLine(A.N); } }', '5\n')
+  await expectOut('ThenBy desempata sem desfazer o OrderBy', `var v = new[] {3, 2, 1, 4};
+Console.WriteLine(string.Join(",", v.OrderBy(x => x % 2).ThenBy(x => x)));
+Console.WriteLine(string.Join(",", v.OrderBy(x => x % 2).ThenByDescending(x => x)));`, '2,4,1,3\n4,2,3,1\n')
+  await expectOut('LINQ adiado: roda só quando percorre', `var xs = new List<int> {1, 2}; var q = xs.Where(x => x > 1); xs.Add(3); Console.WriteLine(string.Join(",", q));
+int n = 0; var s = new[] {1,2,3}.Select(x => { n++; return x; }); Console.WriteLine(n); Console.WriteLine(s.Count() + " " + n);`, '2,3\n0\n3 3\n')
+  await expectOut('struct com valor padrão', 'struct P { public int X; } class Program { static void Main() { P p = default(P); Console.WriteLine(p.X); var arr = new P[2]; arr[0].X = 5; Console.WriteLine(arr[1].X + arr[0].X); } }', '0\n5\n')
+  await expectOut('?. protege a cadeia inteira', 'string s = null; Console.WriteLine(s?.Trim().ToUpper() ?? "none"); Console.WriteLine(s?.Trim().Length ?? -1); string t = " a "; Console.WriteLine(t?.Trim().ToUpper());', 'none\n-1\nA\n')
+  await expectOut('argumentos nomeados', 'static int Sub(int a, int b) => a - b; static int F(int a = 1, int b = 2) => a * 10 + b; Console.WriteLine(Sub(b: 2, a: 5)); Console.WriteLine(F(b: 5)); Console.WriteLine(F(3, b: 4));', '3\n15\n34\n')
+  await expectOut('delegate de método ligado ao objeto certo', `class A { int X; public A(int x) { X = x; } public int Get() => X; public Func<int> Bind(A other) => other.Get; }
+class Program { static void Main() { Console.WriteLine(new A(1).Bind(new A(2))()); var a = new A(7); Func<int> f = a.Get; Console.WriteLine(f()); } }`, '2\n7\n')
+  // segunda rodada da revisão do Codex
+  await expectOut('struct dentro de struct é copiada', 'struct Inner { public int X; } struct Outer { public Inner I; } class Program { static void Main() { Outer a = default(Outer); Outer b = a; b.I.X = 5; Console.WriteLine(a.I.X); } }', '0\n')
+  await expectOut('lambda no foreach lembra a volta dela', 'var fs = new List<Func<int>>(); foreach (int i in new int[]{0,1,2}) fs.Add(() => i); Console.WriteLine(string.Join(",", fs.Select(f => f())));', '0,1,2\n')
+  await expectOut('LINQ para no First/Any/Take', 'Console.WriteLine(new int[]{1,0}.Select(x => 10/x).First()); Console.WriteLine(new int[]{1,0}.Select(x => 10/x).Any()); Console.WriteLine(string.Join(",", new int[]{2,1,0}.Select(x => 10/x).Take(2)));', '10\nTrue\n5,10\n')
+  await expectOut('static inicializado no primeiro uso', 'class A { public static int X = B.Y; } class B { public static int Y = 3; } class Program { static void Main() { Console.WriteLine(A.X); } }', '3\n')
+  await expectOut('deslocamento de long', 'long n = 1; Console.WriteLine(n << 40); long m = -1099511627776; Console.WriteLine(m >> 38);', '1099511627776\n-4\n')
+  await expectOut('int? continua null no ++', 'int? n = null; n++; Console.WriteLine(n.HasValue); ++n; Console.WriteLine(n.HasValue);', 'False\nFalse\n')
+  await expectOut('catch com when não cobre os seguintes', 'try { throw new Exception(); } catch (Exception) when (false) { } catch (Exception) { Console.WriteLine("handled"); }', 'handled\n')
+  await expectOut('using chama Dispose', 'class R : IDisposable { public void Dispose() { Console.WriteLine("disposed"); } } class Program { static void Main() { using (var r = new R()) { Console.WriteLine("body"); } } }', 'body\ndisposed\n')
+  await expectException('CopyTo para vetor pequeno', 'int[] dst = new int[1]; new List<int>{1,2}.CopyTo(dst);', 'ArgumentException')
+  // terceira rodada da revisão do Codex
+  await expectOut('>> de uint é sem sinal', 'uint n = uint.MaxValue; Console.WriteLine(n >> 1);', '2147483647\n')
+  await expectOut('operador unário em int?/bool? null', 'int? n = null; Console.WriteLine(-n); bool? b = null; Console.WriteLine(!b); int? m = 3; Console.WriteLine(-m);', '\n\n-3\n')
+  await expectOut('exceção dentro do when conta como falso', 'static bool F() => throw new Exception("filter"); try { throw new Exception("original"); } catch (Exception) when (F()) { } catch (Exception e) { Console.WriteLine(e.Message); }', 'original\n')
+  await expectOut('record e struct como chave de Dictionary/HashSet', `record P(int X);
+struct S { public int A; public S(int a) { A = a; } }
+class Program { static void Main() {
+  var d = new Dictionary<P, string>(); d.Add(new P(1), "found"); Console.WriteLine(d.ContainsKey(new P(1)));
+  var hs = new HashSet<P> { new P(2), new P(2), new P(3) }; foreach (var p in hs) Console.Write(p.X); Console.WriteLine();
+  var ds = new Dictionary<S, int>(); ds[new S(1)] = 5; Console.WriteLine(ds.ContainsKey(new S(1)));
+} }`, 'True\n23\nTrue\n')
+  await expectOut('sobrecarga mais específica vence', 'class Program { static string F(double x) => "double"; static string F(long x) => "long"; static void Main() { Console.WriteLine(F(1)); } }', 'long\n')
+  await expectOut('foreach em vetor vê mudanças nos elementos', 'int[] a = {1,2,3}; foreach (int x in a) { Console.Write(x); a[1] = 9; } Console.WriteLine();', '193\n')
+  await expectOut('DateTime.Ticks desde o ano 1', 'Console.WriteLine(new DateTime(1970, 1, 1).Ticks); Console.WriteLine(new DateTime(2024, 2, 29, 10, 30, 0).Ticks);', '621355968000000000\n638447994000000000\n')
+  await expectException('Chunk(0)', 'Console.WriteLine(new int[]{1}.Chunk(0).First().Length);', 'ArgumentOutOfRangeException')
+  // quarta rodada da revisão do Codex
+  await expectOut('bool? com & e | (três valores)', 'bool? n = null; Console.WriteLine((false & n).HasValue); Console.WriteLine((true | n).HasValue); Console.WriteLine((true & n).HasValue);', 'True\nTrue\nFalse\n')
+  await expectOut('Array.Sort com início e tamanho', 'int[] a = {9,3,2,8}; Array.Sort(a, 1, 2); Console.WriteLine(string.Join(",", a));', '9,2,3,8\n')
+  await expectOut('Sum/Average/Max com int?', 'int?[] a = {1, null, 3}; Console.WriteLine(a.Average()); Console.WriteLine(a.Sum()); Console.WriteLine(a.Max()); int?[] z = {null}; Console.WriteLine(z.Average() == null);', '2\n4\n3\nTrue\n')
+  await expectOut('sufixos u e UL', 'uint n = 1u; ulong m = 1UL; Console.WriteLine(n + m);', '2\n')
+  await expectOut('break logo depois de mudar a lista', 'var xs = new List<int>{1,2,3}; foreach (int x in xs) { xs.Remove(x); break; } Console.WriteLine(xs.Count);', '2\n')
+  await expectOut('Array.Copy no mesmo vetor', 'int[] a = {1,2,3,4}; Array.Copy(a, 0, a, 1, 3); Console.WriteLine(string.Join(",", a));', '1,1,2,3\n')
+  // quinta rodada da revisão do Codex
+  await expectOut('struct igual por valor em listas', 'struct S { public int X; } class Program { static void Main() { var a = new S(); var xs = new List<S>{a}; Console.WriteLine(xs.Contains(a)); Console.WriteLine(xs.IndexOf(a)); } }', 'True\n0\n')
+  await expectOut('object[] como lista de argumentos do formato', 'object[] values = {1, 2}; Console.WriteLine("{0} {1}", values); Console.WriteLine(string.Format("{0}-{1}", values));', '1 2\n1-2\n')
+  await expectOut('& | ^ em long com 64 bits', 'long n = 4294967296; Console.WriteLine(n | 1); Console.WriteLine(n & (n + 5)); Console.WriteLine(n ^ 3);', '4294967297\n4294967296\n4294967299\n')
+  await expectOut('emoji conta como 2 char (UTF-16)', 'int count = 0; foreach (char c in "😀") count++; Console.WriteLine(count); Console.WriteLine("😀".Count()); Console.WriteLine("😀".ToCharArray().Length);', '2\n2\n2\n')
+  await expectOut('DefaultIfEmpty com valor', 'Console.WriteLine(new int[]{}.DefaultIfEmpty(42).First()); Console.WriteLine(new int[]{7}.DefaultIfEmpty(42).First());', '42\n7\n')
+  await expectOut('int.MinValue / -1 dá OverflowException', 'int a = int.MinValue; int b = -1; try { Console.WriteLine(a / b); } catch (OverflowException) { Console.WriteLine("overflow"); }', 'overflow\n')
+  await expectOut('DateTime.MinValue é o ano 1', 'Console.WriteLine(DateTime.MinValue.Year);', '1\n')
+  await expectOut('(B)a de base para filha confere o objeto', 'class A {} class B : A {} class Program { static void Main() { A a = new A(); try { B b = (B)a; Console.WriteLine("cast succeeded"); } catch (InvalidCastException) { Console.WriteLine("invalid cast"); } A ok = new B(); B b2 = (B)ok; Console.WriteLine("ok"); } }', 'invalid cast\nok\n')
+  await expectOut('int? para long? mantém null', 'int? a = null; long? b = a; Console.WriteLine(b.HasValue); int? c = 5; long? d = c; Console.WriteLine(d);', 'False\n5\n')
+  // sexta rodada da revisão do Codex
+  await expectOut('foreach numa consulta LINQ avança um item por vez', 'int[] xs = {1, 0}; foreach (var x in xs.Select(n => 10 / n)) { Console.WriteLine(x); break; }', '10\n')
+  await expectOut('Array.Resize de struct cria valores separados', 'struct S { public int X; } class Program { static void Main() { S[] xs = {}; Array.Resize(ref xs, 2); xs[0].X = 7; Console.WriteLine(xs[1].X); } }', '0\n')
+  await expectOut('argumentos nomeados calculados na ordem escrita', 'int i = 0; void F(int a, int b) { Console.WriteLine($"{a},{b}"); } F(b: i++, a: i++);', '1,0\n')
+  await expectOut('AddYears em 29/02', 'Console.WriteLine(new DateTime(2024, 2, 29).AddYears(1).ToString("yyyy-MM-dd"));', '2025-02-28\n')
+  await expectOut('SymmetricExceptWith com repetidos', 'var s = new HashSet<int>{1}; s.SymmetricExceptWith(new int[]{2,2}); Console.WriteLine(s.Contains(2));', 'True\n')
+  await expectOut('Convert com base 16', 'Console.WriteLine(Convert.ToInt32("FFFFFFFF", 16)); Console.WriteLine(Convert.ToInt32("ff", 16)); try { Convert.ToByte("100", 16); } catch (OverflowException) { Console.WriteLine("overflow"); }', '-1\n255\noverflow\n')
+  // sétima rodada da revisão do Codex
+  await expectOut('Select/Where seguido de OrderBy/ThenBy', 'Console.WriteLine(string.Join(",", new int[]{2,1}.Select(x => x).OrderBy(x => x))); Console.WriteLine(string.Join(",", new int[]{3,1,2}.Where(x => x > 1).OrderByDescending(x => x).ThenBy(x => x)));', '1,2\n3,2\n')
+  await expectOut('delegate de método sobrecarregado no objeto certo', 'class C { int X; public C(int x) { X = x; } public string F(string s) => s + "!"; public int F(int x) => X + x; } class Program { static void Main() { var b = new C(7); Func<int,int> f = b.F; Func<string,string> g = b.F; Console.WriteLine(f(2)); Console.WriteLine(g("oi")); } }', '9\noi!\n')
+  await expectOut('ToArray/ToList copiam structs', 'struct S { public int X; } class Program { static void Main() { var xs = new List<S>{new S { X = 1 }}; var a = xs.ToArray(); a[0].X = 7; Console.WriteLine(xs[0].X); var b = xs.Select(s => s).ToList(); var c = b.ToArray(); c[0].X = 9; Console.WriteLine(b[0].X); } }', '1\n1\n')
+  await expectOut('variável do foreach é cópia da struct', 'struct S { public int X; public void Inc() { X++; } } class Program { static void Main() { S[] a = { new S { X = 1 } }; foreach (var s in a) s.Inc(); Console.WriteLine(a[0].X); } }', '1\n')
+  await expectOut('static C() roda no primeiro uso', 'class C { static C() { Console.WriteLine("static"); } public static void F() { Console.WriteLine("method"); } } class D { static D() { Console.WriteLine("nunca"); } } class Program { static void Main() { Console.WriteLine("before"); C.F(); C.F(); } }', 'before\nstatic\nmethod\nmethod\n')
+  await expectOut('SelectMany com seletor de resultado', 'var a = new int[] {1,2}; var b = new int[] {3,4}; Console.WriteLine(string.Join(",", new int[][]{a,b}.SelectMany(x => x, (x,y) => y * 10)));', '10,20,30,40\n')
+  // oitava rodada da revisão do Codex
+  await expectOut('TimeSpan igual por duração em coleções', 'var s = new HashSet<TimeSpan>(); s.Add(TimeSpan.FromSeconds(1)); Console.WriteLine(s.Contains(TimeSpan.FromSeconds(1))); var l = new List<TimeSpan>{TimeSpan.FromMinutes(1)}; Console.WriteLine(l.Contains(TimeSpan.FromSeconds(60)));', 'True\nTrue\n')
+  await expectOut('Where com índice', 'Console.WriteLine(string.Join(",", new int[]{10,20,30}.Where((x,i) => i % 2 == 0)));', '10,30\n')
+  await expectOut('struct guardada em object é uma cópia', 'struct S { public int X; public void Inc() { X++; } } class Program { static void Main() { S a = new S { X = 1 }; object b = a; a.Inc(); S c = (S)b; Console.WriteLine(c.X); } }', '1\n')
+  await expectOut('object[] apontando para string[] recusa número', 'object[] a = new string[1]; try { a[0] = 42; Console.WriteLine("stored"); } catch (Exception) { Console.WriteLine("rejected"); } a[0] = "ok"; Console.WriteLine(a[0]);', 'rejected\nok\n')
+  await expectOut('argumentos calculados antes do erro de null', 'class C { public void F(int x) {} } class Program { static void Main() { C c = null; int n = 0; try { c.F(n++); } catch (NullReferenceException) {} Console.WriteLine(n); } }', '1\n')
+  await expectOut('Aggregate com seletor final', 'int[] a = {1,2}; Console.WriteLine(a.Aggregate(0, (s,x) => s+x, s => s*10));', '30\n')
+  // nona rodada da revisão do Codex
+  await expectOut('using com dois recursos descarta o primeiro se o segundo falhar', 'class R : IDisposable { int id; public R(int i) { if (i == 2) throw new Exception("boom"); id = i; } public void Dispose() { Console.WriteLine("dispose " + id); } } class Program { static void Main() { try { using (R a = new R(1), b = new R(2)) {} } catch (Exception e) { Console.WriteLine(e.Message); } } }', 'dispose 1\nboom\n')
+  await expectOut('IndexOf com início e quantidade', 'Console.WriteLine("abc".IndexOf("bc", 0, 2)); Console.WriteLine("abcbc".IndexOf("bc", 2, 3));', '-1\n3\n')
+  await expectOut('variável do corpo do for/while capturada é nova a cada volta', 'var fs = new List<Func<int>>(); for (int i = 0; i < 3; i++) { int j = i; fs.Add(() => j); } int k = 0; while (k < 2) { int m = k * 10; fs.Add(() => m); k++; } var sh = new List<Func<int>>(); for (int i = 0; i < 2; i++) sh.Add(() => i); Console.WriteLine(string.Join(",", fs.Select(f => f())) + " " + string.Join(",", sh.Select(f => f())));', '0,1,2,0,10 2,2\n')
+  await expectOut('Keys e Values acompanham o dicionário', 'var d = new Dictionary<string,int>{{"a",1}}; var keys = d.Keys; var vals = d.Values; d.Add("b",2); Console.WriteLine(keys.Count + " " + vals.Sum()); d.Remove("a"); Console.WriteLine(string.Join(",", keys));', '2 3\nb\n')
+  await expectOut('Split com limite mantém o resto original', 'Console.WriteLine("a,b".Split(\',\', 0).Length); Console.WriteLine(string.Join("|", "a,b;c".Split(new char[]{\',\',\';\'}, 2))); Console.WriteLine(string.Join("|", "a,,b,c".Split(\',\', 3, StringSplitOptions.RemoveEmptyEntries)));', '0\na|b;c\na|b|c\n')
+  // décima rodada da revisão do Codex
+  await expectOut('Sum confere estouro a cada soma', 'int[] a = {2147483647, 1, -1}; try { Console.WriteLine(a.Sum()); } catch (OverflowException) { Console.WriteLine("ovf"); } int?[] b = {2147483647, 1}; try { Console.WriteLine(b.Sum()); } catch (OverflowException) { Console.WriteLine("ovf"); } Console.WriteLine(new int?[]{1,null,2}.Sum());', 'ovf\novf\n3\n')
+  await expectOut('base.P chama a propriedade da classe base', 'class A { public virtual int P => 1; } class B : A { public override int P => base.P + 1; } class Program { static void Main() { Console.WriteLine(new B().P); } }', '2\n')
+  await expectOut('DateTime? e TimeSpan? com null', 'DateTime? x = null; DateTime? y = null; Console.WriteLine(x == y); DateTime? z = new DateTime(2020,1,1); Console.WriteLine(x < z); TimeSpan? u = TimeSpan.FromHours(1); Console.WriteLine((z + u).Value.Hour); TimeSpan? t = null; Console.WriteLine((z + t) == null);', 'True\nFalse\n1\nTrue\n')
+  await expectOut('uint: literal grande e multiplicação exata', 'uint x = uint.MaxValue; Console.WriteLine(x * x); uint y = 3000000000; Console.WriteLine(y * 3u); int m = -2147483648; Console.WriteLine(m);', '1\n410065408\n-2147483648\n')
+  await expectOut('new List/Queue a partir de vetor copia os itens', 'int[] a = {1,2}; var xs = new List<int>(a); xs[0] = 9; xs.Add(3); var q = new Queue<int>(a); q.Dequeue(); var l2 = new List<int>(xs); l2.Add(4); Console.WriteLine(a[0] + " " + a.Length + " " + xs.Count);', '1 2 3\n')
+  await expectOut('using descarta todos mesmo se um Dispose falhar', 'class R : IDisposable { int id; public R(int i) { id = i; } public void Dispose() { Console.WriteLine(id); if (id == 2) throw new Exception("d2"); } } class Program { static void Main() { try { using (R a = new R(1), b = new R(2)) {} } catch (Exception e) { Console.WriteLine(e.Message); } } }', '2\n1\nd2\n')
+  await expectOut('??= com valor não altera a lista', 'var xs = new List<string>{"x"}; foreach (var x in xs) { xs[0] ??= "y"; Console.WriteLine(x); } var ys = new List<string>{null}; ys[0] ??= "z"; Console.WriteLine(ys[0]);', 'x\nz\n')
+  await expectOut('Array.Fill com início e quantidade', 'int[] a = {1,2,3}; Array.Fill(a, 9, 1, 1); Console.WriteLine(string.Join(",", a));', '1,9,3\n')
+  await expectOut('TimeSpan com milissegundos', 'Console.WriteLine(new TimeSpan(1,2,3,4,5).TotalMilliseconds);', '93784005\n')
+  // 11ª rodada da revisão do Codex
+  await expectOut('?? escolhe o tipo mais largo', 'int? x = null; double y = x ?? 1.5; Console.WriteLine(y); long? l = 5; int? i = null; Console.WriteLine(i ?? l); int? k = 3; int? n = null; Console.WriteLine(n ?? k);', '1.5\n5\n3\n')
+  await expectOut('Distinct entrega um por vez', 'Console.WriteLine(new int[]{1,0}.Select(x => 10 / x).Distinct().First()); Console.WriteLine(string.Join(",", new[]{1,2,1,3}.Distinct()));', '10\n1,2,3\n')
+  await expectOut('~ em long usa 64 bits', 'long x = 4294967296L; Console.WriteLine(~x);', '-4294967297\n')
+  await expectOut('Queue/Stack/HashSet alterados no foreach dão erro', 'var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); try { foreach (var v in q) { Console.WriteLine(v); if (v == 1) q.Enqueue(3); } } catch (InvalidOperationException) { Console.WriteLine("ioe"); } var s = new Stack<int>(); s.Push(1); try { foreach (var v in s) s.Pop(); } catch (InvalidOperationException) { Console.WriteLine("ioe2"); } var hs = new HashSet<int>{1,2}; try { foreach (var v in hs) hs.Add(9); } catch (InvalidOperationException) { Console.WriteLine("ioe3"); } foreach (var v in hs) hs.Contains(v); Console.WriteLine("ok");', '1\nioe\nioe2\nioe3\nok\n')
+  await expectOut('StringBuilder.Append com trecho', 'var b = new System.Text.StringBuilder(); b.Append("abcdef", 1, 2); Console.WriteLine(b.ToString());', 'bc\n')
+  // 12ª rodada da revisão do Codex
+  await expectOut('is/as com coleções confere o tipo dos itens', 'object xs = new List<int>(); Console.WriteLine((xs as List<string>) == null); Console.WriteLine((xs as List<int>) != null); object a = new int[1]; Console.WriteLine((a as string[]) == null); Console.WriteLine(a is int[]); object s = new string[1]; Console.WriteLine(s is object[]);', 'True\nTrue\nTrue\nTrue\nTrue\n')
+  await expectOut('float converte os dois lados antes da conta', 'float x = 16777216f; int y = 16777217; Console.WriteLine(-x + y); Console.WriteLine(x == y); Console.WriteLine(x < y);', '0\nTrue\nFalse\n')
+  await expectOut('DateTime padrão é o ano 1', 'DateTime d = default; Console.WriteLine(d.Year); Console.WriteLine(d == DateTime.MinValue); var arr = new DateTime[1]; Console.WriteLine(arr[0].Year);', '1\nTrue\n1\n')
+  await expectOut('Array.IndexOf/LastIndexOf com início e quantidade', 'int[] a = {1,2,1}; Console.WriteLine(Array.IndexOf(a,1,1)); Console.WriteLine(Array.IndexOf(a,1,1,1)); Console.WriteLine(Array.LastIndexOf(a,1,1)); Console.WriteLine(Array.LastIndexOf(a,2,2,1)); Console.WriteLine(Array.LastIndexOf(a,1));', '2\n-1\n0\n-1\n2\n')
+  await expectOut('cores e Clear', `Console.ForegroundColor = ConsoleColor.Green; Console.Write("v"); Console.ResetColor(); Console.Clear(); Console.WriteLine("ok");`, 'v[CLEAR]ok\n')
+
+  // ---------------------------------------------------------------- erros de compilação (como o dotnet build)
+  let e = await expectCompileError('falta ;', 'int x = 5\nConsole.WriteLine(x);', 'CS1002', '; esperado')
+  assert.equal(e.text, 'Program.cs(1,10): error CS1002: ; esperado')
+  assert.ok(e.hint.includes('ponto e vírgula'))
+  await expectCompileError('texto em int', 'int idade = "15";', 'CS0029', 'int.Parse')
+  await expectCompileError('ReadLine em int', 'int n = Console.ReadLine();', 'CS0029')
+  await expectCompileError('double em int', 'double d = 3.5; int i = d;', 'CS0266', 'conversão explícita')
+  await expectCompileError('maiúscula errada no método', 'Console.Writeline("oi");', 'CS0117', 'WriteLine')
+  await expectCompileError('console minúsculo', 'console.WriteLine("oi");', 'CS0103', 'Console')
+  await expectCompileError('Lenght', 'string s = "a"; Console.WriteLine(s.Lenght);', 'CS1061', 'Length')
+  await expectCompileError('variável sem valor', 'int total; Console.WriteLine(total);', 'CS0165')
+  await expectCompileError('acumulador sem valor', 'int soma; for (int i = 0; i < 3; i++) soma += i;', 'CS0165')
+  await expectCompileError('nome não existe', 'Console.WriteLine(y);', 'CS0103')
+  await expectCompileError('variável repetida', 'int a = 1; int a = 2;', 'CS0128')
+  await expectCompileError('método não static chamado do Main', 'class Program { static void Main() { Ola(); } void Ola() { } }', 'CS0120', 'static')
+  await expectCompileError('nem todos os caminhos retornam', 'class Program { static int D(int x) { if (x > 0) return x; } static void Main() { } }', 'CS0161')
+  await expectCompileError('comparar texto com número', 'string n = "a"; if (n == 5) {}', 'CS0019')
+  await expectCompileError('tipo inexistente', 'Strin nome = "x";', 'CS0246', 'string')
+  await expectCompileError('vetor não tem Add', 'int[] v = new int[3]; v.Add(1);', 'CS1061', 'List<int>')
+  await expectCompileError('texto sem fechar aspas', 'Console.WriteLine("abc);', 'CS1010')
+  await expectCompileError('falta }', 'if (true) { Console.WriteLine("a");', 'CS1513')
+  await expectCompileError('expressão sem efeito', 'int x = 3; x + 1;', 'CS0201')
+  await expectCompileError('quantidade de argumentos', 'Console.WriteLine(Soma(1, 2, 3)); static int Soma(int a, int b) => a + b;', 'CS1501')
+  await expectCompileError('aspas erradas em char', 'char c = "a";', 'CS0029', 'aspas simples')
+  await expectCompileError('case sem break', 'int x = 1; switch (x) { case 1: Console.WriteLine(1); default: break; }', 'CS0163', 'break')
+  await expectCompileError('if com = em vez de ==', 'int x = 1; if (x = 5) { }', 'CS0029', '==')
+  await expectCompileError('atribuir à variável do foreach', 'foreach (int n in new int[]{1}) { n = 3; }', 'CS1656')
+  await expectCompileError('string é somente leitura', 'string s = "abc"; s[0] = \'x\';', 'CS0200')
+  await expectCompileError('divisão por zero constante', 'Console.WriteLine(10 / 0);', 'CS0020')
+  await expectCompileError('sem Main', 'class A { }', 'CS5001')
+
+  // ---------------------------------------------------------------- exceções em tempo de execução
+  let x = await expectException('Parse inválido', 'Console.Write("Idade: ");\nint idade = int.Parse(Console.ReadLine());', 'FormatException', ['vinte'])
+  assert.equal(x.r.exception.lines[0], "Unhandled exception. System.FormatException: The input string 'vinte' was not in a correct format.")
+  assert.equal(x.r.exception.lines[1], '   at Program.Main() in Program.cs:line 2')
+  assert.ok(x.r.exception.hint.includes('TryParse'))
+  await expectException('índice fora', 'int[] v = new int[3]; v[5] = 1;', 'IndexOutOfRangeException')
+  await expectException('divisão por zero', 'int z = 0; Console.WriteLine(10 / z);', 'DivideByZeroException')
+  await expectException('null', 'string s = null; Console.WriteLine(s.Length);', 'NullReferenceException')
+  await expectException('chave ausente', 'var d = new Dictionary<string, int>(); Console.WriteLine(d["x"]);', 'KeyNotFoundException')
+  await expectException('lista alterada no foreach', 'var l = new List<int> { 1, 2, 3 }; foreach (var i in l) if (i == 2) l.Remove(i);', 'InvalidOperationException')
+  await expectException('recursão infinita', 'void F(int n) { F(n + 1); } F(0);', 'StackOverflowException')
+
+  // ---------------------------------------------------------------- proteções
+  const loop = await run('while (true) { }', [], { stepLimit: 200000 })
+  assert.equal(loop.r.status, 'limit', 'laço infinito é interrompido')
+  count++
+  const big = await run('while (true) Console.Write("xxxxxxxxxx");', [], { outputLimit: 10000 })
+  assert.equal(big.r.status, 'output-limit', 'saída gigante é interrompida')
+  count++
+
+  // ---------------------------------------------------------------- recursos ainda não suportados vão para o servidor
+  for (const code of ['using System.Text.RegularExpressions; var r = new Regex("a");', 'var t = (1, 2);', 'await Task.Delay(10);', 'int[] v = {1}; var q = from x in v select x;', 'Console.WriteLine(typeof(int));', '#if false\nConsole.WriteLine("x");\n#endif', 'object n = 1.0; Console.WriteLine(n is int);', 'class A { public int X = 1; } class B : A { public new int X = 2; } class P { static void Main() {} }', 'namespace One { class A {} } namespace Two { class A {} } class P { static void Main() {} }', 'string s = """\n oi\n """;', 'object a = 1; object b = a; Console.WriteLine(a == b);', 'ulong u = 1; Console.WriteLine(~u);']) {
+    const c = compileCSharp([{ name: 'Program.cs', code }])
+    assert.equal(c.ok, false)
+    assert.equal(c.kind, 'unsupported', `"${code}" deveria cair no compilador do servidor, veio ${c.kind} ${JSON.stringify(c.error)}`)
+    count++
+  }
+
+  // vários arquivos no mesmo projeto
+  const multi = await runCSharp([
+    { name: 'Program.cs', code: 'var c = new Calculadora(); Console.WriteLine(c.Somar(2, 3));' },
+    { name: 'Calculadora.cs', code: 'public class Calculadora { public int Somar(int a, int b) => a + b; }' },
+  ], { write: () => {} })
+  assert.equal(multi.status, 'ok')
+  const multiErr = await runCSharp([
+    { name: 'Program.cs', code: 'Console.WriteLine(1);' },
+    { name: 'Calculadora.cs', code: 'public class Calculadora { public int Somar(int a, int b) => a + b }' },
+  ], { write: () => {} })
+  assert.equal(multiErr.status, 'compile-error')
+  assert.equal(multiErr.error.file, 'Calculadora.cs')
+  count += 2
+
+  console.log(`Interpretador C#: ${count} verificações OK (saídas, erros do compilador, exceções, entrada interativa e proteções).`)
+}
+
+main().catch(err => { console.error(err); process.exit(1) })
