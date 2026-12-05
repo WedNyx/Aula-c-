@@ -49,7 +49,8 @@ function combineCsharpFiles(files) {
 // Cultura pt-BR também no servidor: o terminal do navegador mostra 3,5 e R$ 10,50, como um
 // "dotnet run" num computador em português, e o Judge0 (Linux) mostraria 3.5. A troca de cultura
 // entra logo depois da chave de abertura do Main, na mesma linha, para não mudar a numeração das linhas.
-const CULTURE_LINE = 'System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
+// global:: para que uma variável do aluno chamada "System" não atrapalhe
+const CULTURE_LINE = 'global::System.Globalization.CultureInfo.DefaultThreadCurrentCulture = global::System.Threading.Thread.CurrentThread.CurrentCulture = new global::System.Globalization.CultureInfo("pt-BR"); '
 // troca comentários, textos e caracteres por espaços (mesmo tamanho), para achar o Main de verdade
 function maskCommentsAndStrings(code) {
   let out = ''
@@ -83,30 +84,45 @@ function maskCommentsAndStrings(code) {
 
 // campo static que roda primeiro na classe do Main: cobre o construtor static e os outros campos static
 // dessa classe (que rodam antes do próprio Main), como double.Parse("1,5") num inicializador
-const CULTURE_FIELD = 'static readonly object __aulaCultura = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR"); '
-const CULTURE_TOUCH = 'System.GC.KeepAlive(__aulaCultura); '
-const MAIN_RE = /\bstatic\s+(?:async\s+)?(?:void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*\{/g
+const CULTURE_FIELD = 'static readonly object __aulaCultura = ' + CULTURE_LINE.trim().replace(/;$/, '; ')
+const CULTURE_TOUCH = 'global::System.GC.KeepAlive(__aulaCultura); '
+// Main com corpo { ... } ou com => (static void Main() => Console.WriteLine(3.5);)
+const MAIN_RE = /\bstatic\s+(async\s+)?(void|int|Task(?:\s*<\s*int\s*>)?)\s+Main\s*\([^)]*\)\s*(\{|=>)/g
 const TYPE_RE = /\b(class|struct|record)\b[^;{}()=]*$/
 
 export function withBrazilianCulture(code) {
   const masked = maskCommentsAndStrings(code)
   // todos os Main (um dentro de #if false não atrapalha: o ativo também recebe a troca)
-  const inserts = []
   const mains = [...masked.matchAll(MAIN_RE)]
   if (mains.length) {
-    // chaves abertas até cada Main: a mais interna que abre uma classe/struct/record é a classe do Main
+    const inserts = []
+    // uma passada só pelo código: em cada Main, a chave aberta mais interna que abre uma classe/struct/record é a classe do Main
+    const stack = []
     const typeOpenings = new Set()
-    for (const main of mains) {
-      const stack = []
-      for (let i = 0; i < main.index; i++) {
-        if (masked[i] === '{') stack.push(TYPE_RE.test(masked.slice(Math.max(0, i - 200), i)) ? i : -1)
-        else if (masked[i] === '}') stack.pop()
+    let k = 0
+    for (let i = 0; i <= masked.length && k < mains.length; i++) {
+      while (k < mains.length && mains[k].index === i) {
+        const main = mains[k++]
+        let typeBrace
+        for (let j = stack.length - 1; j >= 0; j--) if (stack[j] >= 0) { typeBrace = stack[j]; break }
+        if (typeBrace !== undefined && !typeOpenings.has(typeBrace)) { typeOpenings.add(typeBrace); inserts.push({ at: typeBrace + 1, text: CULTURE_FIELD }) }
+        // o Main só "toca" no campo (garante que ele rodou) e não troca a cultura de novo:
+        // se o construtor static escolheu outra cultura (InvariantCulture...), a escolha do aluno fica
+        const first = typeBrace !== undefined ? CULTURE_TOUCH : CULTURE_LINE
+        const bodyStart = main.index + main[0].length
+        if (main[3] === '{') inserts.push({ at: bodyStart, text: first })
+        else {
+          // corpo com =>: vira { troca; return? expressão; } na mesma linha
+          const end = endOfExpression(masked, bodyStart)
+          if (end < 0) continue
+          const returnsValue = main[2] !== 'void' && !(main[1] && /^Task$/.test(main[2]))
+          inserts.push({ at: bodyStart - 2, remove: 2, text: '{ ' + first + (returnsValue ? 'return ' : '') })
+          inserts.push({ at: end + 1, text: ' }' })
+        }
       }
-      const typeBrace = [...stack].reverse().find(at => at >= 0)
-      if (typeBrace !== undefined && !typeOpenings.has(typeBrace)) { typeOpenings.add(typeBrace); inserts.push({ at: typeBrace + 1, text: CULTURE_FIELD }) }
-      // o Main só "toca" no campo (garante que ele rodou) e não troca a cultura de novo:
-      // se o construtor static escolheu outra cultura (InvariantCulture...), a escolha do aluno fica
-      inserts.push({ at: main.index + main[0].length, text: typeBrace !== undefined ? CULTURE_TOUCH : CULTURE_LINE })
+      if (i === masked.length) break
+      if (masked[i] === '{') stack.push(TYPE_RE.test(masked.slice(Math.max(0, i - 200), i)) ? i : -1)
+      else if (masked[i] === '}') stack.pop()
     }
     return applyInserts(code, inserts)
   }
@@ -122,17 +138,34 @@ export function withBrazilianCulture(code) {
     if (!isDirective) {
       // arquivo que começa com declaração (classe, namespace...) não tem comandos soltos para receber a troca
       if (/^\s*(namespace|class|struct|record|interface|enum|delegate|public|internal|private|protected|abstract|sealed|partial|file|readonly|unsafe|static)\b/.test(rest) || /^\s*\[/.test(rest)) return code
-      return applyInserts(code, [{ at: offset + skipped + rest.search(/\S/), text: CULTURE_LINE }])
+      // posição pelo código original: um comando que começa com "texto" fica todo depois da troca
+      const from = offset + skipped
+      return applyInserts(code, [{ at: from + code.slice(from, offset + line.length).search(/\S/), text: CULTURE_LINE }])
     }
     offset += line.length + 1
   }
   return code
 }
 
+// fim da expressão de um corpo "=>": o ";" fora de parênteses, colchetes e chaves
+function endOfExpression(masked, from) {
+  let depth = 0
+  for (let i = from; i < masked.length; i++) {
+    const c = masked[i]
+    if (c === '(' || c === '[' || c === '{') depth++
+    else if (c === ')' || c === ']' || c === '}') { if (depth === 0) return -1; depth-- }
+    else if (c === ';' && depth === 0) return i
+  }
+  return -1
+}
+
 function applyInserts(code, inserts) {
-  let out = code
-  for (const { at, text } of [...inserts].sort((a, b) => b.at - a.at)) out = out.slice(0, at) + text + out.slice(at)
-  return out
+  const sorted = [...inserts].sort((a, b) => a.at - b.at)
+  const parts = []
+  let pos = 0
+  for (const { at, text, remove = 0 } of sorted) { parts.push(code.slice(pos, at), text); pos = at + remove }
+  parts.push(code.slice(pos))
+  return parts.join('')
 }
 
 async function judgeFetch(path, options = {}) {
@@ -207,9 +240,11 @@ export default async function handler(req, res) {
   const { files, sourceCode, stdin = '', language = 'csharp', mode = 'run' } = req.body || {}
   if (language !== 'csharp') return res.status(400).json({ error: 'language_not_allowed', message: 'Nesta primeira versão, apenas C# está liberado.' })
   if (!['run', 'build'].includes(mode)) return res.status(400).json({ error: 'invalid_mode' })
-  const code = withBrazilianCulture(combineCsharpFiles(safeFiles(files, sourceCode)))
-  if (!code.trim()) return res.status(400).json({ error: 'empty_code', message: 'Escreva algum código antes de executar.' })
-  if (Buffer.byteLength(code, 'utf8') > CODE_LIMIT) return res.status(413).json({ error: 'code_too_large', message: 'O projeto ultrapassa o limite de 50 KB.' })
+  const combined = combineCsharpFiles(safeFiles(files, sourceCode))
+  if (!combined.trim()) return res.status(400).json({ error: 'empty_code', message: 'Escreva algum código antes de executar.' })
+  // o limite vale antes da troca de cultura: código grande demais nem chega a ser reescrito
+  if (Buffer.byteLength(combined, 'utf8') > CODE_LIMIT) return res.status(413).json({ error: 'code_too_large', message: 'O projeto ultrapassa o limite de 50 KB.' })
+  const code = withBrazilianCulture(combined)
   if (Buffer.byteLength(String(stdin), 'utf8') > STDIN_LIMIT) return res.status(413).json({ error: 'stdin_too_large', message: 'A entrada ultrapassa o limite de 10 KB.' })
 
   try {
