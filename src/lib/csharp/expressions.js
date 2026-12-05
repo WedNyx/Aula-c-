@@ -655,7 +655,7 @@ export function installExpressions(Compiler) {
       else if (t && t.arr && t.dims === 1) lenOf = o => o.data.length;
       else if (t && t.gen === "List") lenOf = o => o.items.length;
       else if (t === "StringBuilder") lenOf = o => o.s.length;
-      else if (isDyn(t) || (t && t.arr)) this.unsupported(e, "^ nesse tipo de valor");
+      else if (isDyn(t) || (t && (t.arr || t.cls))) this.unsupported(e, "^ nesse tipo de valor");
       else this.err(e.args[fromEnd.indexOf(true)], "CS1503", `Argumento 1: não é possível converter de "System.Index" para ${tq(t && t.gen === "Dictionary" ? t.args[0] : "int")} (^ só funciona em textos, vetores e listas)`);
       // a posição é resolvida uma vez, antes do lado direito: a[^1] = F(a) usa o tamanho de antes de F mudar a lista
       lv.fixEnd = (o, ix) => { if (o === null || o === undefined) throw nullRef(); const n = lenOf(o); return ix.map((v, k) => (fromEnd[k] ? n - v : v)); };
@@ -702,7 +702,7 @@ export function installExpressions(Compiler) {
       const et = elemTypeOf(c.t);
       if (!(c.t === "string" || c.t.arr || c.t.gen || isDyn(c.t))) this.err(it.e, "CS1579", `A instrução de espalhamento (..) não pode operar em variáveis do tipo ${tq(c.t)}`);
       if (!isDyn(et) && !canImplicit(et, elemT)) this.err(it.e, "CS0029", `Não é possível converter implicitamente tipo ${tq(et)} em ${tq(elemT)}`);
-      const conv = isDyn(et) ? null : this.convFn(et, elemT);
+      const conv = this.convFn(isDyn(et) ? "dynamic" : et, elemT); // [..dinamicos] também converte cada item
       return { c, spread: true, conv };
     });
     const add = (out, p, v) => {
@@ -724,7 +724,7 @@ export function installExpressions(Compiler) {
     let lenOf, slice;
     if (t === "string") { lenOf = o => o.length; slice = (o, a, b) => o.slice(a, b); }
     else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b).map(copyVal)); }
-    else if (isDyn(t)) this.unsupported(e, "intervalo (..) em valor dynamic");
+    else if (isDyn(t) || (t && t.cls)) this.unsupported(e, "intervalo (..) nesse tipo de valor");
     else if (t && t.gen === "List") this.err(r, "CS1503", 'Argumento 1: não é possível converter de "System.Range" para "int" (em listas use GetRange(início, quantidade))');
     else this.err(r, "CS0021", `Não é possível aplicar o intervalo [..] a uma expressão do tipo ${tq(t)}`);
     const part = p => {
@@ -905,7 +905,8 @@ export function installExpressions(Compiler) {
         if ((a.mod || null) !== ((p.mod === "params" ? null : p.mod) || null)) return -1;
         if (a.e && a.e.k === "CollExpr") {
           // [1, 2] só serve para parâmetros que aceitam a coleção (com params, também o vetor inteiro)
-          const fits = t => { try { this.compileExpr(a.e, sc, t); return true; } catch (err) { if (err instanceof CompileError) return false; throw err; } };
+          // escopo de rascunho: out var dentro de [ ] não fica declarado duas vezes
+          const fits = t => { try { this.compileExpr(a.e, new sc.constructor(sc), t); return true; } catch (err) { if (err instanceof CompileError) return false; throw err; } };
           if (fits(pt) || (p.mod === "params" && n === m.params.length && fits(p.type))) { s += 2; continue; }
           return -1;
         }

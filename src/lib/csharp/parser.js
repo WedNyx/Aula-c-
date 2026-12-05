@@ -972,7 +972,7 @@ class Parser {
           if (this.is("(", k) || this.is("[", k) || this.is("{", k)) d++;
           else if (this.is(")", k) || this.is("]", k) || this.is("}", k)) { if (d === 0) break; d--; }
           else if (d === 0 && (this.is(";", k) || this.is(",", k))) break;
-          else if (d === 0 && this.is("?", k)) quests++;
+          else if (d === 0 && this.is("?", k) && !(this.is("[", k + 1) && this.peek(k + 1).line === this.peek(k).line && this.peek(k + 1).col === this.peek(k).col + 1)) quests++; // a?[0] não é ?:
           else if (d === 0 && this.is(":", k)) colons++;
         }
         // só contam os ?: abertos no mesmo nível de parênteses que este ponto
