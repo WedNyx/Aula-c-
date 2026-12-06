@@ -76,7 +76,9 @@ export function installExpressions(Compiler) {
       }
       case "Typeof": {
         // typeof(int) é System.Int32: um objeto Type por tipo, então == funciona
-        const T = this.resolveType(e.type, sc);
+        // tipo que o navegador não conhece (System.Uri, BindingFlags...): o servidor resolve
+        let T;
+        try { T = this.resolveType(e.type, sc); } catch (err) { if (err instanceof CompileError && err.code === "CS0246") this.unsupported(e, "typeof de tipo do .NET"); throw err; }
         if (!this.typeNameKnown(T, true)) this.unsupported(e, `typeof(${typeName(T)})`);
         const ty = typeObj(T);
         return this.E("Type", () => ty);
