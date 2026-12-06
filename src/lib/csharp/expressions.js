@@ -485,7 +485,9 @@ export function installExpressions(Compiler) {
         }
         const ms = this.findMethods(t.cls, name).filter(m => m.isStatic);
         if (ms.length) return this.methodGroupFromClass(ms, sc, e, { static: true });
-        if (this.classes.has(name)) return { t: this.typeRefOf(name), typeOnly: true };
+        // tipo declarado dentro da classe (Outer.Inner, Outer.Cor): também nas classes base
+        const nested = this.classes.get(name) || this.enums.get(name);
+        if (nested) { for (let c = t.cls; c; c = c.base) if (nested.outer === c) return { t: this.typeRefOf(name), typeOnly: true }; }
         const opts = [...t.cls.fields.keys(), ...t.cls.props.keys(), ...t.cls.methods.keys()];
         const s = suggest(name, opts);
         this.err(e, "CS0117", `${Q(t.cls.name)} não contém uma definição para ${Q(name)}${s ? `. Você quis dizer ${Q(s)}?` : ""}`);
