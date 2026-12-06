@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, copyVal,
+  CsDecimal, mkDec, decScale, CsSet, CsTuple, copyVal,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -48,6 +48,7 @@ export function installExpressions(Compiler) {
         if (expected && expected.arr) return this.compileArrLit(e, expected, sc);
         this.err(e, "CS0622", "Só é possível usar uma expressão inicializadora de matriz para atribuir a um tipo de matriz. Tente usar uma expressão new");
         break;
+      case "CollExpr": return this.compileCollExpr(e, sc, expected);
       case "Tuple": return this.compileTuple(e, sc, expected);
       case "Lambda": return this.compileLambda(e, sc, expected);
       case "This":
@@ -563,10 +564,13 @@ export function installExpressions(Compiler) {
 
   // ============================================================ indexadores
   P.indexLV = function (e, sc) {
+    if (e.args.some(a => a.k === "Range")) return this.rangeLV(e, sc);
     const obj = this.compileExpr(e.obj, sc);
     const t = obj.t;
     const self = this;
-    const idx = e.args.map(a => this.compileExpr(a, sc));
+    // a[^1]: a posição é contada do fim (Length - 1)
+    const fromEnd = e.args.map(a => a.k === "FromEnd");
+    const idx = e.args.map(a => this.compileExpr(a.k === "FromEnd" ? a.e : a, sc));
     const lv = { node: e, name: "this[]" };
     const intIdx = () => {
       for (let i = 0; i < idx.length; i++) {
@@ -642,8 +646,21 @@ export function installExpressions(Compiler) {
       };
     } else if (t && t.cls) {
       this.unsupported(e, "indexadores em classes (this[...])");
+    } else if (t && ["IList", "IReadOnlyList"].includes(t.gen)) {
+      this.unsupported(e, `indexação em ${typeName(t)}`);
     } else {
       this.err(e, "CS0021", `Não é possível aplicar a indexação com [] a uma expressão do tipo ${tq(t)}`);
+    }
+    if (fromEnd.some(Boolean)) {
+      let lenOf;
+      if (t === "string") lenOf = o => o.length;
+      else if (t && t.arr && t.dims === 1) lenOf = o => o.data.length;
+      else if (t && t.gen === "List") lenOf = o => o.items.length;
+      else if (t === "StringBuilder") lenOf = o => o.s.length;
+      else if (isDyn(t) || (t && (t.arr || t.cls))) this.unsupported(e, "^ nesse tipo de valor");
+      else this.err(e.args[fromEnd.indexOf(true)], "CS1503", `Argumento 1: não é possível converter de "System.Index" para ${tq(t && t.gen === "Dictionary" ? t.args[0] : "int")} (^ só funciona em textos, vetores e listas)`);
+      // a posição é resolvida uma vez, antes do lado direito: a[^1] = F(a) usa o tamanho de antes de F mudar a lista
+      lv.fixEnd = (o, ix) => { if (o === null || o === undefined) throw nullRef(); const n = lenOf(o); return ix.map((v, k) => (fromEnd[k] ? n - v : v)); };
     }
     const os = obj.s, og = obj.g;
     const allS = os && args.every(a => a.s);
@@ -658,8 +675,99 @@ export function installExpressions(Compiler) {
         return [o, ix];
       };
     }
+    if (lv.fixEnd) {
+      const fixEnd = lv.fixEnd;
+      if (lv.prepS) { const p0 = lv.prepS; lv.prepS = fr => { const [o, ix] = p0(fr); return [o, fixEnd(o, ix)]; }; }
+      else { const p0 = lv.prepG; lv.prepG = function* (fr) { const [o, ix] = yield* p0(fr); return [o, fixEnd(o, ix)]; }; }
+    }
     lv.getS = ([o, ix]) => get(o, ix);
     if (set) lv.setS = ([o, ix], v) => set(o, ix, v);
+    return lv;
+  };
+
+  // [1, 2, ..outra]: o tipo vem de onde a coleção vai (int[], List<int>, HashSet<int>...)
+  P.compileCollExpr = function (e, sc, expected) {
+    const T = expected && expected.nullable ? expected.nullable : expected;
+    if (!T || isDyn(T) || T === "object") {
+      if (!T) this.unsupported(e, "expressão de coleção sem tipo de destino");
+      this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
+    }
+    let elemT, make;
+    if (T.arr && T.dims === 1) { elemT = T.arr; make = xs => new CsArray(elemT, xs); }
+    else if (T.gen && ["List", "IList", "ICollection", "IEnumerable", "IReadOnlyList", "IReadOnlyCollection"].includes(T.gen)) { elemT = T.args[0]; make = xs => new CsList(elemT, xs); }
+    else if (T.gen === "HashSet" || T.gen === "ISet") { elemT = T.args[0]; make = xs => { const st = new CsSet(elemT, !!T.sorted); for (const x of xs) st.add(x); return st; }; }
+    else if (T.gen && /Dictionary$/.test(T.gen) && e.items.length === 0) {
+      // Dictionary<K, V> d = []; cria um dicionário vazio
+      const sorted = !!T.sorted;
+      return this.E(T, () => { const d = new CsDict(T.args[0], T.args[1]); d.sorted = sorted; return d; });
+    }
+    else if (T.gen || T.cls) this.unsupported(e, `expressão de coleção para ${typeName(T)}`);
+    else this.err(e, "CS9174", `Não é possível inicializar o tipo ${tq(T)} com uma expressão de coleção`);
+    const self = this;
+    const parts = e.items.map(it => {
+      if (!it.spread) { const c0 = this.compileExpr(it.e, sc, elemT); return { c: this.coerce(c0, elemT, it.e), vt: isValueType(c0.t) || isValueType(elemT) }; }
+      const c = this.compileExpr(it.e, sc);
+      const et = elemTypeOf(c.t);
+      if (c.t && c.t.cls) this.unsupported(it.e, "espalhar (..) um objeto de classe própria");
+      if (!(c.t === "string" || c.t.arr || c.t.gen || isDyn(c.t))) this.err(it.e, "CS1579", `A instrução de espalhamento (..) não pode operar em variáveis do tipo ${tq(c.t)}`);
+      if (!isDyn(et) && !canImplicit(et, elemT)) this.err(it.e, "CS0029", `Não é possível converter implicitamente tipo ${tq(et)} em ${tq(elemT)}`);
+      const conv = this.convFn(isDyn(et) ? "dynamic" : et, elemT); // [..dinamicos] também converte cada item
+      return { c, spread: true, conv, vt: isValueType(et) || isValueType(elemT) };
+    });
+    // struct entra como cópia (mudar o item novo não muda o original); uma caixa que já existe (object/dynamic) continua a mesma
+    const add = (out, p, v) => {
+      const cp = p.vt ? copyVal : x => x;
+      if (!p.spread) { out.push(cp(v)); return; }
+      if (v === null || v === undefined) throw nullRef();
+      for (const x of self.iterate(v).items) out.push(cp(p.conv ? p.conv(x) : x));
+    };
+    if (parts.every(p => p.c.s)) return this.E(T, fr => { const out = []; for (const p of parts) add(out, p, p.c.s(fr)); return make(out); });
+    return this.E(T, null, function* (fr) { const out = []; for (const p of parts) add(out, p, p.c.s ? p.c.s(fr) : yield* p.c.g(fr)); return make(out); });
+  };
+
+  // texto[1..3], vetor[..^1]: devolve um pedaço novo (só leitura)
+  P.rangeLV = function (e, sc) {
+    if (e.args.length !== 1) this.err(e, "CS0022", "Número incorreto de índices dentro de []");
+    const r = e.args[0];
+    const obj = this.compileExpr(e.obj, sc);
+    const t = obj.t;
+    let lenOf, slice;
+    if (t === "string") { lenOf = o => o.length; slice = (o, a, b) => o.slice(a, b); }
+    else if (t && t.arr && t.dims === 1) { lenOf = o => o.data.length; const cp = isValueType(t.arr) ? copyVal : x => x; slice = (o, a, b) => new CsArray(o.elemType, o.data.slice(a, b).map(cp)); }
+    else if (isDyn(t) || (t && t.cls)) this.unsupported(e, "intervalo (..) nesse tipo de valor");
+    else if (t && t.gen === "List") this.err(r, "CS1503", 'Argumento 1: não é possível converter de "System.Range" para "int" (em listas use GetRange(início, quantidade))');
+    else this.err(r, "CS0021", `Não é possível aplicar o intervalo [..] a uma expressão do tipo ${tq(t)}`);
+    const part = p => {
+      if (!p) return null;
+      const end = p.k === "FromEnd";
+      const c = this.compileExpr(end ? p.e : p, sc);
+      if (!isIntegral(c.t) && !isDyn(c.t)) this.err(p, "CS0029", `Não é possível converter implicitamente tipo ${tq(c.t)} em "int" (as pontas do intervalo precisam ser números inteiros)`);
+      return { c: this.convert(c, c.t, "int"), end };
+    };
+    const from = part(r.from), to = part(r.to);
+    const args = [from && from.c, to && to.c].filter(Boolean);
+    const run = (o, fv, tv) => {
+      if (o === null || o === undefined) throw nullRef();
+      const n = lenOf(o);
+      const a = from ? (from.end ? n - fv : fv) : 0;
+      const b = to ? (to.end ? n - tv : tv) : n;
+      if (a < 0 || b > n || a > b) throw exc("ArgumentOutOfRangeException", "Specified argument was out of the range of valid values. (Parameter 'length')");
+      return slice(o, a, b);
+    };
+    const lv = { node: e, name: "this[..]", t };
+    const os = obj.s, og = obj.g;
+    if (os && args.every(a => a.s)) {
+      const as = args.map(a => a.s);
+      lv.prepS = fr => [os(fr), as.map(a => a(fr))];
+    } else {
+      lv.prepG = function* (fr) {
+        const o = os ? os(fr) : yield* og(fr);
+        const vs = [];
+        for (const a of args) vs.push(a.s ? a.s(fr) : yield* a.g(fr));
+        return [o, vs];
+      };
+    }
+    lv.getS = ([o, vs]) => { let k = 0; const fv = from ? vs[k++] : 0; const tv = to ? vs[k++] : 0; return run(o, fv, tv); };
     return lv;
   };
 
@@ -795,8 +903,11 @@ export function installExpressions(Compiler) {
       this.err(node, "CS1501", `Nenhuma sobrecarga para o método ${Q(label)} usa ${n} argumento${n === 1 ? "" : "s"}`);
     }
     // compila argumentos "simples" uma vez (sem tipo esperado) para pontuar as sobrecargas
-    // tupla literal é compilada com o tipo do parâmetro: F((1, 2)) serve para (byte, byte)
-    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    // tupla literal e [1, 2] são compilados com o tipo do parâmetro: F((1, 2)) serve para (byte, byte)
+    // [ ... out var n ... ] ou (… out var n …) seguido de outro argumento: a ordem das declarações fica com o servidor
+    const declares = node => { if (!node || typeof node !== "object") return false; if (node.k === "OutDecl" || node.k === "Is") return true; return Object.values(node).some(v => (Array.isArray(v) ? v.some(declares) : v && typeof v === "object" && declares(v))); };
+    argNodes.forEach((a, i) => { if (i < argNodes.length - 1 && a.e && (a.e.k === "CollExpr" || a.e.k === "Tuple") && declares(a.e)) this.unsupported(a.e, "declaração dentro de [ ] ou ( , ) usada por outro argumento"); });
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "CollExpr" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {
@@ -805,6 +916,13 @@ export function installExpressions(Compiler) {
         if (p.mod === "params" && !(n === m.params.length && pre[i] && pre[i].t && pre[i].t.arr)) pt = pt.arr || pt;
         const a = argNodes[i];
         if ((a.mod || null) !== ((p.mod === "params" ? null : p.mod) || null)) return -1;
+        if (a.e && a.e.k === "CollExpr") {
+          // [1, 2] só serve para parâmetros que aceitam a coleção (com params, também o vetor inteiro)
+          // escopo de rascunho: out var dentro de [ ] não fica declarado duas vezes
+          const fits = t => { try { this.compileExpr(a.e, new sc.constructor(sc), t); return true; } catch (err) { if (err instanceof CompileError) return false; throw err; } };
+          if (fits(pt) || (p.mod === "params" && n === m.params.length && fits(p.type))) { s += 2; continue; }
+          return -1;
+        }
         if (a.e && a.e.k === "Tuple") {
           // compila num escopo de rascunho: out var / padrões dentro da tupla não ficam declarados duas vezes
           try { const c = this.compileExpr(a.e, new sc.constructor(sc), pt); if (!canImplicit(c.t, pt)) return -1; s += sameType(c.t, pt) ? 3 : 2; continue; }
@@ -868,6 +986,14 @@ export function installExpressions(Compiler) {
       if (p.mod === "params") {
         const elemT = p.type.arr || "dynamic";
         if (n === ps.length && pre[i] && pre[i].t && pre[i].t.arr) { args.push(this.coerce(pre[i], p.type, argNodes[i].e)); break; }
+        // F([1, 2]) com params int[]: a expressão de coleção já é o vetor inteiro
+        if (n === ps.length && argNodes[i].e.k === "CollExpr") {
+          // forma não expandida só se os itens couberem no vetor inteiro (params int[][] com [1, 2] é um item só)
+          let whole = null;
+          try { this.compileExpr(argNodes[i].e, new sc.constructor(sc), p.type); whole = true; } catch (err) { if (!(err instanceof CompileError)) throw err; }
+          if (whole) whole = this.compileExpr(argNodes[i].e, sc, p.type);
+          if (whole) { args.push(whole); break; }
+        }
         const items = [];
         for (let j = i; j < n; j++) items.push(this.coerce(pre[j] || this.compileExpr(argNodes[j].e, sc, elemT), elemT, argNodes[j].e));
         packed = this.buildArray(elemT, items, null, p.type);

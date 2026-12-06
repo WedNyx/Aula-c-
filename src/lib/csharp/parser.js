@@ -90,7 +90,7 @@ class Parser {
   parseCompilationUnit() {
     const unit = { usings: [], types: [], stmts: [], file: this.file };
     while (this.cur.type !== "eof") {
-      if (this.is("using") && !this.is("(", 1)) {
+      if (this.is("using") && !this.is("(", 1) && !this.isUsingDecl()) {
         const tok = this.next();
         this.accept("static");
         if (this.isIdent(0) && this.is("=", 1)) { this.next(); this.next(); }
@@ -118,6 +118,17 @@ class Parser {
       unit.stmts.push(this.parseStatement());
     }
     return unit;
+  }
+
+  // using var x = ...; / using Tipo x = ...; (e não a diretiva "using System;" ou "using X = Y;")
+  isUsingDecl() {
+    if (!this.is("using")) return false;
+    if (this.is("var", 1)) return true;
+    // using Tipo nome = ...; ou using System.IO.StringReader r = ...; (a diretiva termina em ; ou tem =)
+    let j = 1;
+    if (!this.isIdent(j)) return false;
+    while (this.is(".", j + 1) && this.isIdent(j + 2)) j += 2;
+    return this.isIdent(j + 1) || this.is("<", j + 1) || this.is("[", j + 1) || this.is("?", j + 1);
   }
 
   parseDottedName() {
@@ -388,7 +399,7 @@ class Parser {
 
   parseEmbedded() {
     const s = this.parseStatement();
-    if (s.k === "Var") this.fail("Declaração não permitida aqui: use chaves { } em volta", "CS1023", s);
+    if (s.k === "Var" || s.k === "UsingDecl") this.fail("Declaração não permitida aqui: use chaves { } em volta", "CS1023", s);
     return s;
   }
 
@@ -517,7 +528,13 @@ class Parser {
             const body = this.parseEmbedded();
             return this.node("Using", tok, { decl: d, e, body });
           }
-          if (this.is("var", 1) || this.isIdent(1)) this.unsupported("declaração using (using var ...)");
+          if (this.isUsingDecl()) {
+            this.next();
+            const d = this.tryParseLocalDecl();
+            if (!d) this.fail("Declaração esperada depois de using", "CS1001");
+            this.expect(";");
+            return this.node("UsingDecl", tok, { decl: d });
+          }
           this.fail("using só pode ficar no começo do arquivo", "CS1529");
         }
         case "unsafe": case "fixed": case "lock":
@@ -790,7 +807,9 @@ class Parser {
     const c = this.parseBinary(0);
     if (this.is("?")) {
       const tok = this.next();
-      const a = this.parseExpr();
+      (this.condStack ||= []).push(this.i - 1); // ?: que ainda esperam o seu ":" (para entender "a? [0] :")
+      let a;
+      try { a = this.parseExpr(); } finally { this.condStack.pop(); }
       this.expect(":", "CS1003");
       const b = this.parseExpr();
       return this.node("Cond", tok, { c, a, b, line: c.line, col: c.col });
@@ -942,7 +961,30 @@ class Parser {
     }
     for (;;) {
       const t = this.cur;
-      if (this.is("?.") || (this.is("?") && this.is("[", 1))) {
+      // a?[0] é acesso nulo-condicional; b ? [1] : [2] (com espaço) é o operador ?: com expressões de coleção
+      let qIdx = this.is("?") && this.is("[", 1);
+      if (qIdx && !(this.peek(1).line === t.line && this.peek(1).col === t.col + 1)) {
+        // "? [" separado: só é o operador ?: se depois do ] correspondente vier ":" (b ? [1] : [2])
+        let depth = 0, j = 1;
+        for (; this.peek(j).type !== "eof"; j++) {
+          if (this.is("[", j) || this.is("(", j) || this.is("{", j)) depth++;
+          else if (this.is("]", j) || this.is(")", j) || this.is("}", j)) { depth--; if (depth === 0) break; }
+        }
+        // conta os ":" livres até o fim da expressão: se sobrar um além dos ?: que já esperam o seu, é b ? [1] : [2]
+        let colons = 0, quests = 0, d = 0;
+        for (let k = j + 1; this.peek(k).type !== "eof"; k++) {
+          if (this.is("(", k) || this.is("[", k) || this.is("{", k)) d++;
+          else if (this.is(")", k) || this.is("]", k) || this.is("}", k)) { if (d === 0) break; d--; }
+          else if (d === 0 && (this.is(";", k) || this.is(",", k))) break;
+          else if (d === 0 && this.is("?", k) && !(this.is("[", k + 1) && this.peek(k + 1).line === this.peek(k).line && this.peek(k + 1).col === this.peek(k).col + 1)) quests++; // a?[0] não é ?:
+          else if (d === 0 && this.is(":", k)) colons++;
+        }
+        // só contam os ?: abertos no mesmo nível de parênteses que este ponto
+        const sameLevel = q => { let b = 0; for (let k = q + 1; k < this.i; k++) { const v = this.t[k].type === "punct" ? this.t[k].value : null; if (v === "(" || v === "[" || v === "{") b++; else if (v === ")" || v === "]" || v === "}") b--; } return b === 0; };
+        const pending = (this.condStack || []).filter(sameLevel).length;
+        if (this.is(":", j + 1) && colons - quests > pending) qIdx = false;
+      }
+      if (this.is("?.") || qIdx) {
         // a?.b.c() : se "a" for null, a cadeia inteira vira null (nada depois do ?. roda)
         const target = e;
         const hole = this.node("NCHole", t, {});
@@ -979,10 +1021,21 @@ class Parser {
       if (this.is("[") || this.is("?[")) {
         this.next();
         const args = [];
+        // a[^1] (contando do fim) e a[1..3] / a[..^1] (intervalos)
+        const endPart = () => {
+          if (this.is("^")) { const ht = this.next(); return this.node("FromEnd", ht, { e: this.parseUnary() }); }
+          return this.parseUnary();
+        };
         do {
-          if (this.is("^")) this.unsupported("índices a partir do fim (^1)");
-          args.push(this.parseExpr());
-          if (this.is("..")) this.unsupported("intervalos (..)");
+          let a = this.is("..") ? null : this.is("^") ? endPart() : this.parseExpr();
+          if (this.is("..")) {
+            const rt = this.next();
+            // em C# o .. liga mais forte que + - * /: a[i + 1..j] é i + (1..j), que não compila
+            if (a && (a.k === "Bin" || a.k === "Cond" || a.k === "Assign")) this.fail(`O operador "${a.op || "?:"}" não pode ser usado com um intervalo: use parênteses, como (i + 1)..j`, "CS0019", rt);
+            const to = this.is("]") || this.is(",") ? null : endPart();
+            a = this.node("Range", rt, { from: a, to });
+          }
+          args.push(a);
         } while (this.accept(","));
         this.expect("]");
         e = this.node("Index", t, { obj: e, args, line: e.line, col: e.col });
@@ -1066,7 +1119,18 @@ class Parser {
           this.expect(")");
           return this.node("Paren", t, { e: first.e });
         }
-        if (t.value === "[") this.unsupported("expressões de coleção [1, 2, 3]");
+        if (t.value === "[") {
+          // expressão de coleção (C# 12): int[] v = [1, 2, 3]; List<int> l = [..v, 4];
+          this.next();
+          const items = [];
+          while (!this.is("]")) {
+            if (this.accept("..")) items.push({ spread: true, e: this.parseExpr() });
+            else items.push({ e: this.parseExpr() });
+            if (!this.accept(",")) break;
+          }
+          this.expect("]");
+          return this.node("CollExpr", t, { items });
+        }
         break;
       }
       case "eof": this.fail("Expressão esperada, mas o arquivo terminou", "CS1733");

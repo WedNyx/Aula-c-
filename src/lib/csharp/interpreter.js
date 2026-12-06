@@ -25,7 +25,7 @@ const PRIMS = new Set(["bool", "byte", "sbyte", "char", "decimal", "double", "fl
 const ALIASES = { Int32: "int", Int64: "long", Int16: "short", Double: "double", Single: "float", Decimal: "decimal", Boolean: "bool", String: "string", Char: "char", Byte: "byte", Object: "object", UInt32: "uint", UInt64: "ulong", SByte: "sbyte", UInt16: "ushort" };
 const GENERIC_BUILTINS = new Set(["List", "Dictionary", "HashSet", "Queue", "Stack", "IEnumerable", "ICollection", "IList", "IReadOnlyList", "IReadOnlyCollection", "KeyValuePair", "SortedDictionary", "SortedSet", "SortedList", "IOrderedEnumerable", "Nullable", "IDictionary", "ISet"]);
 const SIMPLE_BUILTINS = new Set(["StringBuilder", "Random", "DateTime", "TimeSpan", "ConsoleKeyInfo", "Exception", ...EXC_TYPES]);
-const KNOWN_UNSUPPORTED_TYPES = new Set(["Task", "Thread", "Stopwatch", "File", "StreamReader", "StreamWriter", "Regex", "Tuple", "ValueTuple", "LinkedList", "BigInteger", "Guid", "HttpClient", "Process", "CultureInfo", "Timer", "Func", "Action", "Predicate", "Comparison", "Lazy", "Span", "Memory", "IComparable", "IComparer", "IEquatable", "IDisposable", "Enum", "Type", "Attribute", "DateOnly", "TimeOnly", "Encoding", "Path", "Directory", "Environment", "Array", "Math", "Console", "Convert"]);
+const KNOWN_UNSUPPORTED_TYPES = new Set(["Task", "Thread", "Stopwatch", "File", "StreamReader", "StreamWriter", "StringReader", "StringWriter", "TextReader", "TextWriter", "Stream", "MemoryStream", "FileStream", "BinaryReader", "BinaryWriter", "FileInfo", "DirectoryInfo", "Regex", "Tuple", "ValueTuple", "LinkedList", "BigInteger", "Guid", "HttpClient", "Process", "CultureInfo", "Timer", "Func", "Action", "Predicate", "Comparison", "Lazy", "Span", "Memory", "IComparable", "IComparer", "IEquatable", "IDisposable", "Enum", "Type", "Attribute", "DateOnly", "TimeOnly", "Encoding", "Path", "Directory", "Environment", "Array", "Math", "Console", "Convert"]);
 
 const ZERO_CHAR = "\0";
 
@@ -895,10 +895,10 @@ export class Compiler {
     return this.compileStmtList(block.body, inner, block);
   }
 
-  compileStmtList(stmts, sc, node) {
+  compileStmtList(stmts, sc, node, nested = false) {
     // funções locais podem ser chamadas antes de declaradas: registra primeiro
     const localFns = [];
-    for (const st of stmts) {
+    for (const st of nested ? [] : stmts) {
       if (st.k === "LocalFunc") {
         const m = st.method;
         if (sc.conflict(m.name)) this.err(m, "CS0128", `Uma variável local ou função chamada ${Q(m.name)} já está definida neste escopo`);
@@ -911,6 +911,19 @@ export class Compiler {
     for (let i = 0; i < stmts.length; i++) {
       const st = stmts[i];
       if (st.k === "LocalFunc") continue;
+      if (st.k === "UsingDecl") {
+        // using var x = ...; vale até o fim do bloco: o resto do bloco roda "dentro" do using, no mesmo escopo
+        const rest = stmts.slice(i + 1).filter(x => x.k !== "LocalFunc");
+        compiled.push(this.compileUsing(st, sc, () => {
+          const parts = [];
+          for (let k = 0; k < rest.length; k++) {
+            if (rest[k].k === "UsingDecl") { parts.push(this.compileStmtList(rest.slice(k), sc, node, true)); break; }
+            parts.push(this.compileStmt(rest[k], sc));
+          }
+          return parts.length === 0 ? { s: () => 0 } : parts.length === 1 ? parts[0] : this.seq(parts);
+        }));
+        break;
+      }
       compiled.push(this.compileStmt(st, sc));
     }
     // corpos depois dos comandos: assim enxergam as variáveis do bloco (int x = 3; int F() => x;)
@@ -1024,6 +1037,7 @@ export class Compiler {
       case "Try": return this.compileTry(st, sc);
       case "Switch": return this.compileSwitch(st, sc);
       case "Using": return this.compileUsing(st, sc);
+      case "UsingDecl": this.unsupported(st, "using var dentro de um case do switch");
       case "Deconstruct": return this.compileDeconstruct(st, sc);
       case "LocalFunc": return { s: () => 0 };
       default: this.unsupported(st, `o comando ${st.k}`);
@@ -1115,6 +1129,7 @@ export class Compiler {
       let type = declType;
       let init = null;
       if (d.init) {
+        if (d.init.k === "CollExpr" && !type) this.err(d.init, "CS9176", "Não há tipo de destino para a expressão de coleção (escreva o tipo, como int[] ou List<int>, em vez de var)");
         if (d.init.k === "ArrLit") {
           if (!type) this.err(d.init, "CS0820", "Não é possível atribuir um inicializador de matriz a uma variável de tipo implícito (use new[] { ... })");
           init = this.compileArrLit(d.init, type, sc);
@@ -1470,8 +1485,8 @@ export class Compiler {
     return this.seq(parts);
   }
 
-  compileUsing(st, sc) {
-    const inner = new Scope(sc);
+  compileUsing(st, sc, restOfBlock = null) {
+    const inner = restOfBlock ? sc : new Scope(sc);
     const slot = inner.fn.alloc();
     let init;
     const resources = [];
@@ -1492,7 +1507,7 @@ export class Compiler {
         this.unsupported(st, `using com ${typeName(t)}`);
       }
     }
-    const body = this.compileStmt(st.body, new Scope(inner));
+    const body = restOfBlock ? restOfBlock() : this.compileStmt(st.body, new Scope(inner));
     const self = this;
     return this.mkG(function* (fr) {
       // using (R a = ..., b = ...): se o b falhar ao ser criado, o a já criado ainda é descartado
@@ -1689,6 +1704,7 @@ export class Compiler {
     switch (s.k) {
       case "Return": case "Throw": case "Break": case "Continue": return false;
       case "Block": return this.canCompleteList(s.body);
+      case "Using": return this.canComplete(s.body);
       case "If": return !s.els || this.canComplete(s.then) || this.canComplete(s.els);
       case "While": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body));
       case "DoWhile": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body)) && (this.canComplete(s.body) || this.hasContinue(s.body) || this.hasBreak(s.body) || !this.isTrueLit(s.cond));
@@ -1716,6 +1732,7 @@ export class Compiler {
     switch (s.k) {
       case "Break": return true;
       case "Block": return s.body.some(x => this.hasBreak(x, inSwitch));
+      case "Using": return this.hasBreak(s.body, inSwitch);
       case "If": return this.hasBreak(s.then, inSwitch) || this.hasBreak(s.els, inSwitch);
       case "Try": return this.hasBreak(s.block, inSwitch) || s.catches.some(c => this.hasBreak(c.block, inSwitch)) || this.hasBreak(s.fin, inSwitch);
       case "Switch": return false; // break dentro do switch interno pertence a ele
@@ -1726,6 +1743,7 @@ export class Compiler {
     if (!s) return false;
     if (s.k === "Continue") return true;
     if (s.k === "Block") return s.body.some(x => this.hasContinue(x));
+    if (s.k === "Using") return this.hasContinue(s.body);
     if (s.k === "If") return this.hasContinue(s.then) || this.hasContinue(s.els);
     return false;
   }
@@ -1734,7 +1752,7 @@ export class Compiler {
 function hasCleanup(node) {
   if (!node || typeof node !== "object") return false;
   if (Array.isArray(node)) return node.some(hasCleanup);
-  if ((node.k === "Try" && node.fin) || node.k === "Using") return true;
+  if ((node.k === "Try" && node.fin) || node.k === "Using" || node.k === "UsingDecl") return true;
   if (node.k === "Lambda" || node.k === "LocalFunc") return false;
   for (const k in node) { const v = node[k]; if (v && typeof v === "object" && hasCleanup(v)) return true; }
   return false;

@@ -1,5 +1,22 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.12.1', title: 'Ajustes nas tuplas', date: '2026-12-06', changes: [
+    'Tupla guardada em dynamic vira uma cópia: mudar a original depois não muda a de dynamic.',
+    'Converter uma tupla para outra, como (float, int) para (double, int), mostra os valores com os tipos novos.',
+    'out var dentro de uma tupla passada a um método, como F((int.TryParse("1", out var n), n)), funciona.',
+    'for (var (i, j) = (0, 2); ...) vai para o compilador do servidor em vez de dar erro.',
+  ], highlights: [
+    'Tuplas mais fiéis ao .NET em dynamic, conversões e out var.',
+  ] },
+  { version: '1.12.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
+    'Contar do fim com ^: vetor[^1] é o último item, texto[^2] o penúltimo caractere.',
+    'Intervalos com ..: texto[0..3], vetor[1..^1] e texto[4..] pegam um pedaço, como no .NET.',
+    'Expressões de coleção do C# 12: int[] v = [1, 2, 3]; List<int> l = [..v, 4]; e listas vazias com [].',
+    'using var arquivo = ...; fecha o recurso no fim do bloco, sem precisar de chaves.',
+    'Esses recursos agora rodam direto no navegador, sem depender do compilador do servidor.',
+  ], highlights: [
+    'v[^1], texto[1..3], [1, 2, 3] e using var rodam no terminal do navegador.',
+  ] },
   { version: '1.11.0', title: 'Tuplas no navegador', date: '2026-12-05', changes: [
     'Tuplas rodam direto no terminal do navegador: var t = (1, "a"); (string Nome, int Idade) p = ("Ana", 30);',
     'Métodos podem devolver mais de um valor: static (int Min, int Max) Extremos(int[] v) e depois r.Min, r.Max.',
