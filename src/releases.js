@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.12.1', title: 'Ajustes nas tuplas', date: '2026-12-06', changes: [
+    'Tupla guardada em dynamic vira uma cópia: mudar a original depois não muda a de dynamic.',
+    'Converter uma tupla para outra, como (float, int) para (double, int), mostra os valores com os tipos novos.',
+    'out var dentro de uma tupla passada a um método, como F((int.TryParse("1", out var n), n)), funciona.',
+    'for (var (i, j) = (0, 2); ...) vai para o compilador do servidor em vez de dar erro.',
+  ], highlights: [
+    'Tuplas mais fiéis ao .NET em dynamic, conversões e out var.',
+  ] },
   { version: '1.12.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
     'Contar do fim com ^: vetor[^1] é o último item, texto[^2] o penúltimo caractere.',
     'Intervalos com ..: texto[0..3], vetor[1..^1] e texto[4..] pegam um pedaço, como no .NET.',
