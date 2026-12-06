@@ -391,6 +391,7 @@ export function formatDecimal(v) {
     return t;
   }
   if (v === 0) return "0";
+  if (Number.isSafeInteger(v)) return String(v); // inteiro vindo de long (1000000000000001) é exato
   const r = Number(v.toPrecision(15));
   return plainNumber(r);
 }
@@ -736,7 +737,7 @@ export function compareValues(a, b) {
 }
 
 // número comum só entra na comparação exata quando ele mesmo é um decimal curto (1.5, não 1.5000000000000002)
-const finiteOrDec = x => x instanceof CsDecimal || (typeof x === "number" && Number.isFinite(x) && Number(x.toPrecision(15)) === x);
+const finiteOrDec = x => x instanceof CsDecimal || (typeof x === "number" && Number.isFinite(x) && (Number.isSafeInteger(x) || Number(x.toPrecision(15)) === x));
 const decPair = (a, b) => (a instanceof CsDecimal || b instanceof CsDecimal) && finiteOrDec(a) && finiteOrDec(b);
 export function valuesEqual(a, b) {
   if (decPair(a, b)) return decCmp(a, b) === 0;
