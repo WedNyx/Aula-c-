@@ -433,6 +433,10 @@ class Parser {
           this.next(); this.expect("(");
           let init = [];
           if (!this.is(";")) {
+            // for (var (i, j) = ...; ...): desconstrução no for vai para o servidor
+            const sv = this.i, dt = this.tryParseDeconstructTargets();
+            if (dt && this.is("=")) this.unsupported("desconstrução na inicialização do for");
+            this.i = sv;
             const decl = this.tryParseLocalDecl();
             if (decl) init = [decl];
             else { do init.push(this.node("Expr", this.cur, { e: this.parseExpr() })); while (this.accept(",")); }

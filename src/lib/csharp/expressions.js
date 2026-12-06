@@ -976,7 +976,8 @@ export function installExpressions(Compiler) {
           return -1;
         }
         if (a.e && a.e.k === "Tuple") {
-          try { const c = this.compileExpr(a.e, sc, pt); if (!canImplicit(c.t, pt)) return -1; s += sameType(c.t, pt) ? 3 : 2; continue; }
+          // compila num escopo de rascunho: out var / padrões dentro da tupla não ficam declarados duas vezes
+          try { const c = this.compileExpr(a.e, new sc.constructor(sc), pt); if (!canImplicit(c.t, pt)) return -1; s += sameType(c.t, pt) ? 3 : 2; continue; }
           catch (err) { if (err instanceof CompileError) return -1; throw err; }
         }
         if (!pre[i]) { s += 1; continue; }
