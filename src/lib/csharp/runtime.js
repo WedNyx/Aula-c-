@@ -540,7 +540,7 @@ function customNumberFormat(v, spec, isDec = false) {
   const sections = spec.split(";");
   let fmt = sections[0];
   if (v < 0 && sections[1]) { fmt = sections[1]; v = neg_(v); }
-  else if (v === 0 && sections[2]) fmt = sections[2];
+  else if (+v === 0 && sections[2]) fmt = sections[2]; // +v: decimal (CsDecimal) também conta como zero
   const first = fmt.search(/[0#]/);
   if (first < 0) return fmt;
   let last = -1;
