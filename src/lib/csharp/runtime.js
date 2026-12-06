@@ -688,7 +688,7 @@ export function compareStrings(a, b) {
 }
 
 export function compareValues(a, b) {
-  if ((a instanceof CsDecimal && (typeof b === "number" || b instanceof CsDecimal)) || (b instanceof CsDecimal && typeof a === "number")) return decCmp(a, b);
+  if (decPair(a, b)) return decCmp(a, b);
   if (a instanceof CsDecimal) a = a.v;
   if (b instanceof CsDecimal) b = b.v;
   if (a === b) return 0;
@@ -716,8 +716,10 @@ export function compareValues(a, b) {
   return 0;
 }
 
+const finiteOrDec = x => x instanceof CsDecimal || (typeof x === "number" && Number.isFinite(x));
+const decPair = (a, b) => (a instanceof CsDecimal || b instanceof CsDecimal) && finiteOrDec(a) && finiteOrDec(b);
 export function valuesEqual(a, b) {
-  if ((a instanceof CsDecimal && (typeof b === "number" || b instanceof CsDecimal)) || (b instanceof CsDecimal && typeof a === "number")) return decCmp(a, b) === 0;
+  if (decPair(a, b)) return decCmp(a, b) === 0;
   if (a instanceof CsDecimal) a = a.v; // 1.50m == 1.5m (a escala não conta na comparação)
   if (b instanceof CsDecimal) b = b.v;
   if (a === b) return true;
@@ -736,12 +738,17 @@ export function valuesEqual(a, b) {
 // chave para Dictionary/HashSet: tipos primitivos viram string única, objetos usam a referência
 // chave de decimal: o número comum quando ele é exato (1,50m e 1,5 são a mesma chave);
 // senão o texto exato sem zeros à direita (1m/3m e 0,3333333333333333333333333334m são chaves diferentes)
-function decKey(v) {
-  if (v.m === undefined) return v.v;
+// devolve { n } quando um número do JS representa o valor exatamente, ou { t } com o texto exato normalizado
+function decCanon(v) {
+  if (v.m === undefined) return { n: v.v };
   let t = partsToString(v.m, v.s);
   if (t.includes(".")) t = t.replace(/0+$/, "").replace(/\.$/, "");
-  return formatDecimal(Number(t)) === t ? Number(t) : "dec:" + t;
+  const n = Number(t);
+  if (!t.includes(".") ? BigInt(n) === BigInt(t) : formatDecimal(n) === t) return { n: n === 0 ? 0 : n };
+  return { t };
 }
+// Symbol.for: o mesmo texto dá a mesma chave, e nunca colide com uma string do aluno
+function decKey(v) { const c = decCanon(v); return "n" in c ? c.n : Symbol.for("decimal:" + c.t); }
 export function keyOf(v) {
   if (v instanceof CsDecimal) return decKey(v);
   if (v instanceof CsEnumVal) return v;
@@ -755,8 +762,7 @@ export function keyOf(v) {
 }
 function structuralKey(v) {
   if (v === null || v === undefined) return "null";
-  if (v instanceof CsDecimal) v = decKey(v);
-  if (typeof v === "string" && v.startsWith("dec:")) return v;
+  if (v instanceof CsDecimal) { const c = decCanon(v); if ("t" in c) return "d" + c.t; v = c.n; }
   if (typeof v === "string") return "s" + JSON.stringify(v);
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
