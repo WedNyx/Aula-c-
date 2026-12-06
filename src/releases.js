@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.13.0', title: 'typeof e GetType()', date: '2026-12-06', changes: [
+    'typeof(int) e x.GetType() rodam no navegador e mostram o nome do .NET: System.Int32, System.Collections.Generic.List`1[System.String].',
+    'Type tem Name, FullName e Namespace, e dá para comparar: animal.GetType() == typeof(Cachorro).',
+    'GetType() sem "this." dentro de uma classe funciona, como em ToString() => GetType().Name.',
+    'Objetos sem ToString próprio mostram o nome completo, com o namespace (Aula.Pessoa), como no .NET.',
+  ], highlights: [
+    'typeof(int) e objeto.GetType().Name rodam no terminal do navegador.',
+  ] },
   { version: '1.12.0', title: 'Mais C# moderno no navegador', date: '2026-12-05', changes: [
     'Contar do fim com ^: vetor[^1] é o último item, texto[^2] o penúltimo caractere.',
     'Intervalos com ..: texto[0..3], vetor[1..^1] e texto[4..] pegam um pedaço, como no .NET.',

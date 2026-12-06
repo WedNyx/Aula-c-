@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -24,7 +24,7 @@ export class ExitSignal extends Error { constructor(code) { super("exit"); this.
 const PRIMS = new Set(["bool", "byte", "sbyte", "char", "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort", "object", "string", "void"]);
 const ALIASES = { Int32: "int", Int64: "long", Int16: "short", Double: "double", Single: "float", Decimal: "decimal", Boolean: "bool", String: "string", Char: "char", Byte: "byte", Object: "object", UInt32: "uint", UInt64: "ulong", SByte: "sbyte", UInt16: "ushort" };
 const GENERIC_BUILTINS = new Set(["List", "Dictionary", "HashSet", "Queue", "Stack", "IEnumerable", "ICollection", "IList", "IReadOnlyList", "IReadOnlyCollection", "KeyValuePair", "SortedDictionary", "SortedSet", "SortedList", "IOrderedEnumerable", "Nullable", "IDictionary", "ISet"]);
-const SIMPLE_BUILTINS = new Set(["StringBuilder", "Random", "DateTime", "TimeSpan", "ConsoleKeyInfo", "Exception", ...EXC_TYPES]);
+const SIMPLE_BUILTINS = new Set(["StringBuilder", "Type", "Random", "DateTime", "TimeSpan", "ConsoleKeyInfo", "Exception", ...EXC_TYPES]);
 const KNOWN_UNSUPPORTED_TYPES = new Set(["Task", "Thread", "Stopwatch", "File", "StreamReader", "StreamWriter", "StringReader", "StringWriter", "TextReader", "TextWriter", "Stream", "MemoryStream", "FileStream", "BinaryReader", "BinaryWriter", "FileInfo", "DirectoryInfo", "Regex", "Tuple", "ValueTuple", "LinkedList", "BigInteger", "Guid", "HttpClient", "Process", "CultureInfo", "Timer", "Func", "Action", "Predicate", "Comparison", "Lazy", "Span", "Memory", "IComparable", "IComparer", "IEquatable", "IDisposable", "Enum", "Type", "Attribute", "DateOnly", "TimeOnly", "Encoding", "Path", "Directory", "Environment", "Array", "Math", "Console", "Convert"]);
 
 const ZERO_CHAR = "\0";
@@ -135,7 +135,7 @@ export class Compiler {
         this.err(decl, "CS0101", `O namespace global já contém uma definição para ${Q(decl.name)}`);
       }
       if (decl.k === "Enum") {
-        const en = { name: decl.name, members: new Map(), byValue: new Map(), cache: new Map(), decl, file };
+        const en = { name: decl.name, members: new Map(), byValue: new Map(), cache: new Map(), decl, file, outer };
         this.enums.set(decl.name, en);
         allTypes.push(en);
         return;
@@ -777,7 +777,7 @@ export class Compiler {
     if (to.en) return v instanceof CsEnumVal ? v : enumValue(to.en, v);
     if (to.cls && v instanceof CsObject) {
       for (let c = v.cls; c; c = c.base) if (c === to.cls || (c.ifaceNames || []).includes(to.cls.name)) return v;
-      throw exc("InvalidCastException", `Unable to cast object of type '${v.cls.name}' to type '${to.cls.name}'.`);
+      throw exc("InvalidCastException", `Unable to cast object of type '${userTypeFullName(v.cls)}' to type '${userTypeFullName(to.cls)}'.`);
     }
     return v;
   }
@@ -797,7 +797,7 @@ export class Compiler {
     if (v instanceof CsDecimal) return "System.Decimal";
     if (typeof v === "number") return Number.isInteger(v) ? "System.Int32" : "System.Double";
     if (typeof v === "boolean") return "System.Boolean";
-    if (v instanceof CsObject) return v.cls.name;
+    if (v instanceof CsObject) return userTypeFullName(v.cls);
     if (v instanceof CsList) return dotnetTypeName({ gen: "List", args: [v.elemType] });
     if (v instanceof CsArray) return dotnetTypeName({ arr: v.elemType, dims: v.dims.length });
     return "System.Object";
@@ -822,11 +822,12 @@ export class Compiler {
       const m = this.findToString(v.cls);
       if (m) return this.str(this.invokeSync(m, v, []), "string");
       if (v.cls.isRecord) return this.recordString(v);
-      if (v.cls.baseName && v.f.Message !== undefined) return `${v.cls.name}: ${v.f.Message}`;
-      return v.cls.name;
+      if (v.cls.baseName && v.f.Message !== undefined) return `${userTypeFullName(v.cls)}: ${v.f.Message}`;
+      return userTypeFullName(v.cls);
     }
     if (v instanceof CsEnumVal) return v.name;
     if (v instanceof CsStringBuilder) return v.s;
+    if (v instanceof CsType) return v.full;
     if (v instanceof CsKeyValue) return `[${this.str(v.Key, v.kt)}, ${this.str(v.Value, v.vt)}]`;
     if (v instanceof CsDateTime) return formatDate(v.d, "G");
     if (v instanceof CsTimeSpan) return formatTimeSpan(v.ms);

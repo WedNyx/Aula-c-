@@ -7,7 +7,7 @@ import {
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
-  CsDecimal, mkDec, decScale, CsTuple,
+  CsDecimal, mkDec, decScale, CsTuple, userTypeFullName, CsType, typeObj,
 } from "./runtime.js";
 import { canImplicit, promote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isEnumerable, sameType, EXC_TYPES } from "./types.js";
 import { suggest, ExitSignal } from "./interpreter.js";
@@ -883,6 +883,7 @@ export class Builtins {
     if (t.cls) return "object";
     if (t.fn) return "fn";
     if (t === "StringBuilder") return "sb";
+    if (t === "Type") return "type";
     if (t === "Random") return "random";
     if (t === "DateTime") return "datetime";
     if (t === "TimeSpan") return "timespan";
@@ -910,6 +911,7 @@ export class Builtins {
     if (v instanceof CsEnumVal) return "enum";
     if (v instanceof CsException) return "exception";
     if (v instanceof CsKeyInfo) return "keyinfo";
+    if (v instanceof CsType) return "type";
     if (v instanceof CsObject) return "object";
     return null;
   }
@@ -983,6 +985,11 @@ export class Builtins {
         if (name === "InnerException") return { t: "Exception", get: v => (v instanceof CsObject ? v.f.InnerException ?? null : v.inner ? v.inner.obj || v.inner : null) };
         if (name === "Source") return { t: "string", get: () => "Aula" };
         break;
+      case "type":
+        if (name === "Name") return { t: "string", get: v => v.name };
+        if (name === "FullName") return { t: "string", get: v => v.full };
+        if (name === "Namespace") return { t: "string", get: v => v.ns };
+        break;
       case "keyinfo":
         if (name === "KeyChar") return { t: "char", get: v => v.keyChar };
         if (name === "Key") return { t: "dynamic", get: v => v.keyChar };
@@ -1026,7 +1033,7 @@ export class Builtins {
     return {
       string: ["Length"], array: ["Length", "Rank"], list: ["Count", "Capacity"], dict: ["Count", "Keys", "Values"], set: ["Count"], queue: ["Count"], stack: ["Count"],
       kv: ["Key", "Value"], nullable: ["HasValue", "Value"], sb: ["Length"], datetime: ["Year", "Month", "Day", "Hour", "Minute", "Second", "DayOfWeek", "Date"],
-      timespan: ["TotalSeconds", "TotalMinutes", "TotalHours", "TotalDays", "TotalMilliseconds", "Days", "Hours", "Minutes", "Seconds", "Milliseconds"], exception: ["Message", "StackTrace"], keyinfo: ["KeyChar", "Key"],
+      timespan: ["TotalSeconds", "TotalMinutes", "TotalHours", "TotalDays", "TotalMilliseconds", "Days", "Hours", "Minutes", "Seconds", "Milliseconds"], exception: ["Message", "StackTrace"], keyinfo: ["KeyChar", "Key"], type: ["Name", "FullName", "Namespace"],
     }[kind] || [];
   }
   methodNames(kind) {
@@ -1054,6 +1061,7 @@ export class Builtins {
       object: ["ToString", "Equals", "GetHashCode", "GetType"],
       kv: ["ToString", "Deconstruct"],
       keyinfo: [],
+      type: ["ToString", "Equals", "GetHashCode"],
     }[kind] || [];
     return m;
   }
@@ -1096,9 +1104,12 @@ export class Builtins {
       const self = this;
       return c.mapE(obj, "string", v => { if (v === null || v === undefined) throw nullRef(); return self.str(v, t); });
     }
-    if (name === "GetType") this.unsupported(node, "GetType()");
+    if (name === "GetType") {
+      this.arity(argNodes, node, typeName(t), name, 0);
+      return c.getTypeOf(obj, node);
+    }
     if (name === "GetHashCode") return c.mapE(obj, "int", v => (v instanceof CsDecimal ? v.v | 0 : typeof v === "number" ? v | 0 : typeof v === "string" ? [...v].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0) : 0));
-    if (name === "Equals" && ["object", "tuple", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb"].includes(kind)) {
+    if (name === "Equals" && ["object", "tuple", "num", "char", "bool", "enum", "kv", "datetime", "timespan", "array", "list", "dict", "set", "exception", "keyinfo", "random", "sb", "type"].includes(kind)) {
       this.arity(argNodes, node, typeName(t), name, 1);
       const [a] = this.args(argNodes, sc);
       // ('a', 1).Equals(("a", 1)) é false: (char, int) e (string, int) são tipos diferentes
@@ -1158,6 +1169,7 @@ export class Builtins {
     if (name === "ToString") return this.fn("string", [obj, ...cs], (v, f) => { if (v === null || v === undefined) throw nullRef(); return f !== undefined ? c.fmt(v, Number.isInteger(v) ? "int" : "double", f) : self.str(v); });
     if (name === "Equals") return this.fn("bool", [obj, ...cs], (v, w) => valuesEqual(v, w));
     if (name === "GetHashCode") return this.fn("int", [obj], () => 0);
+    if (name === "GetType") this.unsupported(node, "GetType() em dynamic/object");
     if (name === "CompareTo") return this.fn("int", [obj, ...cs], (v, w) => compareValues(v, w));
     return c.E("dynamic", null, function* (fr) {
       const v = obj.s ? obj.s(fr) : yield* obj.g(fr);

@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale, CsSet, CsTuple, copyVal,
+  CsDecimal, mkDec, decScale, CsSet, CsTuple, copyVal, userTypeFullName, CsType, typeObj, DOTNET_NAMES,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -74,7 +74,13 @@ export function installExpressions(Compiler) {
         const st = this.compileThrow({ e: e.e, line: e.line, col: e.col }, sc);
         return this.E("dynamic", null, function* (fr) { yield* st.g(fr); });
       }
-      case "Typeof": this.unsupported(e, "typeof");
+      case "Typeof": {
+        // typeof(int) é System.Int32: um objeto Type por tipo, então == funciona
+        const T = this.resolveType(e.type, sc);
+        if (!this.typeNameKnown(T, true)) this.unsupported(e, `typeof(${typeName(T)})`);
+        const ty = typeObj(T);
+        return this.E("Type", () => ty);
+      }
       case "Base": this.err(e, "CS0175", 'Uso da palavra-chave "base" não é válido neste contexto (use base.Metodo())');
       case "OutDecl": this.err(e, "CS1525", "Declaração out só pode aparecer como argumento");
       default: this.unsupported(e, `a expressão ${e.k}`);
@@ -563,6 +569,42 @@ export function installExpressions(Compiler) {
   };
 
   // ============================================================ indexadores
+  // o navegador só mostra o nome .NET de tipos que ele conhece por inteiro
+  const TYPE_GEN_OK = ["List", "Dictionary", "HashSet", "Queue", "Stack", "KeyValuePair"];
+  const TYPE_SIMPLE_OK = ["DateTime", "TimeSpan", "Random"];
+  P.typeNameKnown = function (t, isTypeof) {
+    if (!t) return false;
+    if (typeof t === "string") return t === "dynamic" ? false : (t in DOTNET_NAMES && t !== "void") || TYPE_SIMPLE_OK.includes(t) || (isTypeof && ["Type", "Exception", "void"].includes(t));
+    if (t.arr) return this.typeNameKnown(t.arr, isTypeof);
+    if (t.tuple) return t.tuple.length <= 7 && t.tuple.every(x => this.typeNameKnown(x, isTypeof));
+    if (t.gen) return TYPE_GEN_OK.includes(t.gen) && !t.sorted && t.args.every(x => x === "dynamic" || this.typeNameKnown(x, isTypeof));
+    if (t.nullable) return this.typeNameKnown(t.nullable, isTypeof);
+    if (t.en) return true;
+    if (t.cls) return !(t.cls.typeParams && t.cls.typeParams.length);
+    return false;
+  };
+
+  // x.GetType(): o tipo exato do valor
+  P.getTypeOf = function (obj, node) {
+    const t = obj.t;
+    if (t && t.cls && !(t.cls.typeParams && t.cls.typeParams.length) && t.cls.kind !== "interface") {
+      // classe: o objeto pode ser de uma classe filha, então o tipo vem do valor
+      const cls = t.cls;
+      for (const k of this.classes.values()) {
+        if (!(k.typeParams && k.typeParams.length)) continue;
+        for (let b = k.base; b; b = b.base) if (b === cls) this.unsupported(node, "GetType() com classe genérica filha");
+      }
+      return this.mapE(obj, "Type", v => { if (v === null || v === undefined) throw nullRef(); return typeObj(v instanceof CsObject ? { cls: v.cls } : t); });
+    }
+    if (t && t.arr && t.arr.cls && t.arr.cls.kind !== "struct") this.unsupported(node, "GetType() em vetor de classes");
+    const st = t && t.nullable ? t.nullable : t;
+    if (st !== "object" && !(st && st.cls) && this.typeNameKnown(st, false)) {
+      const ty = typeObj(st);
+      return this.mapE(obj, "Type", v => { if (v === null || v === undefined) throw nullRef(); return ty; });
+    }
+    this.unsupported(node, `GetType() em ${typeName(t)}`);
+  };
+
   P.indexLV = function (e, sc) {
     if (e.args.some(a => a.k === "Range")) return this.rangeLV(e, sc);
     const obj = this.compileExpr(e.obj, sc);
@@ -786,6 +828,11 @@ export function installExpressions(Compiler) {
         if (mem) return this.callDelegate(this.readLV(this.memberLV(mem, null, sc, callee)), e, sc, name);
       }
       if (name === "nameof") return this.E("string", () => "");
+      // GetType() / ToString() sem "this." dentro de um método de instância
+      if (cls && !sc.fn.isStatic && ["GetType", "ToString", "GetHashCode", "Equals"].includes(name)) {
+        const thisNode = { k: "This", line: callee.line, col: callee.col };
+        return this.compileCall({ ...e, callee: { ...callee, k: "Member", obj: thisNode, name } }, sc, expected);
+      }
       // nome desconhecido
       this.compileName(callee, sc);
     }
