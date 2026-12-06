@@ -103,6 +103,19 @@ export function installExpressions(Compiler) {
     if (t === "int" && expected === "float") { /* int literal em float: conversão normal */ }
     if (t === "null") return this.E("null", () => null, null, { cv: null });
     // 1.50m guarda as duas casas (escala 2), como no .NET
+    if (t === "decimal" && typeof v === "number" && e.raw && /[eE]/.test(e.raw)) {
+      // 1.234567890123456789e0m: aplica o expoente no texto, sem passar pelo double
+      const mm = /^([0-9_]*\.?[0-9_]*)[eE]([+-]?\d+)/.exec(e.raw.replace(/_/g, ""));
+      if (mm) {
+        const [ip, fp = ""] = mm[1].split(".");
+        let digits = (ip || "0") + fp, scale = fp.length - Number(mm[2]);
+        if (scale < 0) { digits += "0".repeat(-scale); scale = 0; }
+        if (scale > 0) digits = digits.padStart(scale + 1, "0");
+        const txt = (v < 0 || Object.is(v, -0) ? "-" : "") + (scale > 0 ? digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) : digits);
+        try { v = decFromString(txt); }
+        catch (ex) { if (ex instanceof CsException) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`); throw ex; }
+      }
+    }
     if (t === "decimal" && typeof v === "number" && e.raw && !/[eE]/.test(e.raw)) {
       const digits = e.raw.replace(/_/g, "");
       const i = digits.indexOf(".");
@@ -1527,7 +1540,7 @@ export function installExpressions(Compiler) {
     else if (T === "decimal") step = v => decAdd(v, d); // 1.50m++ continua com duas casas
     else if (isNumeric(T)) step = v => v + d;
     else if (T && T.en) step = v => enumValue(T.en, v.value + d);
-    else if (isDyn(T)) step = v => codeOf(v) + d;
+    else if (isDyn(T)) step = v => (v instanceof CsDecimal ? decAdd(v, d) : codeOf(v) + d);
     else this.err(e, "CS0023", `O operador ${Q(e.op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);
     if (t && t.nullable) { const s0 = step; step = v => (v === null ? null : s0(v)); }
     const prefix = e.prefix;

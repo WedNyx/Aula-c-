@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber, decRound,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -745,6 +745,15 @@ export class Compiler {
     }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
+    if (isIntegral(to) && from === "decimal") {
+      // (int)0.9999999999999999999999999999m é 0: trunca a mantissa exata; fora do intervalo o .NET dá OverflowException
+      const R = { sbyte: [-128, 127, "a signed byte"], byte: [0, 255, "an unsigned byte"], short: [-32768, 32767, "an Int16"], ushort: [0, 65535, "a UInt16"], int: [-2147483648, 2147483647, "an Int32"], uint: [0, 4294967295, "a UInt32"], long: [-(2 ** 63), 2 ** 63 - 1, "an Int64"], ulong: [0, 2 ** 64 - 1, "a UInt64"] }[to];
+      return v => {
+        const r = +decRound(v, 0, 2);
+        if (R && (r < R[0] || r > R[1])) throw exc("OverflowException", `Value was either too large or too small for ${R[2]}.`);
+        return r === 0 ? 0 : r;
+      };
+    }
     if (isIntegral(to) && (from === "double" || from === "float" || from === "decimal")) {
       return v => {
         v = +v;

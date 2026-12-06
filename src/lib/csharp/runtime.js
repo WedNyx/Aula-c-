@@ -439,6 +439,11 @@ export function formatNumber(v, t) {
 
 // arredondamento "longe do zero" usado pelas formatações (F2, N2...)
 function toFixedAway(v, d) {
+  if (v instanceof CsDecimal) { // decimal exato: arredonda longe do zero e completa as casas
+    const r = decParts(decRound(v, d, 1));
+    const [ip, fp = ""] = partsToString(r.m < 0n ? -r.m : r.m, r.s).split(".");
+    return (r.m < 0n ? "-" : "") + ip + (d > 0 ? "." + fp.padEnd(d, "0") : "");
+  }
   if (!Number.isFinite(v)) return formatDouble(v);
   if (Math.abs(v) >= 1e21) return plainNumber(Math.round(v)) + (d > 0 ? "." + "0".repeat(d) : "");
   return v.toFixed(Math.min(d, 100));
@@ -466,6 +471,9 @@ export function formatWithSpec(v, t, spec) {
     if (up === "C") return neg ? CULTURE.currencyNeg(out) : CULTURE.currencyPos(out);
     return (neg ? "-" : "") + out;
   }
+  const isDec = v instanceof CsDecimal || (t === "decimal" && typeof v === "number");
+  if (isDec && /^[GgRr]$/.test(spec)) return formatNumber(v, "decimal"); // "G" de decimal mostra todos os dígitos
+  if (isDec && !/^[A-Za-z]\d{0,2}$/.test(spec)) return customNumberFormat(v, spec, true);
   if (v instanceof CsDecimal) v = v.v; // F2, N2, C... definem as casas; a escala do decimal não importa aqui
   if (v instanceof CsDateTime) return formatDate(v.d, spec);
   if (typeof v === "string" && t === "char") return v;
@@ -521,10 +529,13 @@ export function formatWithSpec(v, t, spec) {
 }
 
 // formatos personalizados: "0.00", "#,##0.00", "000", "#.##", "0%", "R$ #,##0.00"
-function customNumberFormat(v, spec) {
+function customNumberFormat(v, spec, isDec = false) {
+  // decimal: as contas (sinal, %, valor absoluto) ficam exatas
+  if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
+  const neg_ = x => (isDec ? decNeg(x) : -x), abs_ = x => (isDec ? decAbs(x) : Math.abs(x));
   const sections = spec.split(";");
   let fmt = sections[0];
-  if (v < 0 && sections[1]) { fmt = sections[1]; v = -v; }
+  if (v < 0 && sections[1]) { fmt = sections[1]; v = neg_(v); }
   else if (v === 0 && sections[2]) fmt = sections[2];
   const first = fmt.search(/[0#]/);
   if (first < 0) return fmt;
@@ -534,7 +545,8 @@ function customNumberFormat(v, spec) {
   let suffix = fmt.slice(last + 1).replace(/["']/g, "");
   const body = fmt.slice(first, last + 1);
   const percent = fmt.includes("%");
-  if (percent) v *= 100;
+  if (percent) v = isDec ? decMul(v, 100) : v * 100;
+  if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
   const dot = body.indexOf(".");
   const intPart = dot >= 0 ? body.slice(0, dot) : body;
   const fracPart = dot >= 0 ? body.slice(dot + 1) : "";
@@ -542,7 +554,9 @@ function customNumberFormat(v, spec) {
   const maxFrac = (fracPart.match(/[0#]/g) || []).length;
   const minInt = (intPart.match(/0/g) || []).length;
   const grouping = intPart.includes(",");
-  let s = toFixedAway(Math.abs(v), maxFrac);
+  let a = abs_(v);
+  if (isDec && !(a instanceof CsDecimal)) { const p = decParts(a); a = new CsDecimal(+a, p.s, p.m); }
+  let s = toFixedAway(a, maxFrac);
   let [ip, fp = ""] = s.split(".");
   while (fp.length > minFrac && fp.endsWith("0")) fp = fp.slice(0, -1);
   if (ip === "0" && minInt === 0) ip = "";

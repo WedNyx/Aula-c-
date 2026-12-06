@@ -7,7 +7,7 @@ import {
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
-  CsDecimal, mkDec, decScale, CsTuple, userTypeFullName, CsType, typeObj, decAdd, decSub, decMul, decDiv, decMod, decNeg, decCmp, decFromString, decRound, decAbs,
+  CsDecimal, mkDec, decScale, CsTuple, userTypeFullName, CsType, typeObj, decAdd, decSub, decMul, decDiv, decMod, decNeg, decCmp, decFromString, decRound, decAbs, plainNumber,
 } from "./runtime.js";
 import { canImplicit, promote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isEnumerable, sameType, EXC_TYPES } from "./types.js";
 import { suggest, ExitSignal } from "./interpreter.js";
@@ -523,7 +523,12 @@ export class Builtins {
         return v.charCodeAt(0);
       }
       if (v instanceof CsEnumVal) v = v.value;
-      if (v instanceof CsDecimal) { if (target === "decimal") return v; v = v.v; }
+      if (v instanceof CsDecimal) { if (target === "decimal") return v; v = isInt ? +decRound(v, 0, 0) : v.v; } // Convert.ToInt32(2.5000000000000000000000000001m) é 3
+      if (target === "decimal" && typeof v === "number") { // Convert.ToDecimal(double): 15 dígitos (float: 7), como o (decimal)
+        if (!Number.isFinite(v)) throw exc("OverflowException", "Value was either too large or too small for a Decimal.");
+        const r = decFromString(plainNumber(Number(v.toPrecision(from === "float" ? 7 : 15))));
+        return +r === 0 ? 0 : r;
+      }
       if (target === "bool") return v !== 0;
       if (target === "char") { if (v < 0 || v > 65535 || !Number.isInteger(v)) throw overflow("char"); return String.fromCharCode(v); }
       if (isInt) {
