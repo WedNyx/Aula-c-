@@ -1229,7 +1229,7 @@ export function installExpressions(Compiler) {
       if (t !== "bool" && !isDyn(t)) this.err(e, "CS0023", `O operador "!" não pode ser aplicado ao operando do tipo ${tq(t)}`);
       return { t: "bool", fn: v => !v };
     }
-    if (isDyn(t)) return { t: "dynamic", fn: op === "-" ? v => -codeOf(v) : op === "~" ? v => ~v : v => codeOf(v) };
+    if (isDyn(t)) return { t: "dynamic", fn: op === "-" ? v => (v instanceof CsDecimal ? decNeg(v) : -codeOf(v)) : op === "~" ? v => ~v : v => (v instanceof CsDecimal ? v : codeOf(v)) };
     if (t && t.en && op === "~") return { t, fn: v => enumValue(t.en, ~v.value) };
     const rt = unaryPromote(t);
     if (!rt || (op === "~" && !isIntegral(rt))) this.err(e, "CS0023", `O operador ${Q(op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);

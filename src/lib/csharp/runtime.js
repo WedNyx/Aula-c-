@@ -395,7 +395,7 @@ export function formatDecimal(v) {
   return plainNumber(r);
 }
 
-function plainNumber(v) {
+export function plainNumber(v) {
   let s = String(v);
   if (!/e/i.test(s)) return s;
   // JS usou notação científica; expande

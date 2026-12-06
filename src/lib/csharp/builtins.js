@@ -460,6 +460,7 @@ export class Builtins {
       case "Clamp": {
         this.arity(argNodes, at, "Math", name, 3);
         let t = promote(promote(cs[0].t, cs[1].t) || "double", cs[2].t) || "double";
+        if (t === "decimal") return this.fn(t, cs.map(x => c.convert(x, x.t, t)), (v, lo, hi) => { if (decCmp(lo, hi) > 0) throw exc("ArgumentException", `'${c.str(lo, "decimal")}' cannot be greater than ${c.str(hi, "decimal")}.`); return decCmp(v, lo) < 0 ? lo : decCmp(v, hi) > 0 ? hi : v; });
         return this.fn(t, cs.map(x => c.convert(x, x.t, t)), (v, lo, hi) => { if (lo > hi) throw exc("ArgumentException", `'${lo}' cannot be greater than ${hi}.`); return Math.min(Math.max(v, lo), hi); });
       }
       case "Sign": this.arity(argNodes, at, "Math", name, 1); return this.fn("int", [asNum(cs[0])], v => { if (Number.isNaN(v)) throw exc("ArithmeticException", "Function does not accept floating point Not-a-Number values."); return Math.sign(v); });

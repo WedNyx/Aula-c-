@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -750,6 +750,15 @@ export class Compiler {
         v = +v;
         if (!Number.isFinite(v)) { if (to === "decimal") throw exc("OverflowException", "Value was either too large or too small for a Decimal."); return to === "int" ? -2147483648 : 0; }
         return wrap(Math.trunc(v), to);
+      };
+    }
+    // double/float -> decimal: o .NET guarda 15 (double) ou 7 (float) dígitos significativos; NaN/infinito estouram
+    if (to === "decimal" && (from === "double" || from === "float")) {
+      const digits = from === "float" ? 7 : 15;
+      return v => {
+        if (!Number.isFinite(v) || Math.abs(v) > 7.922816251426434e28) throw exc("OverflowException", "Value was either too large or too small for a Decimal.");
+        const r = decFromString(plainNumber(Number(v.toPrecision(digits))));
+        return +r === 0 ? 0 : r; // (decimal)1e-30 é 0
       };
     }
     if (INT_TYPES.has(to) && INT_TYPES.has(from) && explicit) return v => wrap(v, to);
