@@ -16,8 +16,8 @@ const Q = s => `"${s}"`;
 const tq = t => Q(typeName(t));
 const INT_PRIMS = ["int", "long", "short", "byte", "sbyte", "uint", "ulong", "ushort"];
 const FLOAT_PRIMS = ["double", "float", "decimal"];
-const STATIC_TYPES = new Set(["Console", "Math", "Convert", "string", "char", "bool", "object", ...INT_PRIMS, ...FLOAT_PRIMS, "DateTime", "TimeSpan", "Thread", "Environment", "Array", "Random", "Encoding", "Enum", "Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "Exception", "StringBuilder", "BitConverter", "Enumerable", "Tuple", "CultureInfo", "Path"]);
-const UNSUPPORTED_STATIC = new Set(["Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "BitConverter", "Tuple", "CultureInfo", "Path", "Enum"]);
+const STATIC_TYPES = new Set(["Console", "Math", "Convert", "string", "char", "bool", "object", ...INT_PRIMS, ...FLOAT_PRIMS, "DateTime", "TimeSpan", "Thread", "Environment", "Array", "Random", "Encoding", "Enum", "Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "Exception", "StringBuilder", "BitConverter", "Enumerable", "Tuple", "CultureInfo", "Path", "Type"]);
+const UNSUPPORTED_STATIC = new Set(["Type", "Task", "MathF", "Stopwatch", "File", "Regex", "Guid", "BitConverter", "Tuple", "CultureInfo", "Path", "Enum"]);
 
 // DateTime.Ticks: intervalos de 100 ns desde 01/01/0001, contando o horário "de parede" da data
 function dotnetTicks(d) {

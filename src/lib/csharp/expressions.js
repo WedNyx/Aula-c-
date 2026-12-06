@@ -575,23 +575,26 @@ export function installExpressions(Compiler) {
   P.typeNameKnown = function (t, isTypeof) {
     if (!t) return false;
     if (typeof t === "string") return t === "dynamic" ? false : (t in DOTNET_NAMES && t !== "void") || TYPE_SIMPLE_OK.includes(t) || (isTypeof && ["Type", "Exception", "void"].includes(t));
-    if (t.arr) return this.typeNameKnown(t.arr, isTypeof);
+    // int[][,]: o parser guarda as dimensões em outra ordem; vetor misto fica com o servidor
+    if (t.arr) return !(t.arr.arr && ((t.dims || 1) > 1 || (t.arr.dims || 1) > 1)) && this.typeNameKnown(t.arr, isTypeof);
     if (t.tuple) return t.tuple.length <= 7 && t.tuple.every(x => this.typeNameKnown(x, isTypeof));
     if (t.gen) return TYPE_GEN_OK.includes(t.gen) && !t.sorted && !t.iface && t.args.every(x => x === "dynamic" || this.typeNameKnown(x, isTypeof));
     if (t.nullable) return this.typeNameKnown(t.nullable, isTypeof);
     if (t.en) return true;
-    if (t.cls) return !(t.cls.typeParams && t.cls.typeParams.length);
+    if (t.cls) return !genericChain(t.cls);
     return false;
   };
+  // classe genérica ou dentro de uma classe genérica (Outer<T>.Inner): o nome leva os argumentos
+  const genericChain = cls => { for (let o = cls; o; o = o.outer) if (o.typeParams && o.typeParams.length) return true; return false; };
 
   // x.GetType(): o tipo exato do valor
   P.getTypeOf = function (obj, node) {
     const t = obj.t;
-    if (t && t.cls && !(t.cls.typeParams && t.cls.typeParams.length) && t.cls.kind !== "interface") {
+    if (t && t.cls && !genericChain(t.cls) && t.cls.kind !== "interface") {
       // classe: o objeto pode ser de uma classe filha, então o tipo vem do valor
       const cls = t.cls;
       for (const k of this.classes.values()) {
-        if (!(k.typeParams && k.typeParams.length)) continue;
+        if (!genericChain(k)) continue;
         for (let b = k.base; b; b = b.base) if (b === cls) this.unsupported(node, "GetType() com classe genérica filha");
       }
       return this.mapE(obj, "Type", v => { if (v === null || v === undefined) throw nullRef(); return typeObj(v instanceof CsObject ? { cls: v.cls } : t); });
