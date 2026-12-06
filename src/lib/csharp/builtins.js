@@ -524,7 +524,7 @@ export class Builtins {
       }
       if (v instanceof CsEnumVal) v = v.value;
       if (v instanceof CsDecimal) { if (target === "decimal") return v; v = isInt ? +decRound(v, 0, 0) : v.v; } // Convert.ToInt32(2.5000000000000000000000000001m) é 3
-      if (target === "decimal" && typeof v === "number") { // Convert.ToDecimal(double): 15 dígitos (float: 7), como o (decimal)
+      if (target === "decimal" && typeof v === "number" && (from === "double" || from === "float")) { // Convert.ToDecimal(double): 15 dígitos (float: 7), como o (decimal)
         if (!Number.isFinite(v)) throw exc("OverflowException", "Value was either too large or too small for a Decimal.");
         const r = decFromString(plainNumber(Number(v.toPrecision(from === "float" ? 7 : 15))));
         return +r === 0 ? 0 : r;

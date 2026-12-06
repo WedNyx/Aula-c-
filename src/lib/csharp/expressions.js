@@ -108,7 +108,10 @@ export function installExpressions(Compiler) {
       const mm = /^([0-9_]*\.?[0-9_]*)[eE]([+-]?\d+)/.exec(e.raw.replace(/_/g, ""));
       if (mm) {
         const [ip, fp = ""] = mm[1].split(".");
-        let digits = (ip || "0") + fp, scale = fp.length - Number(mm[2]);
+        let digits = ((ip || "0") + fp).replace(/^0+(?=\d)/, ""), scale = fp.length - Number(mm[2]);
+        // decide antes de montar o texto: muito grande é erro; muito pequeno vira 0 (1e-1000000000m)
+        if (/^0+$/.test(digits) || scale > digits.length + 30) { digits = "0"; scale = 0; }
+        else if (digits.length - scale > 29) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`);
         if (scale < 0) { digits += "0".repeat(-scale); scale = 0; }
         if (scale > 0) digits = digits.padStart(scale + 1, "0");
         const txt = (v < 0 || Object.is(v, -0) ? "-" : "") + (scale > 0 ? digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) : digits);

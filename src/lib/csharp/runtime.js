@@ -439,10 +439,12 @@ export function formatNumber(v, t) {
 
 // arredondamento "longe do zero" usado pelas formatações (F2, N2...)
 function toFixedAway(v, d) {
-  if (v instanceof CsDecimal) { // decimal exato: arredonda longe do zero e completa as casas
-    const r = decParts(decRound(v, d, 1));
-    const [ip, fp = ""] = partsToString(r.m < 0n ? -r.m : r.m, r.s).split(".");
-    return (r.m < 0n ? "-" : "") + ip + (d > 0 ? "." + fp.padEnd(d, "0") : "");
+  if (v instanceof CsDecimal) { // decimal exato: arredonda longe do zero e completa as casas (sem limite de tamanho: é só texto)
+    let { m, s } = decParts(v);
+    const neg = m < 0n; m = babs(m);
+    if (s > d) { const q = pow10(s - d); const r = m % q; m = m / q + (r * 2n >= q ? 1n : 0n); s = d; }
+    const [ip, fp = ""] = partsToString(m, s).split(".");
+    return (neg && m !== 0n ? "-" : "") + ip + (d > 0 ? "." + fp.padEnd(d, "0") : "");
   }
   if (!Number.isFinite(v)) return formatDouble(v);
   if (Math.abs(v) >= 1e21) return plainNumber(Math.round(v)) + (d > 0 ? "." + "0".repeat(d) : "");
@@ -532,7 +534,9 @@ export function formatWithSpec(v, t, spec) {
 function customNumberFormat(v, spec, isDec = false) {
   // decimal: as contas (sinal, %, valor absoluto) ficam exatas
   if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
-  const neg_ = x => (isDec ? decNeg(x) : -x), abs_ = x => (isDec ? decAbs(x) : Math.abs(x));
+  // sinal e valor absoluto sem passar pelo limite do decimal (depois do % o texto pode ser maior)
+  const rawDec = (x, f) => { const p = decParts(x); return new CsDecimal(f(+x), p.s, p.m < 0n ? (f === Math.abs ? -p.m : -p.m) : (f === Math.abs ? p.m : -p.m)); };
+  const neg_ = x => (isDec ? rawDec(x, y => -y) : -x), abs_ = x => (isDec ? rawDec(x, Math.abs) : Math.abs(x));
   const sections = spec.split(";");
   let fmt = sections[0];
   if (v < 0 && sections[1]) { fmt = sections[1]; v = neg_(v); }
@@ -545,7 +549,8 @@ function customNumberFormat(v, spec, isDec = false) {
   let suffix = fmt.slice(last + 1).replace(/["']/g, "");
   const body = fmt.slice(first, last + 1);
   const percent = fmt.includes("%");
-  if (percent) v = isDec ? decMul(v, 100) : v * 100;
+  // % no decimal: só desloca a vírgula (o texto pode passar do maior decimal)
+  if (percent) { if (isDec) { const p = decParts(v); v = p.s >= 2 ? new CsDecimal(+v * 100, p.s - 2, p.m) : new CsDecimal(+v * 100, 0, p.m * pow10(2 - p.s)); } else v = v * 100; }
   if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
   const dot = body.indexOf(".");
   const intPart = dot >= 0 ? body.slice(0, dot) : body;
