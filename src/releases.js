@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.14.0', title: 'decimal com 28 dígitos', date: '2026-12-06', changes: [
+    'decimal agora guarda o valor exato, com até 28 casas, como o System.Decimal: 1m / 3m mostra 0,3333333333333333333333333333.',
+    'decimal.MaxValue, decimal.Parse e literais longos (123456789012345678,123456789m) não perdem dígitos.',
+    'Comparações (==, <, >), Math.Round/Floor/Ceiling/Truncate/Abs/Max/Min e os formatos F, N e C usam o valor exato.',
+    'decimal.MaxValue + 1 dá OverflowException ao rodar, ou o erro CS0463 quando é uma constante.',
+  ], highlights: [
+    '1m / 3m mostra as 28 casas, igual ao .NET.',
+  ] },
   { version: '1.13.0', title: 'typeof e GetType()', date: '2026-12-06', changes: [
     'typeof(int) e x.GetType() rodam no navegador e mostram o nome do .NET: System.Int32, System.Collections.Generic.List`1[System.String].',
     'Type tem Name e Namespace, e dá para comparar: animal.GetType() == typeof(Cachorro).',
