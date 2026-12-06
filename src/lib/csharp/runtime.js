@@ -300,8 +300,12 @@ function partsToString(m, s) {
 }
 // arruma escala/tamanho e devolve um número comum quando ele representa o valor exatamente
 export function decMake(m, s) {
-  while (s > 28) { m = divRoundEven(m, 10n); s--; }
-  while (babs(m) > DEC_MAX && s > 0) { m = divRoundEven(m, 10n); s--; }
+  // tira as casas que sobram arredondando uma vez só a partir do valor original (sem arredondar duas vezes)
+  if (s > 28 || babs(m) > DEC_MAX) {
+    let k = Math.max(0, s - 28), r = k ? divRoundEven(m, pow10(k)) : m;
+    while (babs(r) > DEC_MAX && k < s) { k++; r = divRoundEven(m, pow10(k)); }
+    m = r; s -= k;
+  }
   if (babs(m) > DEC_MAX) throw decOverflow();
   const txt = partsToString(m, s);
   const n = Number(txt);
@@ -730,8 +734,16 @@ export function valuesEqual(a, b) {
 }
 
 // chave para Dictionary/HashSet: tipos primitivos viram string única, objetos usam a referência
+// chave de decimal: o número comum quando ele é exato (1,50m e 1,5 são a mesma chave);
+// senão o texto exato sem zeros à direita (1m/3m e 0,3333333333333333333333333334m são chaves diferentes)
+function decKey(v) {
+  if (v.m === undefined) return v.v;
+  let t = partsToString(v.m, v.s);
+  if (t.includes(".")) t = t.replace(/0+$/, "").replace(/\.$/, "");
+  return formatDecimal(Number(t)) === t ? Number(t) : "dec:" + t;
+}
 export function keyOf(v) {
-  if (v instanceof CsDecimal) return v.v;
+  if (v instanceof CsDecimal) return decKey(v);
   if (v instanceof CsEnumVal) return v;
   if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
   if (v instanceof CsTimeSpan) return "ts:" + v.ms;
@@ -743,7 +755,8 @@ export function keyOf(v) {
 }
 function structuralKey(v) {
   if (v === null || v === undefined) return "null";
-  if (v instanceof CsDecimal) v = v.v;
+  if (v instanceof CsDecimal) v = decKey(v);
+  if (typeof v === "string" && v.startsWith("dec:")) return v;
   if (typeof v === "string") return "s" + JSON.stringify(v);
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
