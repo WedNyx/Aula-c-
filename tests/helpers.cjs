@@ -409,12 +409,16 @@ async function passLobby(page, timeout = 8000) {
 // demais, não achava nada, e as janelas apareciam DEPOIS cobrindo o botão que o teste ia clicar.
 async function closeStudentOverlays(page) {
   if (await passLobby(page)) await page.waitForTimeout(1000); // o painel acabou de montar
-  for (let i = 0; i < 10; i++) {
+  // o Santuário é carregado sob demanda: numa máquina lenta (CI) ele abre só depois do check-in,
+  // então espera um pouco por ele antes de dar a tela como livre
+  let quiet = 0;
+  for (let i = 0; i < 20 && quiet < 3; i++) {
     const closeSanctuary = page.locator('[aria-label="Fechar Santuário Lunar"]');
     const skipCheckin = page.locator('button:has-text("Pular hoje")');
-    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); continue; }
-    if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await page.waitForTimeout(300); continue; }
-    break;
+    if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); quiet = 0; continue; }
+    if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await page.waitForTimeout(300); quiet = 0; continue; }
+    if (!(await page.locator('.lunar-overlay').count())) quiet++;
+    await page.waitForTimeout(400);
   }
 }
 
