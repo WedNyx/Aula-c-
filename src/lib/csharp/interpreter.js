@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber, decRound, decLabelKey,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -745,11 +745,29 @@ export class Compiler {
     }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
+    if (isIntegral(to) && from === "decimal") {
+      // (int)0.9999999999999999999999999999m é 0: trunca a mantissa exata; fora do intervalo o .NET dá OverflowException
+      const R = { sbyte: [-128, 127, "a signed byte"], byte: [0, 255, "an unsigned byte"], short: [-32768, 32767, "an Int16"], ushort: [0, 65535, "a UInt16"], int: [-2147483648, 2147483647, "an Int32"], uint: [0, 4294967295, "a UInt32"], long: [-(2 ** 63), 2 ** 63 - 1, "an Int64"], ulong: [0, 2 ** 64 - 1, "a UInt64"] }[to];
+      return v => {
+        const r = +decRound(v, 0, 2);
+        if (R && (r < R[0] || r > R[1])) throw exc("OverflowException", `Value was either too large or too small for ${R[2]}.`);
+        return r === 0 ? 0 : r;
+      };
+    }
     if (isIntegral(to) && (from === "double" || from === "float" || from === "decimal")) {
       return v => {
         v = +v;
         if (!Number.isFinite(v)) { if (to === "decimal") throw exc("OverflowException", "Value was either too large or too small for a Decimal."); return to === "int" ? -2147483648 : 0; }
         return wrap(Math.trunc(v), to);
+      };
+    }
+    // double/float -> decimal: o .NET guarda 15 (double) ou 7 (float) dígitos significativos; NaN/infinito estouram
+    if (to === "decimal" && (from === "double" || from === "float")) {
+      const digits = from === "float" ? 7 : 15;
+      return v => {
+        if (!Number.isFinite(v) || Math.abs(v) > 7.922816251426434e28) throw exc("OverflowException", "Value was either too large or too small for a Decimal.");
+        const r = decFromString(plainNumber(Number(v.toPrecision(digits))));
+        return +r === 0 ? 0 : r; // (decimal)1e-30 é 0
       };
     }
     if (INT_TYPES.has(to) && INT_TYPES.has(from) && explicit) return v => wrap(v, to);
@@ -1554,7 +1572,7 @@ export class Compiler {
         if (l.def) { if (seen.has("default")) this.err(l, "CS0152", 'O rótulo "default:" já ocorre nesta instrução switch'); seen.add("default"); return { def: true }; }
         const m = this.compilePattern(l.pat, val.t, inner);
         if (m.cv !== undefined) {
-          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? "number:" + m.cv.v : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
+          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? decLabelKey(m.cv) : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
           if (seen.has(key)) this.err(l, "CS0152", `O rótulo "case ${this.str(m.cv)}:" já ocorre nesta instrução switch`);
           seen.add(key);
         }
@@ -1638,6 +1656,11 @@ export class Compiler {
           match: v => {
             if (v === null || v === undefined) return false;
             const x = toNum(v);
+            // decimal compara exato (1m/3m is < 0.3333333333333333333333333334m)
+            if ((x instanceof CsDecimal || cv instanceof CsDecimal) && typeof x !== "string" && typeof cv !== "string" && Number.isFinite(+x) && Number.isFinite(+cv)) {
+              const r = compareValues(x, cv);
+              return op === "<" ? r < 0 : op === "<=" ? r <= 0 : op === ">" ? r > 0 : r >= 0;
+            }
             return op === "<" ? x < cv : op === "<=" ? x <= cv : op === ">" ? x > cv : x >= cv;
           },
         };

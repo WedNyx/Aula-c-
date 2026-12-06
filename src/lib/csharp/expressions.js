@@ -4,7 +4,7 @@ import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsStringBuilder, CsObject, CsEnumVal, CsFunc, CsDateTime, CsTimeSpan, enumValue, wrap,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, typeName, INT_TYPES,
-  CsDecimal, mkDec, decScale, CsSet, CsTuple, copyVal, userTypeFullName, CsType, typeObj, DOTNET_NAMES,
+  CsDecimal, mkDec, decScale, CsSet, CsTuple, copyVal, userTypeFullName, CsType, typeObj, DOTNET_NAMES, decAdd, decSub, decMul, decDiv, decMod, decNeg, decCmp, decFromString,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isValueType, sameType, EXC_TYPES,
@@ -103,10 +103,28 @@ export function installExpressions(Compiler) {
     if (t === "int" && expected === "float") { /* int literal em float: conversão normal */ }
     if (t === "null") return this.E("null", () => null, null, { cv: null });
     // 1.50m guarda as duas casas (escala 2), como no .NET
+    if (t === "decimal" && typeof v === "number" && e.raw && /[eE]/.test(e.raw)) {
+      // 1.234567890123456789e0m: aplica o expoente no texto, sem passar pelo double
+      const mm = /^([0-9_]*\.?[0-9_]*)[eE]([+-]?\d+)/.exec(e.raw.replace(/_/g, ""));
+      if (mm) {
+        const [ip, fp = ""] = mm[1].split(".");
+        let digits = ((ip || "0") + fp).replace(/^0+(?=\d)/, ""), scale = fp.length - Number(mm[2]);
+        // decide antes de montar o texto: muito grande é erro; muito pequeno vira 0 (1e-1000000000m)
+        if (/^0+$/.test(digits) || scale > digits.length + 30) { digits = "0"; scale = 0; }
+        else if (digits.length - scale > 29) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`);
+        if (scale < 0) { digits += "0".repeat(-scale); scale = 0; }
+        if (scale > 0) digits = digits.padStart(scale + 1, "0");
+        const txt = (v < 0 || Object.is(v, -0) ? "-" : "") + (scale > 0 ? digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) : digits);
+        try { v = decFromString(txt); }
+        catch (ex) { if (ex instanceof CsException) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`); throw ex; }
+      }
+    }
     if (t === "decimal" && typeof v === "number" && e.raw && !/[eE]/.test(e.raw)) {
       const digits = e.raw.replace(/_/g, "");
       const i = digits.indexOf(".");
-      v = mkDec(v, i < 0 ? 0 : digits.length - i - 1); // o parser já aplicou o sinal (- -2.50m é positivo)
+      // valor exato a partir do texto (79228162514264337593543950335m não perde dígitos); o parser já aplicou o sinal
+      try { v = decFromString((v < 0 || Object.is(v, -0) ? "-" : "") + digits.replace(/^[-+]/, "").replace(/[mM]$/, "")); }
+      catch (ex) { if (ex instanceof CsException) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`); throw ex; }
     }
     return this.E(t, () => v, null, { cv: v });
   };
@@ -1229,12 +1247,12 @@ export function installExpressions(Compiler) {
       if (t !== "bool" && !isDyn(t)) this.err(e, "CS0023", `O operador "!" não pode ser aplicado ao operando do tipo ${tq(t)}`);
       return { t: "bool", fn: v => !v };
     }
-    if (isDyn(t)) return { t: "dynamic", fn: op === "-" ? v => -codeOf(v) : op === "~" ? v => ~v : v => codeOf(v) };
+    if (isDyn(t)) return { t: "dynamic", fn: op === "-" ? v => (v instanceof CsDecimal ? decNeg(v) : -codeOf(v)) : op === "~" ? v => ~v : v => (v instanceof CsDecimal ? v : codeOf(v)) };
     if (t && t.en && op === "~") return { t, fn: v => enumValue(t.en, ~v.value) };
     const rt = unaryPromote(t);
     if (!rt || (op === "~" && !isIntegral(rt))) this.err(e, "CS0023", `O operador ${Q(op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);
     const resT = op === "-" && rt === "uint" ? "long" : rt;
-    if (resT === "decimal" && (op === "+" || op === "-")) return { t: resT, fn: op === "+" ? v => v : v => (v instanceof CsDecimal ? mkDec(-v.v, v.s) : -v) };
+    if (resT === "decimal" && (op === "+" || op === "-")) return { t: resT, fn: op === "+" ? v => v : v => decNeg(v) };
     if (op === "+") return { t: resT, fn: v => codeOf(v) };
     if (op === "-") return { t: resT, fn: INT_TYPES.has(resT) ? v => wrap(-codeOf(v), resT) : v => -codeOf(v) };
     // ~ em long/ulong: complemento de 64 bits (o ~ do JavaScript corta em 32)
@@ -1299,6 +1317,7 @@ export function installExpressions(Compiler) {
       if (isNumLike(L) && isNumLike(R)) {
         if (L === "char" && R === "char") return lift((a, b) => (a === b) !== neg, "bool");
         if (promote(L, R) === "float") return lift((a, b) => (Math.fround(codeOf(a)) === Math.fround(codeOf(b))) !== neg, "bool");
+        if (promote(L, R) === "decimal") { const dn = v => (typeof v === "string" ? v.charCodeAt(0) : v); return lift((a, b) => (decCmp(dn(a), dn(b)) === 0) !== neg, "bool"); }
         return lift((a, b) => (codeOf(a) === codeOf(b)) !== neg, "bool");
       }
       if (L === "null" || R === "null") {
@@ -1336,6 +1355,7 @@ export function installExpressions(Compiler) {
     }
     // float: os dois lados viram float antes de comparar (16777217 vira 16777216f)
     const isF = promote(L, R) === "float";
+    if (["<", ">", "<=", ">="].includes(op) && promote(L, R) === "decimal") { const c = { "<": x => x < 0, ">": x => x > 0, "<=": x => x <= 0, ">=": x => x >= 0 }[op]; const dn = v => (typeof v === "string" ? v.charCodeAt(0) : v); return lift((a, b) => c(decCmp(dn(a), dn(b))), "bool"); }
     if (["<", ">", "<=", ">="].includes(op)) return lift(this.cmpOp(op, isF ? v => Math.fround(codeOf(v)) : codeOf).f, "bool");
     let t = promote(L, R);
     if (!t) err();
@@ -1365,17 +1385,10 @@ export function installExpressions(Compiler) {
     }
     if (t === "decimal" && ["+", "-", "*", "/", "%"].includes(op)) {
       // decimal guarda a escala: 1.10m + 2.20m = 3,30; 1.5m * 2m = 3,0; 10m / 4m = 2,5
-      const n = v => +codeOf(v);
-      const sc = v => (typeof v === "string" ? 0 : decScale(v));
-      let g;
-      switch (op) {
-        case "+": g = (a, b) => mkDec(n(a) + n(b), Math.max(sc(a), sc(b))); break;
-        case "-": g = (a, b) => mkDec(n(a) - n(b), Math.max(sc(a), sc(b))); break;
-        case "*": g = (a, b) => mkDec(n(a) * n(b), sc(a) + sc(b)); break;
-        case "/": g = (a, b) => { const y = n(b); if (y === 0) throw divZero(); return n(a) / y; }; break;
-        default: g = (a, b) => { const y = n(b); if (y === 0) throw divZero(); const r = n(a) % y; return mkDec(r === 0 ? 0 : r, Math.max(sc(a), sc(b))); };
-      }
-      return lift(g, t);
+      // aritmética exata de 28 dígitos (1m / 3m = 0,3333333333333333333333333333)
+      const n = v => (typeof v === "string" ? v.charCodeAt(0) : v);
+      const g = { "+": decAdd, "-": decSub, "*": decMul, "/": decDiv, "%": decMod }[op];
+      return lift((a, b) => g(n(a), n(b)), t);
     }
     const isInt = INT_TYPES.has(t);
     const chars = L === "char" || R === "char";
@@ -1420,15 +1433,16 @@ export function installExpressions(Compiler) {
     const self = this;
     const isStrish = v => typeof v === "string" && v.length !== 1;
     // dynamic com decimal: mantém as casas (dynamic x = 1.50m; x + 1 é 2,50)
-    const decArith = { "+": (x, y) => x + y, "-": (x, y) => x - y, "*": (x, y) => x * y }[op];
+    const decArith = { "+": decAdd, "-": decSub, "*": decMul }[op];
     const anyDec = (a, b) => a instanceof CsDecimal || b instanceof CsDecimal;
-    const decRes = (a, b) => { const ds = v => (v instanceof CsDecimal ? v.s : decScale(codeOf(v))), sa = ds(a), sb = ds(b); return mkDec(decArith(+codeOf(a), +codeOf(b)), op === "*" ? sa + sb : Math.max(sa, sb)); };
+    const dn = v => (typeof v === "string" ? v.charCodeAt(0) : v);
+    const decRes = (a, b) => decArith(dn(a), dn(b));
     switch (op) {
       case "+": return { t: "dynamic", f: (a, b) => (isStrish(a) || isStrish(b) || L === "string" || R === "string" ? self.str(a, L) + self.str(b, R) : anyDec(a, b) ? decRes(a, b) : codeOf(a) + codeOf(b)) };
       case "-": return { t: "dynamic", f: (a, b) => (anyDec(a, b) ? decRes(a, b) : codeOf(a) - codeOf(b)) };
       case "*": return { t: "dynamic", f: (a, b) => (anyDec(a, b) ? decRes(a, b) : codeOf(a) * codeOf(b)) };
-      case "/": return { t: "dynamic", f: (a, b) => { const x = codeOf(a), y = codeOf(b); if (Number.isInteger(x) && Number.isInteger(y) && L !== "double" && R !== "double") { if (y === 0) throw divZero(); return Math.trunc(x / y); } return x / y; } };
-      case "%": return { t: "dynamic", f: (a, b) => codeOf(a) % codeOf(b) };
+      case "/": return { t: "dynamic", f: (a, b) => { if (anyDec(a, b)) return decDiv(dn(a), dn(b)); const x = codeOf(a), y = codeOf(b); if (Number.isInteger(x) && Number.isInteger(y) && L !== "double" && R !== "double") { if (y === 0) throw divZero(); return Math.trunc(x / y); } return x / y; } };
+      case "%": return { t: "dynamic", f: (a, b) => (anyDec(a, b) ? decMod(dn(a), dn(b)) : codeOf(a) % codeOf(b)) };
       case "==": return { t: "bool", f: (a, b) => valuesEqual(a, b) };
       case "!=": return { t: "bool", f: (a, b) => !valuesEqual(a, b) };
       case "<": return { t: "bool", f: (a, b) => compareValues(a, b) < 0 };
@@ -1499,14 +1513,15 @@ export function installExpressions(Compiler) {
     if (l.t === "void" || r.t === "void") this.err(e, "CS0019", `O operador ${Q(op)} não pode ser aplicado a operandos do tipo ${tq(l.t)} e ${tq(r.t)}`);
     const { t, f } = this.binOp(op, l.t, r.t, { line: e.opLine || e.line, col: e.opCol || e.col });
     if (l.cv !== undefined && r.cv !== undefined && l.cv !== null && r.cv !== null) {
-      let cv;
+      let cv, failed = false;
       try { cv = f(l.cv, r.cv); }
       catch (ex) {
         if (ex instanceof CsException && ex.csType === "DivideByZeroException") this.err(e, "CS0020", "Divisão por zero constante");
-        cv = undefined;
+        if (ex instanceof CsException && ex.csType === "OverflowException" && t === "decimal") this.err(e, "CS0463", "Falha na avaliação da expressão de constante decimal");
+        failed = true; // sem constante: calcula na hora de rodar
       }
       const v = cv;
-      if (typeof v !== "object" || v === null || v instanceof CsDecimal) return this.E(t, () => v, null, { cv: v });
+      if (!failed && (typeof v !== "object" || v === null || v instanceof CsDecimal)) return this.E(t, () => v, null, { cv: v });
     }
     if (l.s && r.s) { const a = l.s, b = r.s; return this.E(t, fr => f(a(fr), b(fr))); }
     return this.E(t, null, function* (fr) {
@@ -1527,10 +1542,10 @@ export function installExpressions(Compiler) {
     if (T === "char") step = v => String.fromCharCode((v.charCodeAt(0) + d) & 0xFFFF);
     else if (INT_TYPES.has(T)) step = v => wrap(v + d, T);
     else if (T === "float") step = v => Math.fround(v + d);
-    else if (T === "decimal") step = v => mkDec(+v + d, decScale(v)); // 1.50m++ continua com duas casas
+    else if (T === "decimal") step = v => decAdd(v, d); // 1.50m++ continua com duas casas
     else if (isNumeric(T)) step = v => v + d;
     else if (T && T.en) step = v => enumValue(T.en, v.value + d);
-    else if (isDyn(T)) step = v => codeOf(v) + d;
+    else if (isDyn(T)) step = v => (v instanceof CsDecimal ? decAdd(v, d) : codeOf(v) + d);
     else this.err(e, "CS0023", `O operador ${Q(e.op)} não pode ser aplicado ao operando do tipo ${tq(t)}`);
     if (t && t.nullable) { const s0 = step; step = v => (v === null ? null : s0(v)); }
     const prefix = e.prefix;

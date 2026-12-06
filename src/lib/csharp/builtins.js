@@ -7,7 +7,7 @@ import {
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
-  CsDecimal, mkDec, decScale, CsTuple, userTypeFullName, CsType, typeObj,
+  CsDecimal, mkDec, decScale, CsTuple, userTypeFullName, CsType, typeObj, decAdd, decSub, decMul, decDiv, decMod, decNeg, decCmp, decFromString, decRound, decAbs, plainNumber,
 } from "./runtime.js";
 import { canImplicit, promote, elemTypeOf, isNumeric, isNumLike, isIntegral, isDyn, isEnumerable, sameType, EXC_TYPES } from "./types.js";
 import { suggest, ExitSignal } from "./interpreter.js";
@@ -171,7 +171,7 @@ export class Builtins {
         if (type === "char") return E("char", name === "MaxValue" ? "￿" : "\0");
         if (type === "double") return E("double", name === "MaxValue" ? Number.MAX_VALUE : -Number.MAX_VALUE);
         if (type === "float") return E("float", name === "MaxValue" ? 3.4028234663852886e38 : -3.4028234663852886e38);
-        if (type === "decimal") return E("decimal", name === "MaxValue" ? 79228162514264337593543950335 : -79228162514264337593543950335);
+        if (type === "decimal") return E("decimal", decFromString(name === "MaxValue" ? "79228162514264337593543950335" : "-79228162514264337593543950335"));
         const r = rangeOf(type);
         return E(type, name === "MaxValue" ? r[1] : r[0]);
       }
@@ -447,19 +447,20 @@ export class Builtins {
         this.arity(argNodes, at, "Math", name, 1);
         const x = asNum(cs[0]);
         const t = ["byte", "short", "sbyte", "ushort"].includes(x.t) ? "int" : x.t;
-        return this.fn(t, [x], v => { if (t === "int" && v === -2147483648) throw exc("OverflowException", "Negating the minimum value of a twos complement number is invalid."); return v instanceof CsDecimal ? mkDec(Math.abs(v.v), v.s) : Math.abs(v); });
+        return this.fn(t, [x], v => { if (t === "int" && v === -2147483648) throw exc("OverflowException", "Negating the minimum value of a twos complement number is invalid."); return v instanceof CsDecimal ? decAbs(v) : Math.abs(v); });
       }
       case "Max": case "Min": {
         this.arity(argNodes, at, "Math", name, 2);
         const t = isDyn(cs[0].t) || isDyn(cs[1].t) ? "dynamic" : promote(cs[0].t, cs[1].t);
         if (!t) this.err(at, "CS0121", `A chamada é ambígua entre os métodos Math.${name} para ${tq(cs[0].t)} e ${tq(cs[1].t)}`);
         const a = c.convert(cs[0], cs[0].t, t), b = c.convert(cs[1], cs[1].t, t);
-        if (t === "decimal") return this.fn(t, [a, b], name === "Max" ? (x, y) => (+y > +x ? y : x) : (x, y) => (+y < +x ? y : x)); // devolve o próprio valor (com as casas dele)
+        if (t === "decimal") return this.fn(t, [a, b], name === "Max" ? (x, y) => (decCmp(y, x) > 0 ? y : x) : (x, y) => (decCmp(y, x) < 0 ? y : x)); // devolve o próprio valor (com as casas dele)
         return this.fn(t, [a, b], name === "Max" ? (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.max(x, y)) : (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.min(x, y)));
       }
       case "Clamp": {
         this.arity(argNodes, at, "Math", name, 3);
         let t = promote(promote(cs[0].t, cs[1].t) || "double", cs[2].t) || "double";
+        if (t === "decimal") return this.fn(t, cs.map(x => c.convert(x, x.t, t)), (v, lo, hi) => { if (decCmp(lo, hi) > 0) throw exc("ArgumentException", `'${c.str(lo, "decimal")}' cannot be greater than ${c.str(hi, "decimal")}.`); return decCmp(v, lo) < 0 ? lo : decCmp(v, hi) > 0 ? hi : v; });
         return this.fn(t, cs.map(x => c.convert(x, x.t, t)), (v, lo, hi) => { if (lo > hi) throw exc("ArgumentException", `'${lo}' cannot be greater than ${hi}.`); return Math.min(Math.max(v, lo), hi); });
       }
       case "Sign": this.arity(argNodes, at, "Math", name, 1); return this.fn("int", [asNum(cs[0])], v => { if (Number.isNaN(v)) throw exc("ArithmeticException", "Function does not accept floating point Not-a-Number values."); return Math.sign(v); });
@@ -467,6 +468,7 @@ export class Builtins {
         this.arity(argNodes, at, "Math", name, 1);
         const t = cs[0].t === "decimal" ? "decimal" : "double";
         const f = name === "Floor" ? Math.floor : name === "Ceiling" ? Math.ceil : Math.trunc;
+        if (t === "decimal") { const mode = name === "Floor" ? 3 : name === "Ceiling" ? 4 : 2; return this.fn(t, [cs[0]], v => decRound(v, 0, mode)); }
         return this.fn(t, [t === "double" ? D(cs[0]) : cs[0]], v => { const r = f(v); return r === 0 ? 0 : r; });
       }
       case "Round": {
@@ -474,7 +476,7 @@ export class Builtins {
         const t = cs[0].t === "decimal" ? "decimal" : "double";
         const vals = [t === "double" ? D(cs[0]) : cs[0], ...cs.slice(1)];
         return this.fn(t, vals, (v, a, b) => {
-          const scale0 = t === "decimal" ? decScale(v) : 0;
+          const v0 = v;
           v = +v;
           let digits = 0, mode = 0;
           if (a instanceof CsEnumVal) mode = a.value; else if (a !== undefined) digits = a;
@@ -486,7 +488,7 @@ export class Builtins {
           else if (mode === 3) r = Math.floor(v * 10 ** digits) / 10 ** digits;
           else if (mode === 4) r = Math.ceil(v * 10 ** digits) / 10 ** digits;
           else r = roundHalfEven(v, digits);
-          if (t === "decimal") return mkDec(r === 0 ? 0 : r, Number.isNaN(scale0) ? digits : Math.min(scale0, digits)); // Math.Round(2.567m, 2) = 2,57
+          if (t === "decimal") return decRound(v0, digits, mode); // Math.Round(2.567m, 2) = 2,57
           return r === 0 ? 0 : r;
         });
       }
@@ -521,7 +523,12 @@ export class Builtins {
         return v.charCodeAt(0);
       }
       if (v instanceof CsEnumVal) v = v.value;
-      if (v instanceof CsDecimal) { if (target === "decimal") return v; v = v.v; }
+      if (v instanceof CsDecimal) { if (target === "decimal") return v; v = isInt ? +decRound(v, 0, 0) : v.v; } // Convert.ToInt32(2.5000000000000000000000000001m) é 3
+      if (target === "decimal" && typeof v === "number" && (from === "double" || from === "float")) { // Convert.ToDecimal(double): 15 dígitos (float: 7), como o (decimal)
+        if (!Number.isFinite(v)) throw exc("OverflowException", "Value was either too large or too small for a Decimal.");
+        const r = decFromString(plainNumber(Number(v.toPrecision(from === "float" ? 7 : 15))));
+        return +r === 0 ? 0 : r;
+      }
       if (target === "bool") return v !== 0;
       if (target === "char") { if (v < 0 || v > 65535 || !Number.isInteger(v)) throw overflow("char"); return String.fromCharCode(v); }
       if (isInt) {
@@ -1717,10 +1724,11 @@ export class Builtins {
               let sum = 0n; for (const v of nums) { sum += B(v); if (sum > MAX || sum < MIN) throw ovf(); }
               return sum === MAX ? 2 ** 63 : Number(sum);
             }
-            if (st === "decimal") { let sum = 0, sc = 0; for (const v of nums) { sum += +v; sc = Math.max(sc, decScale(v)); } return mkDec(sum, sc); }
+            if (st === "decimal") { let sum = 0; for (const v of nums) sum = decAdd(sum, v); return sum; }
             let sum = 0; for (const v of nums) sum += v; return sum;
           }
           if (!nums.length) throw noElements();
+          if (name === "Average" && rt === "decimal" || (name === "Average" && rt && rt.nullable === "decimal")) { let sum = 0; for (const v of nums) sum = decAdd(sum, v); return decDiv(sum, nums.length); }
           if (name === "Average") return nums.reduce((a, b) => a + +b, 0) / nums.length;
           let best = nums[0];
           for (const v of nums.slice(1)) { const r = compareValues(v, best); if (name === "Max" ? r > 0 : r < 0) best = v; }

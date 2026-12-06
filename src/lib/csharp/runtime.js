@@ -248,8 +248,117 @@ export function formatFloat(v) {
 // decimal com escala (quantas casas depois da vírgula ele guarda): 1.50m é 1,50, 1.10m + 2.20m é 3,30.
 // Só vira CsDecimal quando a escala difere da escrita mais curta do número; senão continua um número comum.
 export class CsDecimal {
-  constructor(v, s) { this.v = v; this.s = s; }
+  // v: valor aproximado (número do JS) para quem só precisa do número; s: escala;
+  // m: mantissa exata (BigInt) quando o valor tem mais dígitos do que um double guarda
+  constructor(v, s, m) { this.v = v; this.s = s; if (m !== undefined) this.m = m; }
   valueOf() { return this.v; }
+}
+
+// ---- decimal exato: mantissa inteira (até 96 bits) e escala (0 a 28), como o System.Decimal ----
+const DEC_MAX = (1n << 96n) - 1n;
+const P10 = [1n]; for (let i = 1; i <= 60; i++) P10.push(P10[i - 1] * 10n);
+const pow10 = n => (n < P10.length ? P10[n] : 10n ** BigInt(n));
+const babs = x => (x < 0n ? -x : x);
+const decOverflow = () => exc("OverflowException", "Value was either too large or too small for a Decimal.");
+// divide e arredonda para o par mais próximo (banker's), como a aritmética do decimal
+function divRoundEven(n, d) {
+  let q = n / d; const r = n - q * d;
+  if (r === 0n) return q;
+  const twice = babs(r) * 2n, ad = babs(d);
+  const neg = (n < 0n) !== (d < 0n);
+  if (twice > ad || (twice === ad && (q & 1n) !== 0n)) q += neg ? -1n : 1n;
+  return q;
+}
+// texto "-123.4500" -> { m, s }
+function partsFromString(t) {
+  t = t.trim();
+  const neg = t.startsWith("-");
+  if (neg || t.startsWith("+")) t = t.slice(1);
+  const i = t.indexOf(".");
+  const digits = (i < 0 ? t : t.slice(0, i) + t.slice(i + 1)) || "0";
+  const m = BigInt(digits);
+  return { m: neg ? -m : m, s: i < 0 ? 0 : t.length - i - 1 };
+}
+// qualquer valor decimal (número comum, CsDecimal antigo ou exato) -> { m, s } exatos
+export function decParts(x) {
+  if (x instanceof CsDecimal) {
+    if (x.m !== undefined) return { m: x.m, s: x.s };
+    const p = decParts(x.v);
+    if (Number.isNaN(x.s) || x.s <= p.s) return p;
+    return { m: p.m * pow10(x.s - p.s), s: x.s };
+  }
+  const v = +x;
+  if (!Number.isFinite(v)) throw decOverflow();
+  if (Number.isInteger(v) && Math.abs(v) < 1e21) return { m: BigInt(v), s: 0 };
+  return partsFromString(plainNumber(Number(v.toPrecision(15))));
+}
+function partsToString(m, s) {
+  const neg = m < 0n;
+  let t = babs(m).toString();
+  if (s > 0) { t = t.padStart(s + 1, "0"); t = t.slice(0, t.length - s) + "." + t.slice(t.length - s); }
+  return (neg ? "-" : "") + t;
+}
+// arruma escala/tamanho e devolve um número comum quando ele representa o valor exatamente
+export function decMake(m, s) {
+  // tira as casas que sobram arredondando uma vez só a partir do valor original (sem arredondar duas vezes)
+  if (s > 28 || babs(m) > DEC_MAX) {
+    let k = Math.max(0, s - 28), r = k ? divRoundEven(m, pow10(k)) : m;
+    while (babs(r) > DEC_MAX && k < s) { k++; r = divRoundEven(m, pow10(k)); }
+    m = r; s -= k;
+  }
+  if (babs(m) > DEC_MAX) throw decOverflow();
+  const txt = partsToString(m, s);
+  const n = Number(txt);
+  if (m === 0n) return s === 0 ? 0 : new CsDecimal(0, s, 0n);
+  if (babs(m) <= 999999999999999n && s === shortestScale(n) && formatDecimal(n) === txt) return n;
+  return new CsDecimal(n, s, m);
+}
+export function decFromString(t) { const p = partsFromString(t); return decMake(p.m, p.s); }
+function align(a, b) {
+  const s = Math.max(a.s, b.s);
+  return [a.m * pow10(s - a.s), b.m * pow10(s - b.s), s];
+}
+export function decAdd(x, y) { const [a, b, s] = align(decParts(x), decParts(y)); return decMake(a + b, s); }
+export function decSub(x, y) { const [a, b, s] = align(decParts(x), decParts(y)); return decMake(a - b, s); }
+export function decMul(x, y) { const a = decParts(x), b = decParts(y); return decMake(a.m * b.m, a.s + b.s); }
+export function decNeg(x) { const a = decParts(x); return decMake(-a.m, a.s); }
+export function decMod(x, y) {
+  const [a, b, s] = align(decParts(x), decParts(y));
+  if (b === 0n) throw divZero();
+  return decMake(a % b, s);
+}
+// Math.Round/Floor/Ceiling/Truncate em decimal: modo 0 par, 1 longe do zero, 2 para zero, 3 para baixo, 4 para cima
+export function decRound(x, digits, mode) {
+  const a = decParts(x);
+  if (a.s <= digits) return x;
+  const d = pow10(a.s - digits);
+  let q = a.m / d; const r = a.m - q * d;
+  if (r !== 0n) {
+    const neg = a.m < 0n, twice = babs(r) * 2n;
+    const up = mode === 1 ? twice >= d : mode === 2 ? false : mode === 3 ? neg : mode === 4 ? !neg : twice > d || (twice === d && (q & 1n) !== 0n);
+    if (up) q += neg ? -1n : 1n;
+  }
+  return decMake(q, digits);
+}
+export function decAbs(x) { const a = decParts(x); return decMake(babs(a.m), a.s); }
+export function decCmp(x, y) { const [a, b] = align(decParts(x), decParts(y)); return a < b ? -1 : a > b ? 1 : 0; }
+// divisão: o resultado exato com a menor escala possível (a partir de escala(a) - escala(b));
+// se não for exato, o máximo de dígitos que cabe (até 28 casas), arredondado para o par
+export function decDiv(x, y) {
+  const a = decParts(x), b = decParts(y);
+  if (b.m === 0n) throw divZero();
+  const pref = Math.max(0, a.s - b.s);
+  for (let s = 28; s >= 0; s--) {
+    // a / b com escala s: (ma / 10^sa) / (mb / 10^sb) * 10^s
+    const e = s - a.s + b.s;
+    const num = e >= 0 ? a.m * pow10(e) : a.m, den = e >= 0 ? b.m : b.m * pow10(-e);
+    let q = divRoundEven(num, den);
+    if (babs(q) > DEC_MAX) continue;
+    const exact = num % den === 0n;
+    if (exact) { while (s > pref && q % 10n === 0n) { q /= 10n; s--; } }
+    return decMake(q, s);
+  }
+  throw decOverflow();
 }
 // casas decimais da escrita mais curta (2.5 -> 1, 3 -> 0)
 export function shortestScale(v) {
@@ -272,6 +381,7 @@ export function mkDec(v, s) {
 }
 
 export function formatDecimal(v) {
+  if (v instanceof CsDecimal && v.m !== undefined) return partsToString(v.m, v.s);
   if (v instanceof CsDecimal) {
     // parte da escrita mais curta (sem o "lixo" binário de 0.1) e completa com zeros até a escala
     let t = v.v === 0 ? "0" : plainNumber(Number(v.v.toPrecision(15)));
@@ -281,11 +391,12 @@ export function formatDecimal(v) {
     return t;
   }
   if (v === 0) return "0";
+  if (Number.isSafeInteger(v)) return String(v); // inteiro vindo de long (1000000000000001) é exato
   const r = Number(v.toPrecision(15));
   return plainNumber(r);
 }
 
-function plainNumber(v) {
+export function plainNumber(v) {
   let s = String(v);
   if (!/e/i.test(s)) return s;
   // JS usou notação científica; expande
@@ -329,6 +440,13 @@ export function formatNumber(v, t) {
 
 // arredondamento "longe do zero" usado pelas formatações (F2, N2...)
 function toFixedAway(v, d) {
+  if (v instanceof CsDecimal) { // decimal exato: arredonda longe do zero e completa as casas (sem limite de tamanho: é só texto)
+    let { m, s } = decParts(v);
+    const neg = m < 0n; m = babs(m);
+    if (s > d) { const q = pow10(s - d); const r = m % q; m = m / q + (r * 2n >= q ? 1n : 0n); s = d; }
+    const [ip, fp = ""] = partsToString(m, s).split(".");
+    return (neg && m !== 0n ? "-" : "") + ip + (d > 0 ? "." + fp.padEnd(d, "0") : "");
+  }
   if (!Number.isFinite(v)) return formatDouble(v);
   if (Math.abs(v) >= 1e21) return plainNumber(Math.round(v)) + (d > 0 ? "." + "0".repeat(d) : "");
   return v.toFixed(Math.min(d, 100));
@@ -341,6 +459,24 @@ function groupThousands(intStr) {
 // valor.ToString("F2"), $"{x:N1}", string.Format("{0:C}", x)...
 export function formatWithSpec(v, t, spec) {
   if (spec == null || spec === "") return null;
+  // decimal com mais dígitos do que um double guarda: F, N e C usam o valor exato
+  const dm = v instanceof CsDecimal || (t === "decimal" && typeof v === "number") ? /^([FfNnCc])(\d{0,2})$/.exec(spec) : null;
+  if (dm) {
+    const p = dm[2] === "" ? 2 : Number(dm[2]);
+    const r = decParts(decRound(v, p, 1));
+    let txt = partsToString(r.m < 0n ? -r.m : r.m, r.s);
+    let [ip, fp = ""] = txt.split(".");
+    fp = fp.padEnd(p, "0");
+    const neg = r.m < 0n;
+    const up = dm[1].toUpperCase();
+    const body = up === "F" ? ip + (p ? "." + fp : "") : groupThousands(ip) + (p ? "." + fp : "");
+    const out = loc(body);
+    if (up === "C") return neg ? CULTURE.currencyNeg(out) : CULTURE.currencyPos(out);
+    return (neg ? "-" : "") + out;
+  }
+  const isDec = v instanceof CsDecimal || (t === "decimal" && typeof v === "number");
+  if (isDec && /^[GgRr]$/.test(spec)) return formatNumber(v, "decimal"); // "G" de decimal mostra todos os dígitos
+  if (isDec && !/^[A-Za-z]\d{0,2}$/.test(spec)) return customNumberFormat(v, spec, true);
   if (v instanceof CsDecimal) v = v.v; // F2, N2, C... definem as casas; a escala do decimal não importa aqui
   if (v instanceof CsDateTime) return formatDate(v.d, spec);
   if (typeof v === "string" && t === "char") return v;
@@ -396,11 +532,16 @@ export function formatWithSpec(v, t, spec) {
 }
 
 // formatos personalizados: "0.00", "#,##0.00", "000", "#.##", "0%", "R$ #,##0.00"
-function customNumberFormat(v, spec) {
+function customNumberFormat(v, spec, isDec = false) {
+  // decimal: as contas (sinal, %, valor absoluto) ficam exatas
+  if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
+  // sinal e valor absoluto sem passar pelo limite do decimal (depois do % o texto pode ser maior)
+  const rawDec = (x, f) => { const p = decParts(x); return new CsDecimal(f(+x), p.s, p.m < 0n ? (f === Math.abs ? -p.m : -p.m) : (f === Math.abs ? p.m : -p.m)); };
+  const neg_ = x => (isDec ? rawDec(x, y => -y) : -x), abs_ = x => (isDec ? rawDec(x, Math.abs) : Math.abs(x));
   const sections = spec.split(";");
   let fmt = sections[0];
-  if (v < 0 && sections[1]) { fmt = sections[1]; v = -v; }
-  else if (v === 0 && sections[2]) fmt = sections[2];
+  if (v < 0 && sections[1]) { fmt = sections[1]; v = neg_(v); }
+  else if (+v === 0 && sections[2]) fmt = sections[2]; // +v: decimal (CsDecimal) também conta como zero
   const first = fmt.search(/[0#]/);
   if (first < 0) return fmt;
   let last = -1;
@@ -409,7 +550,9 @@ function customNumberFormat(v, spec) {
   let suffix = fmt.slice(last + 1).replace(/["']/g, "");
   const body = fmt.slice(first, last + 1);
   const percent = fmt.includes("%");
-  if (percent) v *= 100;
+  // % no decimal: só desloca a vírgula (o texto pode passar do maior decimal)
+  if (percent) { if (isDec) { const p = decParts(v); v = p.s >= 2 ? new CsDecimal(+v * 100, p.s - 2, p.m) : new CsDecimal(+v * 100, 0, p.m * pow10(2 - p.s)); } else v = v * 100; }
+  if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
   const dot = body.indexOf(".");
   const intPart = dot >= 0 ? body.slice(0, dot) : body;
   const fracPart = dot >= 0 ? body.slice(dot + 1) : "";
@@ -417,7 +560,9 @@ function customNumberFormat(v, spec) {
   const maxFrac = (fracPart.match(/[0#]/g) || []).length;
   const minInt = (intPart.match(/0/g) || []).length;
   const grouping = intPart.includes(",");
-  let s = toFixedAway(Math.abs(v), maxFrac);
+  let a = abs_(v);
+  if (isDec && !(a instanceof CsDecimal)) { const p = decParts(a); a = new CsDecimal(+a, p.s, p.m); }
+  let s = toFixedAway(a, maxFrac);
   let [ip, fp = ""] = s.split(".");
   while (fp.length > minFrac && fp.endsWith("0")) fp = fp.slice(0, -1);
   if (ip === "0" && minInt === 0) ip = "";
@@ -487,6 +632,11 @@ const FLOAT_RE = /^\s*[+-]?(\d[\d.]*)?(,\d*)?([eE][+-]?\d+)?\s*$/;
 export function parseFloatLike(s, t = "double") {
   if (s === null || s === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 's')");
   const trimmed = s.trim();
+  if (t === "decimal") {
+    // decimal.Parse do .NET (NumberStyles.Number) não aceita expoente nem ∞/NaN; o valor é exato ("1,50" -> 1,50)
+    if (!FLOAT_RE.test(s) || !/\d/.test(s) || /[eE∞]|Infinity|NaN/.test(trimmed)) throw formatExc(s);
+    return decFromString(trimmed.replace(/\./g, "").replace(",", "."));
+  }
   if (/^[+-]?(∞|Infinity)$/.test(trimmed)) return trimmed.startsWith("-") ? -Infinity : Infinity;
   if (trimmed === "NaN") return NaN;
   if (!FLOAT_RE.test(s) || !/\d/.test(s)) throw formatExc(s);
@@ -558,6 +708,7 @@ export function compareStrings(a, b) {
 }
 
 export function compareValues(a, b) {
+  if (decPair(a, b)) return decCmp(a, b);
   if (a instanceof CsDecimal) a = a.v;
   if (b instanceof CsDecimal) b = b.v;
   if (a === b) return 0;
@@ -585,7 +736,11 @@ export function compareValues(a, b) {
   return 0;
 }
 
+// número comum só entra na comparação exata quando ele mesmo é um decimal curto (1.5, não 1.5000000000000002)
+const finiteOrDec = x => x instanceof CsDecimal || (typeof x === "number" && Number.isFinite(x) && (Number.isSafeInteger(x) || Number(x.toPrecision(15)) === x));
+const decPair = (a, b) => (a instanceof CsDecimal || b instanceof CsDecimal) && finiteOrDec(a) && finiteOrDec(b);
 export function valuesEqual(a, b) {
+  if (decPair(a, b)) return decCmp(a, b) === 0;
   if (a instanceof CsDecimal) a = a.v; // 1.50m == 1.5m (a escala não conta na comparação)
   if (b instanceof CsDecimal) b = b.v;
   if (a === b) return true;
@@ -602,8 +757,23 @@ export function valuesEqual(a, b) {
 }
 
 // chave para Dictionary/HashSet: tipos primitivos viram string única, objetos usam a referência
+// chave de decimal: o número comum quando ele é exato (1,50m e 1,5 são a mesma chave);
+// senão o texto exato sem zeros à direita (1m/3m e 0,3333333333333333333333333334m são chaves diferentes)
+// devolve { n } quando um número do JS representa o valor exatamente, ou { t } com o texto exato normalizado
+function decCanon(v) {
+  if (v.m === undefined) return { n: v.v };
+  let t = partsToString(v.m, v.s);
+  if (t.includes(".")) t = t.replace(/0+$/, "").replace(/\.$/, "");
+  const n = Number(t);
+  if (!t.includes(".") ? BigInt(n) === BigInt(t) : formatDecimal(n) === t) return { n: n === 0 ? 0 : n };
+  return { t };
+}
+// Symbol.for: o mesmo texto dá a mesma chave, e nunca colide com uma string do aluno
+// rótulo de case: 1.50m e 1.5m são o mesmo; 1m/3m e 0,333...334m não
+export function decLabelKey(v) { const c = decCanon(v); return "n" in c ? "number:" + c.n : "decimal:" + c.t; }
+function decKey(v) { const c = decCanon(v); return "n" in c ? c.n : Symbol.for("decimal:" + c.t); }
 export function keyOf(v) {
-  if (v instanceof CsDecimal) return v.v;
+  if (v instanceof CsDecimal) return decKey(v);
   if (v instanceof CsEnumVal) return v;
   if (v instanceof CsDateTime) return "dt:" + v.d.getTime();
   if (v instanceof CsTimeSpan) return "ts:" + v.ms;
@@ -615,7 +785,7 @@ export function keyOf(v) {
 }
 function structuralKey(v) {
   if (v === null || v === undefined) return "null";
-  if (v instanceof CsDecimal) v = v.v;
+  if (v instanceof CsDecimal) { const c = decCanon(v); if ("t" in c) return "d" + c.t; v = c.n; }
   if (typeof v === "string") return "s" + JSON.stringify(v);
   if (typeof v === "number" || typeof v === "boolean") return (typeof v)[0] + String(v);
   if (v instanceof CsEnumVal) return "e" + v.en.name + v.value;
