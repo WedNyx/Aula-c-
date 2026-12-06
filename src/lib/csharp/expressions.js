@@ -107,7 +107,8 @@ export function installExpressions(Compiler) {
       const digits = e.raw.replace(/_/g, "");
       const i = digits.indexOf(".");
       // valor exato a partir do texto (79228162514264337593543950335m não perde dígitos); o parser já aplicou o sinal
-      v = decFromString((v < 0 || Object.is(v, -0) ? "-" : "") + digits.replace(/^[-+]/, "").replace(/[mM]$/, ""));
+      try { v = decFromString((v < 0 || Object.is(v, -0) ? "-" : "") + digits.replace(/^[-+]/, "").replace(/[mM]$/, "")); }
+      catch (ex) { if (ex instanceof CsException) this.err(e, "CS0594", `A constante de ponto flutuante está fora do intervalo do tipo "decimal"`); throw ex; }
     }
     return this.E(t, () => v, null, { cv: v });
   };

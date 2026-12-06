@@ -1722,6 +1722,7 @@ export class Builtins {
             let sum = 0; for (const v of nums) sum += v; return sum;
           }
           if (!nums.length) throw noElements();
+          if (name === "Average" && rt === "decimal" || (name === "Average" && rt && rt.nullable === "decimal")) { let sum = 0; for (const v of nums) sum = decAdd(sum, v); return decDiv(sum, nums.length); }
           if (name === "Average") return nums.reduce((a, b) => a + +b, 0) / nums.length;
           let best = nums[0];
           for (const v of nums.slice(1)) { const r = compareValues(v, best); if (name === "Max" ? r > 0 : r < 0) best = v; }
