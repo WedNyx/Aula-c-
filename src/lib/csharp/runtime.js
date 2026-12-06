@@ -30,6 +30,7 @@ export function typeName(t) {
 
 // nome completo de uma classe/enum do aluno: Namespace.Externa+Interna
 export function userTypeFullName(d) {
+  if (d.builtin) return "System." + d.name;
   let name = d.name;
   let top = d;
   for (let o = d.outer; o; o = o.outer) { name = o.name + "+" + name; top = o; }
@@ -67,6 +68,7 @@ function typeParts(t) {
   if (t.gen) return [`${t.gen}\`${t.args.length}`, GEN_NS.includes(t.gen) ? "System.Collections.Generic" : "System"];
   if (t.nullable) return ["Nullable`1", "System"];
   const d = t.cls || t.en;
+  if (d && d.builtin) return [d.name, "System"];
   if (d) { let top = d; for (let o = d.outer; o; o = o.outer) top = o; return [d.name, (top.decl && top.decl.ns) || null]; }
   return ["Object", "System"];
 }

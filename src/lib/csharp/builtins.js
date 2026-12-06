@@ -987,7 +987,6 @@ export class Builtins {
         break;
       case "type":
         if (name === "Name") return { t: "string", get: v => v.name };
-        if (name === "FullName") return { t: "string", get: v => v.full };
         if (name === "Namespace") return { t: "string", get: v => v.ns };
         break;
       case "keyinfo":
@@ -1014,6 +1013,8 @@ export class Builtins {
         return p.get(v);
       });
     }
+    // FullName de tipos genéricos tem o nome do assembly: só o servidor reproduz
+    if (kind === "type" && name === "FullName") this.unsupported(node, "Type.FullName");
     const p = this.propOf(kind, obj.t, name);
     if (p) {
       const get = p.get, nullOk = p.nullOk;
@@ -1033,7 +1034,7 @@ export class Builtins {
     return {
       string: ["Length"], array: ["Length", "Rank"], list: ["Count", "Capacity"], dict: ["Count", "Keys", "Values"], set: ["Count"], queue: ["Count"], stack: ["Count"],
       kv: ["Key", "Value"], nullable: ["HasValue", "Value"], sb: ["Length"], datetime: ["Year", "Month", "Day", "Hour", "Minute", "Second", "DayOfWeek", "Date"],
-      timespan: ["TotalSeconds", "TotalMinutes", "TotalHours", "TotalDays", "TotalMilliseconds", "Days", "Hours", "Minutes", "Seconds", "Milliseconds"], exception: ["Message", "StackTrace"], keyinfo: ["KeyChar", "Key"], type: ["Name", "FullName", "Namespace"],
+      timespan: ["TotalSeconds", "TotalMinutes", "TotalHours", "TotalDays", "TotalMilliseconds", "Days", "Hours", "Minutes", "Seconds", "Milliseconds"], exception: ["Message", "StackTrace"], keyinfo: ["KeyChar", "Key"], type: ["Name", "Namespace"],
     }[kind] || [];
   }
   methodNames(kind) {

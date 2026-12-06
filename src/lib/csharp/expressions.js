@@ -577,7 +577,7 @@ export function installExpressions(Compiler) {
     if (typeof t === "string") return t === "dynamic" ? false : (t in DOTNET_NAMES && t !== "void") || TYPE_SIMPLE_OK.includes(t) || (isTypeof && ["Type", "Exception", "void"].includes(t));
     if (t.arr) return this.typeNameKnown(t.arr, isTypeof);
     if (t.tuple) return t.tuple.length <= 7 && t.tuple.every(x => this.typeNameKnown(x, isTypeof));
-    if (t.gen) return TYPE_GEN_OK.includes(t.gen) && !t.sorted && t.args.every(x => x === "dynamic" || this.typeNameKnown(x, isTypeof));
+    if (t.gen) return TYPE_GEN_OK.includes(t.gen) && !t.sorted && !t.iface && t.args.every(x => x === "dynamic" || this.typeNameKnown(x, isTypeof));
     if (t.nullable) return this.typeNameKnown(t.nullable, isTypeof);
     if (t.en) return true;
     if (t.cls) return !(t.cls.typeParams && t.cls.typeParams.length);
@@ -596,7 +596,9 @@ export function installExpressions(Compiler) {
       }
       return this.mapE(obj, "Type", v => { if (v === null || v === undefined) throw nullRef(); return typeObj(v instanceof CsObject ? { cls: v.cls } : t); });
     }
-    if (t && t.arr && t.arr.cls && t.arr.cls.kind !== "struct") this.unsupported(node, "GetType() em vetor de classes");
+    // object[] pode guardar um string[] (covariância): só quando o item não tem tipos filhos
+    const exactElem = x => (x && x.arr ? exactElem(x.arr) : x === "string" || (isValueType(x) && !(x && x.cls && x.cls.kind !== "struct")));
+    if (t && t.arr && !exactElem(t.arr)) this.unsupported(node, "GetType() em vetor de tipos de referência");
     const st = t && t.nullable ? t.nullable : t;
     if (st !== "object" && !(st && st.cls) && this.typeNameKnown(st, false)) {
       const ty = typeObj(st);

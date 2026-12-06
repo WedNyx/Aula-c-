@@ -604,8 +604,8 @@ export class Compiler {
       if (name === "Nullable") return { nullable: args[0] };
       if (name === "SortedDictionary" || name === "SortedList") return { gen: "Dictionary", args, sorted: true };
       if (name === "SortedSet") return { gen: "HashSet", args, sorted: true };
-      if (name === "IDictionary") return { gen: "Dictionary", args };
-      if (name === "ISet") return { gen: "HashSet", args };
+      if (name === "IDictionary") return { gen: "Dictionary", args, iface: name };
+      if (name === "ISet") return { gen: "HashSet", args, iface: name };
       t = { gen: name, args };
     }
     else if (["Func", "Action", "Predicate", "Comparison"].includes(name)) {
@@ -772,6 +772,7 @@ export class Compiler {
       }
       if (to === "string" && typeof v !== "string") throw exc("InvalidCastException", `Unable to cast object of type '${this.runtimeTypeName(v)}' to type 'System.String'.`);
       if (to === "bool" && typeof v !== "boolean") throw exc("InvalidCastException", `Unable to cast object of type '${this.runtimeTypeName(v)}' to type 'System.Boolean'.`);
+      if (to === "Type" && !(v instanceof CsType)) throw exc("InvalidCastException", `Unable to cast object of type '${this.runtimeTypeName(v)}' to type 'System.Type'.`);
       return v;
     }
     if (to.en) return v instanceof CsEnumVal ? v : enumValue(to.en, v);
@@ -1604,7 +1605,7 @@ export class Compiler {
         // "x is ArgumentException" / "case Pessoa:" — nome de tipo sem variável
         if (p.e.k === "Name" && !sc.lookup(p.e.name) && !(sc.fn.cls && this.lookupMember(sc.fn.cls, p.e.name))) {
           const nm = p.e.name;
-          if (this.classes.has(nm) || EXC_TYPES.has(nm) || ["StringBuilder", "Random", "DateTime"].includes(nm)) {
+          if (this.classes.has(nm) || EXC_TYPES.has(nm) || ["StringBuilder", "Random", "DateTime", "Type"].includes(nm)) {
             return this.compilePattern({ k: "PType", type: { k: "Type", name: nm, args: [], line: p.line, col: p.col }, name: null, line: p.line, col: p.col }, valT, sc);
           }
         }
@@ -1674,6 +1675,11 @@ export class Compiler {
       case "decimal": return v => typeof v === "number" || v instanceof CsDecimal;
         case "bool": return v => typeof v === "boolean";
         case "char": return v => typeof v === "string" && v.length === 1;
+        case "Type": return v => v instanceof CsType;
+        case "StringBuilder": return v => v instanceof CsStringBuilder;
+        case "Random": return v => v instanceof CsRandom;
+        case "DateTime": return v => v instanceof CsDateTime;
+        case "TimeSpan": return v => v instanceof CsTimeSpan;
         default:
           if (EXC_TYPES.has(t)) return v => (v instanceof CsException && excIsA(v.csType, t, this.classes)) || (v instanceof CsObject && this.isExceptionClass(v.cls) && excIsA(v.cls.name, t, this.classes));
           return v => v !== null && v !== undefined;
