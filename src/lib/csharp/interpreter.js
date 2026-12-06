@@ -7,7 +7,7 @@ import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
   CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatNumber, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, divZero, exc, valuesEqual, compareValues, keyOf, dotnetTypeName, typeName, INT_TYPES, FLOAT_TYPES,
-  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber, decRound,
+  CsDecimal, mkDec, decScale, CsTuple, setObjectComparer, userTypeFullName, CsType, typeObj, decFromString, plainNumber, decRound, decLabelKey,
 } from "./runtime.js";
 import {
   canImplicit, canExplicit, promote, unaryPromote, elemTypeOf, isEnumerable, isNumeric, isNumLike, isIntegral, isDyn,
@@ -1572,7 +1572,7 @@ export class Compiler {
         if (l.def) { if (seen.has("default")) this.err(l, "CS0152", 'O rótulo "default:" já ocorre nesta instrução switch'); seen.add("default"); return { def: true }; }
         const m = this.compilePattern(l.pat, val.t, inner);
         if (m.cv !== undefined) {
-          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? "number:" + m.cv.v : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
+          const key = m.cv instanceof CsEnumVal ? "e" + m.cv.value : m.cv instanceof CsDecimal ? decLabelKey(m.cv) : typeof m.cv + ":" + m.cv; // case 1.50m e case 1.5m são o mesmo rótulo
           if (seen.has(key)) this.err(l, "CS0152", `O rótulo "case ${this.str(m.cv)}:" já ocorre nesta instrução switch`);
           seen.add(key);
         }
@@ -1656,6 +1656,11 @@ export class Compiler {
           match: v => {
             if (v === null || v === undefined) return false;
             const x = toNum(v);
+            // decimal compara exato (1m/3m is < 0.3333333333333333333333333334m)
+            if ((x instanceof CsDecimal || cv instanceof CsDecimal) && typeof x !== "string" && typeof cv !== "string" && Number.isFinite(+x) && Number.isFinite(+cv)) {
+              const r = compareValues(x, cv);
+              return op === "<" ? r < 0 : op === "<=" ? r <= 0 : op === ">" ? r > 0 : r >= 0;
+            }
             return op === "<" ? x < cv : op === "<=" ? x <= cv : op === ">" ? x > cv : x >= cv;
           },
         };

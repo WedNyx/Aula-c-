@@ -768,6 +768,8 @@ function decCanon(v) {
   return { t };
 }
 // Symbol.for: o mesmo texto dá a mesma chave, e nunca colide com uma string do aluno
+// rótulo de case: 1.50m e 1.5m são o mesmo; 1m/3m e 0,333...334m não
+export function decLabelKey(v) { const c = decCanon(v); return "n" in c ? "number:" + c.n : "decimal:" + c.t; }
 function decKey(v) { const c = decCanon(v); return "n" in c ? c.n : Symbol.for("decimal:" + c.t); }
 export function keyOf(v) {
   if (v instanceof CsDecimal) return decKey(v);
