@@ -2,7 +2,7 @@
 // seguindo as regras do C#.
 import { NUMERIC, INT_TYPES, VALUE_TYPES, typeName } from "./runtime.js";
 
-export const BUILTIN_REF_TYPES = new Set(["string", "object", "StringBuilder", "Random", "Exception", "dynamic"]);
+export const BUILTIN_REF_TYPES = new Set(["string", "object", "StringBuilder", "Type", "Random", "Exception", "dynamic"]);
 export const EXC_PARENT = {
   Exception: null,
   SystemException: "Exception",

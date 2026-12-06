@@ -1067,7 +1067,10 @@ class Parser {
       }
       case "ident": {
         if (t.value === "from" && this.isIdent(1) && this.is("in", 2)) this.unsupported("consultas LINQ (from ... select)");
-        if ((t.value === "typeof" || t.value === "sizeof") && this.is("(", 1)) this.unsupported(t.value);
+        if (t.value === "sizeof" && this.is("(", 1)) this.unsupported(t.value);
+        // typeof(List<>) / typeof(Dictionary<,>): tipo genérico aberto fica com o servidor
+        if (t.value === "typeof" && this.is("(", 1) && this.is("<", 3) && (this.is(">", 4) || this.is(",", 4))) this.unsupported("typeof de tipo genérico aberto");
+        if (t.value === "typeof" && this.is("(", 1)) { this.next(); this.expect("("); const type = this.parseType(); this.expect(")"); return this.node("Typeof", t, { type }); }
         this.next();
         if (t.value === "nameof" && this.is("(")) { this.next(); const e = this.parseExpr(); this.expect(")"); return this.node("Lit", t, { v: e.name || "", t: "string" }); }
         return this.node("Name", t, { name: t.value });

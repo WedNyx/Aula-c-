@@ -28,6 +28,16 @@ export function typeName(t) {
   return "?";
 }
 
+// nome completo de uma classe/enum do aluno: Namespace.Externa+Interna
+export function userTypeFullName(d) {
+  if (d.builtin) return "System." + d.name;
+  let name = d.name;
+  let top = d;
+  for (let o = d.outer; o; o = o.outer) { name = o.name + "+" + name; top = o; }
+  const ns = top.decl && top.decl.ns;
+  return ns ? ns + "." + name : name;
+}
+
 // nome completo como o .NET imprime em ToString() de objetos (System.Collections.Generic.List`1[System.Int32])
 export function dotnetTypeName(t) {
   if (!t || t === "dynamic") return "System.Object";
@@ -38,9 +48,35 @@ export function dotnetTypeName(t) {
     const ns = ["List", "Dictionary", "HashSet", "Queue", "Stack", "LinkedList", "SortedDictionary", "SortedList", "SortedSet", "KeyValuePair"].includes(t.gen) ? "System.Collections.Generic." : "System.";
     return `${ns}${t.gen}\`${t.args.length}[${t.args.map(dotnetTypeName).join(",")}]`;
   }
-  if (t.cls) return t.cls.name;
-  if (t.en) return t.en.name;
+  if (t.nullable) return `System.Nullable\`1[${dotnetTypeName(t.nullable)}]`;
+  if (t.cls) return userTypeFullName(t.cls);
+  if (t.en) return userTypeFullName(t.en);
   return "System.Object";
+}
+
+// Type do .NET (typeof(int), x.GetType()): um objeto por tipo, então == compara como referência
+const GEN_NS = ["List", "Dictionary", "HashSet", "Queue", "Stack", "LinkedList", "SortedDictionary", "SortedList", "SortedSet", "KeyValuePair"];
+export class CsType {
+  constructor(full, name, ns) { this.full = full; this.name = name; this.ns = ns; }
+}
+const TYPE_CACHE = new Map();
+function typeParts(t) {
+  if (!t || t === "dynamic") return ["Object", "System"];
+  if (typeof t === "string") return [DOTNET_NAMES[t] || t, "System"];
+  if (t.arr) { const [n, ns] = typeParts(t.arr); return [n + "[" + ",".repeat((t.dims || 1) - 1) + "]", ns]; }
+  if (t.tuple) return [`ValueTuple\`${t.tuple.length}`, "System"];
+  if (t.gen) return [`${t.gen}\`${t.args.length}`, GEN_NS.includes(t.gen) ? "System.Collections.Generic" : "System"];
+  if (t.nullable) return ["Nullable`1", "System"];
+  const d = t.cls || t.en;
+  if (d && d.builtin) return [d.name, "System"];
+  if (d) { let top = d; for (let o = d.outer; o; o = o.outer) top = o; return [d.name, (top.decl && top.decl.ns) || null]; }
+  return ["Object", "System"];
+}
+export function typeObj(t) {
+  const full = dotnetTypeName(t);
+  let o = TYPE_CACHE.get(full);
+  if (!o) { const [name, ns] = typeParts(t); o = new CsType(full, name, ns); TYPE_CACHE.set(full, o); }
+  return o;
 }
 
 // ---------------- valores ----------------
