@@ -580,7 +580,7 @@ export function installExpressions(Compiler) {
     if (t.tuple) return t.tuple.length <= 7 && t.tuple.every(x => this.typeNameKnown(x, isTypeof));
     if (t.gen) return TYPE_GEN_OK.includes(t.gen) && !t.sorted && !t.iface && t.args.every(x => x === "dynamic" || this.typeNameKnown(x, isTypeof));
     if (t.nullable) return this.typeNameKnown(t.nullable, isTypeof);
-    if (t.en) return true;
+    if (t.en) return !genericChain(t.en);
     if (t.cls) return !genericChain(t.cls);
     return false;
   };
