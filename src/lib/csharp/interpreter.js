@@ -739,7 +739,9 @@ export class Compiler {
       // mesmo sem conversão de valores, a tupla nova leva os tipos do destino (formato e cópia de struct)
       if (fs.every(f => !f) && from.tuple.every((x, i) => sameType(x, to.tuple[i]))) return null;
       const vt = to.tuple.map(x => isValueType(x));
-      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => (fs[i] ? fs[i](x) : x)), vt, to.tuple));
+      // struct que vira object/dynamic ganha uma caixa nova (cópia), que depois continua a mesma
+      const box = from.tuple.map((x, i) => isValueType(x) && !vt[i]);
+      return v => (v === null || v === undefined ? v : new CsTuple(v.items.map((x, i) => { const y = fs[i] ? fs[i](x) : x; return box[i] && y === x ? copyVal(y) : y; }), vt, to.tuple));
     }
     if (to === "char" && isNumLike(from) && from !== "char") return v => String.fromCharCode(Math.trunc(v) & 0xFFFF);
     if (from === "char" && isNumLike(to) && to !== "char") return v => (typeof v === "string" ? v.charCodeAt(0) : v);
