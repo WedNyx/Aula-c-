@@ -1,5 +1,12 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.20.1', title: 'Dados mais protegidos', date: '2026-12-29', changes: [
+    'Se a conexão falhar na entrada do aluno, o site espera e tenta de novo. Antes, podia salvar o perfil zerado por cima dos pontos e do código.',
+    'No painel do professor, uma falha de conexão não apaga mais o código das turmas, a cidade, o horário, as aulas salvas nem as anotações.',
+    'Música adicionada por aluno não some mais quando o professor salva outra coisa.',
+  ], highlights: [
+    'Falha de conexão não apaga mais o que está guardado.',
+  ] },
   { version: '1.20.0', title: 'Site em movimento', date: '2026-12-29', changes: [
     'Abertura nova: as estrelas se ligam e formam "C#" no céu, a lua de hoje nasce e a tela de entrada aparece. A antiga travava em computador simples.',
     'A barra de cima ganhou vida: o sol e a lua mudam de lugar conforme a hora, as nuvens passam, a chuva cai e as estrelas piscam.',
