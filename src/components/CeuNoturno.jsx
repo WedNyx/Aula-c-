@@ -1,12 +1,14 @@
-// O céu noturno da Aula de C# (estrelas, duas constelações, lua crescente e colinas), atrás de
+// O céu noturno da Aula de C# (estrelas, duas constelações, lua de hoje e colinas), atrás de
 // todas as telas no tema escuro. Usado pelo app e pelo protótipo; as cores vêm de src/tokens.css.
 import { useMemo } from "react";
+import { DesenhoLua, useDataDaLua } from "./Lua.jsx";
 import "../ceu.css";
 
 // Gerador simples com semente fixa: as estrelas ficam no mesmo lugar a cada visita.
 function semente(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
 export function CeuNoturno() {
+  const hoje = useDataDaLua(); // a lua do céu acompanha a fase de verdade
   const estrelas = useMemo(() => {
     const r = semente(42);
     return Array.from({ length: 140 }, (_, i) => ({ x: r() * 100, y: r() * 78, t: r() < .12 ? 1.8 : r() * 1.1 + .4, brilha: i % 9 === 0, atraso: r() * 4 }));
@@ -29,15 +31,7 @@ export function CeuNoturno() {
             className={e.brilha ? "estrela-brilho" : undefined} style={e.brilha ? { animationDelay: `${e.atraso}s` } : undefined} />
         ))}
       </svg>
-      <svg className="lua" viewBox="0 0 200 200">
-        <defs>
-          <radialGradient id="luaCor" cx="40%" cy="40%" r="70%">
-            <stop offset="0" stopColor="#f3e6bf" /><stop offset=".6" stopColor="#d9bf85" /><stop offset="1" stopColor="#b8955a" />
-          </radialGradient>
-          <mask id="luaCrescente"><rect width="200" height="200" fill="#fff" /><circle cx="128" cy="78" r="78" fill="#000" /></mask>
-        </defs>
-        <circle cx="100" cy="100" r="90" fill="url(#luaCor)" mask="url(#luaCrescente)" />
-      </svg>
+      <DesenhoLua data={new Date(hoje)} tamanho={210} className="lua" decorativa />
       <svg className="colinas" viewBox="0 0 1440 220" preserveAspectRatio="none">
         <path d="M0 120 C240 70 420 150 700 110 S1160 60 1440 120 V220 H0Z" style={{ fill: "oklch(.17 calc(.04 * var(--sat)) calc(290 + var(--giro)) / .9)" }} />
         <path d="M0 165 C300 120 520 190 820 160 S1250 130 1440 170 V220 H0Z" style={{ fill: "oklch(.13 calc(.03 * var(--sat)) calc(288 + var(--giro)))" }} />

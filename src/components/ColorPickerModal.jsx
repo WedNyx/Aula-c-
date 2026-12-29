@@ -1,6 +1,9 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Palette, Shield, Sun } from "lucide-react";
 import { TituloJanela } from "./TituloJanela.jsx";
-// ── cor de fundo personalizada: antes só dava pra pedir pro Nyx trocar via chat (gastava uma
-// chamada de IA a cada pedido); agora é direto, sem passar pelo Nyx nenhuma vez ──
+import { TEMAS } from "../lib/temas.ts";
+import "../temas.css";
+
 const PRESET_COLORS = [
   { hex: "#c084fc", label: "Roxo" },
   { hex: "#22d3ee", label: "Ciano" },
@@ -12,40 +15,52 @@ const PRESET_COLORS = [
   { hex: "#fbbf24", label: "Amarelo" },
 ];
 
-// antes desse seletor existir, o aluno podia pedir pro Nyx (via chat, já removido) um degradê de
-// até 3 cores ("[TEMA:#rrggbb,#rrggbb]") — um perfil antigo salvo no computador da carreta ainda
-// pode ter um "theme" assim guardado. Sem essa checagem, um valor "#rrggbb,#rrggbb" ia direto pro
-// <input type="color">, que não entende vírgula e mostra uma cor errada (geralmente preto) sem
-// avisar ninguém — só reconhece como "cor própria" um hex único de verdade
+// um perfil antigo pode ter guardado um degradê ("#rrggbb,#rrggbb"), que o <input type="color">
+// não entende: só um hex único conta como cor própria
 const SINGLE_HEX = /^#[0-9a-fA-F]{6}$/;
-export function ColorPickerModal({ current, onChoose, onClose }) {
-  const isCustom = typeof current === "string" && SINGLE_HEX.test(current);
+
+/** Janela de temas e cores, sem IA. A troca vale na hora e a janela fica aberta para experimentar. */
+export function ColorPickerModal({ current, onChoose, onClose, espartano = false, claro = true }) {
+  const [cor, setCor] = useState(SINGLE_HEX.test(current || "") ? current : "#c084fc");
+  // arrastar no seletor dispara dezenas de mudanças: só a última é salva
+  const espera = useRef(null), escolher = useRef(onChoose);
+  escolher.current = onChoose;
+  const enviar = () => { if (espera.current) { clearTimeout(espera.current.id); const v = espera.current.v; espera.current = null; escolher.current(v); } };
+  useEffect(() => {
+    const esc = e => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  useEffect(() => enviar, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pintar = v => { setCor(v); clearTimeout(espera.current?.id); espera.current = { v, id: setTimeout(enviar, 300) }; };
+  const opcao = (id, nome, descricao, mini, Icone) => {
+    const ativo = current === id || (id === "dark" && !current);
+    return <button key={id} type="button" className="tema-opcao" aria-pressed={ativo} title={descricao} onClick={() => onChoose(id)}>
+      <span className="tema-foto" style={{ background: mini }}>{Icone && <Icone size={26} aria-hidden="true" />}{ativo && <i><Check size={15} strokeWidth={3} aria-hidden="true" /></i>}</span>
+      <span>{nome}</span>
+    </button>;
+  };
   return (
-    <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:440, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <TituloJanela icone="cor">Cor do fundo</TituloJanela>
+    <div className="tema-fundo" style={{ position:"fixed", inset:0 }} onClick={onClose}>
+      <div className="pop tema-janela" role="dialog" aria-modal="true" aria-label="Tema e cores" onClick={e => e.stopPropagation()}>
+        <header>
+          <TituloJanela icone="cor">Tema e cores</TituloJanela>
           <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
-        </div>
-        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Escolha uma cor pronta ou pinte a sua no seletor.</p>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:10, marginBottom:16 }}>
-          {PRESET_COLORS.map(c => (
-            <button key={c.hex} onClick={()=>onChoose(c.hex)} title={c.label}
-              style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, background:"transparent", border:"none", cursor:"pointer", padding:4 }}>
-              <span style={{ width:40, height:40, borderRadius:"50%", background:c.hex, border: current===c.hex ? "3px solid #fff" : "2px solid var(--borda)", boxShadow:`0 0 12px ${c.hex}55` }} />
-              <span style={{ color:"var(--texto-3)", fontSize:10.5 }}>{c.label}</span>
-            </button>
-          ))}
-        </div>
-        <div style={{ display:"flex", alignItems:"center", gap:10, background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:12, padding:"10px 12px" }}>
-          <input type="color" value={isCustom ? current : "#c084fc"} onChange={(e)=>onChoose(e.target.value)}
-            style={{ width:44, height:44, border:"none", borderRadius:8, background:"transparent", cursor:"pointer", padding:0 }} />
-          <div>
-            <div style={{ color:"var(--texto)", fontSize:13, fontWeight:700 }}>Escolher outra cor</div>
-            <div style={{ color:"var(--texto-4)", fontSize:11.5 }}>Toque no círculo pra abrir o seletor</div>
+        </header>
+        <div className="tema-corpo">
+          <p>Toque para experimentar. A página muda na hora e a escolha fica salva.</p>
+          <div className="tema-grade">
+            {TEMAS.map(t => opcao(t.id, t.nome, t.descricao, t.mini))}
+            {claro && opcao("light", "Claro", "Fundo claro, para sala com muita luz", "linear-gradient(180deg,#eef1fb,#cfd8f2)", Sun)}
+            {espartano && opcao("spartan", "Espartano", "Liberado pela espada e pelo escudo do Nyx", "linear-gradient(180deg,#7c2d12,#2b1408)", Shield)}
+          </div>
+          <h3>Ou uma cor só</h3>
+          <div className="tema-cores">
+            {PRESET_COLORS.map(c => <button key={c.hex} type="button" title={c.label} aria-label={c.label} aria-pressed={current === c.hex}
+              style={{ background: c.hex }} onClick={() => { setCor(c.hex); onChoose(c.hex); }}>{current === c.hex && <Check size={18} strokeWidth={3} aria-hidden="true" />}</button>)}
+            <label className="tema-outra"><Palette size={17} aria-hidden="true" /><span>Outra cor</span><input type="color" aria-label="Escolher outra cor" value={cor} onChange={e => pintar(e.target.value)} /></label>
           </div>
         </div>
-        <button onClick={()=>onChoose("dark")} style={{ width:"100%", marginTop:14, background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:10, padding:"8px 0", fontSize:12.5, fontWeight:700, cursor:"pointer" }}>↺ Voltar pro roxo padrão</button>
       </div>
     </div>
   );

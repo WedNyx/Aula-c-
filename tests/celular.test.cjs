@@ -55,7 +55,8 @@ const aluno = async browser => {
   const altar = await caixa(page, '.lunar-altar');
   const fundo = await caixa(page, '.lunar-overlay');
   check('O Nyx aparece no Santuário (o altar sumia no celular)', altar.dir - altar.x > 250, `${altar.dir - altar.x}px`);
-  check('O fundo do Santuário cobre a tela inteira', fundo.dir - fundo.x >= 389 && fundo.baixo - fundo.y >= 843, JSON.stringify(fundo));
+  const embaixo = await caixa(page, '.platform-status-bar');
+  check('O fundo do Santuário cobre a tela até a faixa de baixo', fundo.dir - fundo.x >= 389 && fundo.y <= 0 && Math.abs(fundo.baixo - embaixo.y) <= 1, JSON.stringify({ fundo, embaixo }));
   check('Aluno: sem erro de JS', erros.length === 0, erros.slice(0, 3).join(' | '));
 };
 

@@ -3,23 +3,15 @@
    ficar em cima de nada: faixa do relógio, menu do aluno, bolhas do Nyx e avisos do professor. */
 
 @media (max-width: 700px) {
-  :root { --faixa: calc(28px + env(safe-area-inset-bottom, 0px)); --barra: var(--faixa); }
   :root:has(.nav-aluno-celular) { --barra: calc(var(--faixa) + 58px); }
-  #root { padding-bottom: calc(var(--barra) + 14px); }
 
-  /* relógio, clima e bateria numa linha só, encostada embaixo, com a versão no canto */
-  .platform-status-bar { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; height: var(--faixa); box-sizing: border-box;
-    transform: none; gap: 0; justify-content: space-between; align-items: flex-start; padding: 0 62px 0 8px; overflow: hidden;
-    border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
-  .platform-status-bar > span { min-width: 0; height: 27px; display: flex; align-items: center; gap: 5px; padding: 0 6px; border: 0; }
-  .platform-status-bar > span:nth-child(2) { flex: 0 1 auto; }
-  .platform-status-bar > span:not(:nth-child(2)) { flex: none; }
-  .platform-status-bar i { font-size: 13px; }
-  .platform-status-bar b { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
-  .platform-status-bar small, .platform-status-bar .detalhe { display: none; }
-  .platform-version { top: auto; left: auto; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 41; min-height: 28px; height: 28px; padding: 0 10px;
-    border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; color: var(--texto-3); font-size: 11px; opacity: 1; }
-  .platform-version:hover { background: none; transform: none; }
+  /* a faixa de baixo numa tela estreita: só o essencial, com a versão no canto */
+  .platform-status-bar { justify-content: space-between; gap: 0; padding: 0 58px 0 4px; overflow: hidden; }
+  .platform-status-bar > span, .platform-status-bar > .lua-botao { flex: none; gap: 5px; padding: 0 6px; }
+  .platform-status-bar > span:nth-child(2) { flex: 0 1 auto; min-width: 0; }
+  .platform-status-bar b { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+  .platform-status-bar .detalhe, .lua-botao b { display: none; }
+  .platform-version { padding: 0 10px; }
 
   /* menu do aluno: sempre ao alcance do polegar */
   .nav-aluno-celular { position: fixed; left: 0; right: 0; bottom: var(--faixa); z-index: 39; height: 58px; box-sizing: border-box; margin: 0; padding: 5px 8px; gap: 4px;

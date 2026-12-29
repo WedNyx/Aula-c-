@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { BatteryCharging, BatteryLow, BatteryMedium, Clock, Cloud, CloudMoon, CloudRain, CloudSun, Moon, Sun } from "lucide-react";
 import { publicApis } from "../lib/publicApis.js";
 import { BRASILIA_TIME_ZONE, epochAtTick, makeSynchronizedTimeBase, millisecondsToNextSecond } from "../lib/platformClock.js";
+import { ceuDoCodigo, publicarClima } from "../lib/clima.ts";
+import { LuaDeHoje } from "./Lua.jsx";
+import "../clima.css";
 
 const WEATHER_LABELS = {
   0:"Céu limpo",1:"Predomínio de sol",2:"Parcialmente nublado",3:"Nublado",
@@ -28,7 +32,7 @@ export function PlatformStatusBar() {
 
   useEffect(()=>{
     let active=true;
-    const loadWeather=()=>publicApis.weather(-15.7939,-47.8828,1).then(r=>{if(active)setWeather(r.data?.current||null);}).catch(()=>{});
+    const loadWeather=()=>publicApis.weather(-15.7939,-47.8828,1).then(r=>{if(!active)return;const agora=r.data?.current||null;setWeather(agora);publicarClima(agora);}).catch(()=>{});
     const loadTime=()=>{
       const requestStartedAt=Date.now();
       return publicApis.time().then(r=>{
@@ -59,9 +63,15 @@ export function PlatformStatusBar() {
   const batteryText=battery?<>{battery.level}%{battery.charging&&<span className="detalhe"> · carregando</span>}</>:<><span className="detalhe">não disponível</span><span className="so-celular" aria-hidden="true">–</span></>;
   const low=battery&&battery.level<=20&&!battery.charging;
 
-  return <aside className="platform-status-bar" aria-label="Informações do notebook e de Brasília">
-    <span title={timeBase?"Horário de Brasília sincronizado pela TimeAPI.io":"Horário de Brasília calculado pelo relógio do notebook"}><i aria-hidden="true">🕒</i><b>{brasiliaTime}</b><small>Brasília</small></span>
-    <span title="Clima de Brasília fornecido pelo Open-Meteo"><i aria-hidden="true">{weather?.is_day===0?"🌙":"🌤️"}</i><b>{weatherText}</b><small>Clima de Brasília</small></span>
-    <span className={low?"battery-low":""} title={battery?"Bateria informada pelo navegador":"Este navegador não permite consultar a bateria"}><i aria-hidden="true">{battery?.charging?"⚡":low?"🪫":"🔋"}</i><b>{batteryText}</b><small>Bateria do notebook</small></span>
+  const noite=weather?.is_day===0,ceu=ceuDoCodigo(weather?.weather_code);
+  const IconeClima=!weather?Cloud:ceu==="chuva"?CloudRain:ceu==="nuvens"?(noite?CloudMoon:CloudSun):noite?Moon:Sun;
+  const IconeBateria=battery?.charging?BatteryCharging:low?BatteryLow:BatteryMedium;
+
+  // faixa fina com espaço só dela: janelas e jogos terminam acima (ver "Faixa de baixo" em theme.css)
+  return <aside className="platform-status-bar" aria-label="Informações do notebook, de Brasília e da lua">
+    <span title={timeBase?"Horário de Brasília sincronizado pela TimeAPI.io":"Horário de Brasília calculado pelo relógio do notebook"}><Clock size={15} aria-hidden="true"/><b>{brasiliaTime}</b></span>
+    <span title="Clima de Brasília fornecido pelo Open-Meteo"><IconeClima size={15} aria-hidden="true"/><b>{weatherText}</b></span>
+    <span className={low?"battery-low":""} title={battery?"Bateria informada pelo navegador":"Este navegador não permite consultar a bateria"}><IconeBateria size={16} aria-hidden="true"/><b>{batteryText}</b></span>
+    <LuaDeHoje/>
   </aside>;
 }
