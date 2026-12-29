@@ -45,6 +45,17 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginNewStudent,
     await page.click('button[title="Verde"]');
     await page.waitForTimeout(1500);
     check('A janela fica aberta para experimentar outras cores', (await page.locator('h2:has-text("Tema e cores")').count()) > 0);
+    // cor própria e, logo em seguida, um tema: vale a última escolha, mesmo com a cor ainda na espera
+    await page.evaluate(() => {
+      const campo = document.querySelector('.tema-outra input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, '#123456');
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      [...document.querySelectorAll('.tema-opcao')].find(b => b.textContent.includes('Taverna')).click();
+    });
+    await page.waitForTimeout(1600);
+    check('Tema tocado logo depois de uma cor própria não é desfeito', (await page.evaluate(() => document.documentElement.dataset.tema)) === 'taverna');
+    await page.click('button[title="Verde"]');
+    await page.waitForTimeout(1500);
     await page.click('.tema-janela .fechar-janela');
 
     // não fixa o turno: o app atribui o turno pela HORA REAL do relógio (loginNewStudent não

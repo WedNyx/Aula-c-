@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Palette, Shield, Sun } from "lucide-react";
 import { TituloJanela } from "./TituloJanela.jsx";
-import { TEMAS } from "../lib/temas.ts";
+import { prepararTema, TEMAS } from "../lib/temas.ts";
 import "../temas.css";
 
 const PRESET_COLORS = [
@@ -21,6 +21,14 @@ const SINGLE_HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Janela de temas e cores, sem IA. A troca vale na hora e a janela fica aberta para experimentar. */
 export function ColorPickerModal({ current, onChoose, onClose, espartano = false, claro = true }) {
+  // espera a imagem do tema chegar; o fundo novo clareia aos poucos (.veu-troca, em VidaDoTema)
+  const vez = useRef(0);
+  const trocar = async id => {
+    const minha = ++vez.current;
+    clearTimeout(espera.current?.id); espera.current = null; // a última escolha vale: esquece a cor que ainda ia ser salva
+    await prepararTema(id);
+    if (minha === vez.current) onChoose(id); // senão, já escolheu outro enquanto a imagem baixava
+  };
   const [cor, setCor] = useState(SINGLE_HEX.test(current || "") ? current : "#c084fc");
   // arrastar no seletor dispara dezenas de mudanças: só a última é salva
   const espera = useRef(null), escolher = useRef(onChoose);
@@ -32,10 +40,10 @@ export function ColorPickerModal({ current, onChoose, onClose, espartano = false
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   useEffect(() => enviar, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const pintar = v => { setCor(v); clearTimeout(espera.current?.id); espera.current = { v, id: setTimeout(enviar, 300) }; };
+  const pintar = v => { vez.current++; setCor(v); clearTimeout(espera.current?.id); espera.current = { v, id: setTimeout(enviar, 300) }; };
   const opcao = (id, nome, descricao, mini, Icone) => {
     const ativo = current === id || (id === "dark" && !current);
-    return <button key={id} type="button" className="tema-opcao" aria-pressed={ativo} title={descricao} onClick={() => onChoose(id)}>
+    return <button key={id} type="button" className="tema-opcao" aria-pressed={ativo} title={descricao} onClick={() => trocar(id)}>
       <span className="tema-foto" style={{ background: mini }}>{Icone && <Icone size={26} aria-hidden="true" />}{ativo && <i><Check size={15} strokeWidth={3} aria-hidden="true" /></i>}</span>
       <span>{nome}</span>
     </button>;
@@ -57,7 +65,7 @@ export function ColorPickerModal({ current, onChoose, onClose, espartano = false
           <h3>Ou uma cor só</h3>
           <div className="tema-cores">
             {PRESET_COLORS.map(c => <button key={c.hex} type="button" title={c.label} aria-label={c.label} aria-pressed={current === c.hex}
-              style={{ background: c.hex }} onClick={() => { setCor(c.hex); onChoose(c.hex); }}>{current === c.hex && <Check size={18} strokeWidth={3} aria-hidden="true" />}</button>)}
+              style={{ background: c.hex }} onClick={() => { setCor(c.hex); trocar(c.hex); }}>{current === c.hex && <Check size={18} strokeWidth={3} aria-hidden="true" />}</button>)}
             <label className="tema-outra"><Palette size={17} aria-hidden="true" /><span>Outra cor</span><input type="color" aria-label="Escolher outra cor" value={cor} onChange={e => pintar(e.target.value)} /></label>
           </div>
         </div>

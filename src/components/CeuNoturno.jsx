@@ -2,6 +2,7 @@
 // todas as telas no tema escuro. Usado pelo app e pelo protótipo; as cores vêm de src/tokens.css.
 import { useMemo } from "react";
 import { DesenhoLua, useDataDaLua } from "./Lua.jsx";
+import { VidaDoTema } from "./VidaDoTema.jsx";
 import "../ceu.css";
 
 // Gerador simples com semente fixa: as estrelas ficam no mesmo lugar a cada visita.
@@ -36,6 +37,7 @@ export function CeuNoturno() {
         <path d="M0 120 C240 70 420 150 700 110 S1160 60 1440 120 V220 H0Z" style={{ fill: "oklch(.17 calc(.04 * var(--sat)) calc(290 + var(--giro)) / .9)" }} />
         <path d="M0 165 C300 120 520 190 820 160 S1250 130 1440 170 V220 H0Z" style={{ fill: "oklch(.13 calc(.03 * var(--sat)) calc(288 + var(--giro)))" }} />
       </svg>
+      <VidaDoTema />
     </div>
   );
 }

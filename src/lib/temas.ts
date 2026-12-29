@@ -30,9 +30,24 @@ export function matizDe(hex: string): { matiz: number; croma: number } {
   return { matiz: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, croma: Math.hypot(A, B) };
 }
 
+let aplicado = "dark";
+const ouvintes = new Set<() => void>();
+export const assinarTema = (f: () => void) => { ouvintes.add(f); return () => { ouvintes.delete(f); }; };
+export const temaAplicado = (): string => aplicado;
+
+/** Baixa a imagem do tema antes da troca, para o fundo não piscar vazio (espera no máximo 1,2 s). */
+export function prepararTema(id: string): Promise<unknown> {
+  if (!COM_IMAGEM.has(id) || id === "classico") return Promise.resolve();
+  const img = new Image();
+  img.src = id === "celestial" ? "/temas/celestial.svg" : `/temas/${id}-${innerWidth / innerHeight <= 4 / 5 ? "cel" : "pc"}.webp`;
+  return Promise.race([img.decode().catch(() => null), new Promise(r => setTimeout(r, 1200))]);
+}
+
 /** Veste a página inteira com um tema: id da lista ou uma cor "#rrggbb" (que pinta também cartões e botões). */
 export function aplicarTema(tema?: string | null): void {
   const { dataset, style } = document.documentElement;
+  aplicado = tema || "dark";
+  ouvintes.forEach(f => f());
   if (tema && COM_IMAGEM.has(tema)) dataset.tema = tema; else if (tema === "light") dataset.tema = "claro"; else delete dataset.tema;
   const vars = ["--giro", "--sat", "--cartao-giro", "--cartao-sat"];
   if (tema && /^#[0-9a-f]{6}/i.test(tema)) {
