@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect, useRef } from "react";
 import { NYX_ITEMS } from "./NyxRobot.jsx";
 import { NyxDisplay as NyxRobot } from "./NyxDisplay.jsx";
@@ -86,8 +87,8 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:800, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🎁 Loja do Nyx</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="shop">Loja do Nyx</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>
           {isTestShift ? "🧪 Turma de teste: todos os itens estão liberados para você testar!" : "Cada resposta certa vira 1 ponto. Comprar um item GASTA os pontos — mas o item é seu para sempre! (Seu lugar no ranking não muda: ele conta os pontos que você já ganhou.)"}
@@ -180,7 +181,7 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
             <div className="pop" onClick={(e)=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:20, padding:"20px 22px", maxWidth:300, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
                 <h3 style={{ margin:0, fontSize:14, fontWeight:900, color:"var(--roxo)" }}>👁️ Prévia · como fica no Nyx</h3>
-                <button onClick={()=>setPreview(null)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer", lineHeight:1 }}>✕</button>
+                <button onClick={()=>setPreview(null)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
               </div>
               <NyxRobot state="ok" size={110} showName={false} gear={{ ...gear, [preview.slot]: preview.id }} />
               <div style={{ color:"var(--texto)", fontWeight:800, fontSize:14.5, marginTop:8 }}>{preview.emoji} {preview.label}</div>

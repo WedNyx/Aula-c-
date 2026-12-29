@@ -1,5 +1,16 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.17.0', title: 'Janelas com a mesma cara', date: '2026-12-29', changes: [
+    'Todas as janelas e páginas usam o mesmo título, com o mesmo ícone que aparece no menu. Antes cada uma tinha cor e letra diferentes.',
+    'O botão de fechar é igual em todas as janelas e ficou maior, mais fácil de acertar no celular.',
+    '"Sites da turma" do professor ganhou campos com nome (Nome do site, Endereço e Descrição) no estilo do resto do site.',
+    'Cada página do painel do professor abre do começo: antes o título podia ficar escondido atrás do cabeçalho.',
+    'Em tela estreita, os avisos rápidos não cobrem mais os botões de turma.',
+  ], highlights: [
+    'Todas as janelas com o mesmo estilo.',
+    'Botão de fechar maior e sempre igual.',
+    'Os campos de "Sites da turma" estão mais claros.',
+  ] },
   { version: '1.16.0', title: 'Painel do professor organizado', date: '2026-12-29', changes: [
     'O Monitoramento tem um lugar só para "Quem precisa de você": primeiro quem pediu ajuda, por ordem de chegada, depois quem está com dificuldade, já com o motivo.',
     'Aluno com erro no código não aparece mais como "pedido de ajuda": agora está escrito "Com dificuldade".',

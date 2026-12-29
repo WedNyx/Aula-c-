@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useMemo, useState } from 'react';
 import './TeacherControls.css';
 import { todayKey, dateKeyOf } from '../lib/schedule.ts';
@@ -51,13 +52,13 @@ export function AttendancePanel({ students, shiftFilter, shiftLabel, classDaysBy
     finally { setBusy(null); }
   };
   return <section className="attendance-panel" data-tour-prof="attendance-body" style={{maxWidth:1180, margin:'18px auto', padding:20, color:'#eee', background:'var(--superficie)', borderRadius:16}}>
-    <div className="attendance-heading"><div><h2>📋 Lista de chamada</h2><p>Consulte e ajuste a frequência sem sair da plataforma.</p></div><label className="teacher-control-label attendance-period">Período <select className="teacher-select" value={period} onChange={e => setPeriod(Number(e.target.value))}><option value={7}>7 aulas</option><option value={14}>14 aulas</option><option value={30}>30 aulas</option><option value={0}>Todo o histórico</option></select></label></div>
+    <div className="attendance-heading"><div><TituloJanela icone="attendance">Lista de chamada</TituloJanela><p>Consulte e ajuste a frequência sem sair da plataforma.</p></div><label className="teacher-control-label attendance-period">Período <select className="teacher-select" value={period} onChange={e => setPeriod(Number(e.target.value))}><option value={7}>7 aulas</option><option value={14}>14 aulas</option><option value={30}>30 aulas</option><option value={0}>Todo o histórico</option></select></label></div>
     <p>O acesso ao perfil é um sinal automático, não uma confirmação de identidade. Sua correção manual prevalece mesmo se o perfil entrar novamente.</p>
     <div className="attendance-summary" aria-label="Resumo de frequência"><div><strong>{shown.length}</strong><span>Alunos</span></div><div><strong>{days.length}</strong><span>Dias exibidos</span></div><div><strong>{average}%</strong><span>Presença média</span></div></div>
-    <div className="attendance-chart-card"><div><h3>📈 Frequência da turma</h3><p>Percentual de alunos presentes em cada dia de aula do período.</p></div>{trend.length ? <ClassTrendChart trend={trend} unit="%" gradId="attendancePanelTrend" color="#34d399" /> : <p className="attendance-empty">Ainda não há dias de aula registrados para este período.</p>}</div>
+    <div className="attendance-chart-card"><div><TituloJanela icone="performance" nivel={3}>Frequência da turma</TituloJanela><p>Percentual de alunos presentes em cada dia de aula do período.</p></div>{trend.length ? <ClassTrendChart trend={trend} unit="%" gradId="attendancePanelTrend" color="#34d399" /> : <p className="attendance-empty">Ainda não há dias de aula registrados para este período.</p>}</div>
 
     <div className="attendance-sheet-block">
-      <div className="attendance-sheet-title"><h3>🧾 Planilha de presenças</h3><span>✓ presente · − ausente · • ainda não matriculado</span></div>
+      <div className="attendance-sheet-title"><TituloJanela icone="planilha" nivel={3}>Planilha de presenças</TituloJanela><span>✓ presente · − ausente · • ainda não matriculado</span></div>
       <div className="attendance-sheet-scroll" tabIndex="0" aria-label="Planilha de frequência com rolagem horizontal">
         <table className="attendance-sheet"><thead><tr><th>Aluno</th>{days.map(date => <th key={date} title={date}>{shortDate(date)}</th>)}<th>Frequência</th></tr></thead>
           <tbody>{shown.map(s => {
@@ -76,7 +77,7 @@ export function AttendancePanel({ students, shiftFilter, shiftLabel, classDaysBy
       {!shown.length && <p className="attendance-empty">Nenhum aluno neste turno.</p>}
     </div>
 
-    <div className="attendance-day-editor"><h3>✏️ Chamada manual por data</h3>
+    <div className="attendance-day-editor"><TituloJanela icone="escrever" nivel={3}>Chamada manual por data</TituloJanela>
     <p>Escolha hoje ou qualquer dia anterior. A decisão manual fica salva e prevalece sobre o acesso automático do perfil.</p>
     <label className="teacher-control-label">Dia da chamada <input className="attendance-date" aria-label="Dia da chamada" type="date" value={day} max={todayKey()} onChange={e => e.target.value && setDay(e.target.value)} disabled={!!busy}/></label>
     <p role="status">{message || `${shown.filter(s => attendanceOnDay(s, day, dateKeyOf) === 'present').length} presentes de ${shown.length} alunos`}</p>

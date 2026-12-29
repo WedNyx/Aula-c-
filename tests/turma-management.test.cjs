@@ -21,7 +21,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, pa
   await page.click('text=Calendário');
   await page.waitForTimeout(400);
 
-  check('Card "🏫 Turmas" aparece na aba Calendário', (await page.locator('text=🏫 Turmas').count()) > 0);
+  check('Card "🏫 Turmas" aparece na aba Calendário', (await page.locator('h3:has-text("Turmas")').count()) > 0);
   check('As 2 turmas padrão (matutino/vespertino) já aparecem listadas', (await page.locator('text=☀️ Matutino').count()) > 0 && (await page.locator('text=🌙 Vespertino').count()) > 0);
 
   await page.fill('input[placeholder="Nome da turma (ex: Vespertino B)"]', 'Vespertino B');

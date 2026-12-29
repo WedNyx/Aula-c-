@@ -85,7 +85,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   // lesson-content-cache-generate para a atividade aparecendo separada, dentro do Caderno)
   await pageA.click('button[data-tour="caderno"]');
   await pageA.waitForTimeout(600);
-  check('Modal do Caderno abre com o resumo', (await pageA.locator('text=📒 Meu caderno').count()) > 0);
+  check('Modal do Caderno abre com o resumo', (await pageA.locator('h2:has-text("Meu caderno")').count()) > 0);
   check('Resumo aparece no Caderno', (await pageA.locator('text=Variáveis').count()) > 0);
 
   await ctxT.close();

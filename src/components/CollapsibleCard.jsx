@@ -1,9 +1,10 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect } from "react";
 
 // card que começa fechado (só o título) e abre com um clique — usado pra esconder as ferramentas menos
 // usadas do painel do professor (diagnóstico, boletim, retrospectiva...) sem tirar nada do ar, só do
 // primeiro olhar. O conteúdo (children) só é montado quando aberto, então nada roda escondido à toa.
-export function CollapsibleCard({ title, color = "#fbbf24", defaultOpen = false, alertOpen = false, dataTourProf, headerRight, children }) {
+export function CollapsibleCard({ title, icone, defaultOpen = false, alertOpen = false, dataTourProf, headerRight, children }) {
   const [open, setOpen] = useState(defaultOpen);
   // se alertOpen virar true (ex: banco ou IA com problema de verdade), abre sozinho — decluttered
   // quando tá tudo bem, mas não esconde um alerta real atrás de um card fechado
@@ -13,7 +14,7 @@ export function CollapsibleCard({ title, color = "#fbbf24", defaultOpen = false,
     <div data-tour-prof={dataTourProf} className="cardfx" style={cardStyle}>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, flexWrap:"wrap", margin: open ? "0 0 6px" : 0 }}>
         <button onClick={()=>setOpen(o=>!o)} style={{ display:"flex", alignItems:"center", gap:6, background:"transparent", border:"none", cursor:"pointer", padding:0 }}>
-          <h4 style={{ color, fontSize:13, margin:0 }}>{title}</h4>
+          <TituloJanela icone={icone} nivel={4}>{title}</TituloJanela>
           <span style={{ color:"var(--texto-4)", fontSize:12, transform: open ? "rotate(180deg)" : "none", transition:"transform .15s ease" }}>▼</span>
         </button>
         {headerRight && <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>{headerRight}</div>}

@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react";
+import { TituloJanela } from "./components/TituloJanela.jsx";
+import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
 import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys } from "./storage.js";
@@ -3012,8 +3013,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1200, padding:16 }} onClick={()=>setShowClassFeedback(false)}>
       <div className="pop" role="dialog" aria-modal="true" aria-labelledby="class-feedback-title" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #fbbf2466", borderRadius:20, padding:"22px 20px", maxWidth:500, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.6)" }} onClick={event=>event.stopPropagation()}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
-          <h3 id="class-feedback-title" style={{ color:"#fbbf24", margin:0, fontSize:19 }}>💬 Feedback da aula</h3>
-          <button type="button" aria-label="Fechar feedback da aula" onClick={()=>setShowClassFeedback(false)} style={{ ...styles.btnGhost, padding:"5px 10px" }}>✕</button>
+          <TituloJanela icone="feedback" nivel={3} id="class-feedback-title">Feedback da aula</TituloJanela>
+          <button type="button" aria-label="Fechar feedback da aula" onClick={()=>setShowClassFeedback(false)} className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"8px 0 16px" }}>Conte ao professor como foi a aula de hoje. A nota é obrigatória e o recado escrito é opcional.</p>
         {classSent ? (
@@ -3671,7 +3672,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {renderHiddenEggs()}
       {classFeedbackModal}
       {showClassLinks && <ClassLinksModal links={classLinks} onClose={()=>setShowClassLinks(false)} styles={styles} />}
-      {showClassMusic&&classMusic?.enabled&&<div style={{position:"fixed",inset:0,background:"rgba(11,6,20,.82)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:16}} onClick={()=>setShowClassMusic(false)}><div role="dialog" aria-modal="true" aria-labelledby="class-music-title" style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid #c084fc66",borderRadius:20,padding:20,maxWidth:720,width:"100%",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 24px 70px rgba(0,0,0,.6)"}} onClick={event=>event.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}><h3 id="class-music-title" style={{color:"var(--roxo)",margin:0}}>🎵 Central de músicas</h3><button type="button" aria-label="Fechar player de música" onClick={()=>setShowClassMusic(false)} style={{...styles.btnGhost,padding:"5px 10px"}}>✕</button></div><StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift} onSavePersonal={async tracks=>{setPersonalMusicTracks(tracks);stateRef.current={...stateRef.current,personalMusicTracks:tracks};return persist({personalMusicTracks:tracks})}} onAddClass={async track=>{const ok=await addClassMusicTrack(shift,studentName,track);if(ok){const fresh=await getTeacherMeta();setClassMusic(musicForTurma(fresh.musicSettings,shift))}return ok}} onSuggest={track=>submitMusicSuggestion(shift,studentName,track)}/></div></div>}
+      {showClassMusic&&classMusic?.enabled&&<div style={{position:"fixed",inset:0,background:"rgba(11,6,20,.82)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:16}} onClick={()=>setShowClassMusic(false)}><div role="dialog" aria-modal="true" aria-labelledby="class-music-title" style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid #c084fc66",borderRadius:20,padding:20,maxWidth:720,width:"100%",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 24px 70px rgba(0,0,0,.6)"}} onClick={event=>event.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}><h3 id="class-music-title" style={{color:"var(--roxo)",margin:0}}>🎵 Central de músicas</h3><button type="button" aria-label="Fechar player de música" onClick={()=>setShowClassMusic(false)} className="fechar-janela">✕</button></div><StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift} onSavePersonal={async tracks=>{setPersonalMusicTracks(tracks);stateRef.current={...stateRef.current,personalMusicTracks:tracks};return persist({personalMusicTracks:tracks})}} onAddClass={async track=>{const ok=await addClassMusicTrack(shift,studentName,track);if(ok){const fresh=await getTeacherMeta();setClassMusic(musicForTurma(fresh.musicSettings,shift))}return ok}} onSuggest={track=>submitMusicSuggestion(shift,studentName,track)}/></div></div>}
       {/* pergunta de preferência de interação do Nyx — perfil novo, antes até da apresentação e do tour */}
       {showNyxPrefs && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }}>
@@ -4347,7 +4348,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10 }}>
                 <span style={{ fontSize:30 }}>🏟️</span>
                 <div style={{ flex:1 }}>
-                  <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Torneio da Turma — Rodada {tourneyQuiz.round}</h2>
+                  <TituloJanela icone="torneio">Torneio da Turma — Rodada {tourneyQuiz.round}</TituloJanela>
                   <div style={{ color:"var(--texto-3)", fontSize:12 }}>{finished ? "quiz concluído!" : `você × ${tourneyQuiz.opponent} · pergunta ${tourneyStep+1} de ${tourneyQuiz.questions.length}`}</div>
                 </div>
               </div>
@@ -4405,7 +4406,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10 }}>
                 <span style={{ fontSize:30, animation:"nyx-float 3s ease-in-out infinite" }}>🔥</span>
                 <div style={{ flex:1 }}>
-                  <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>Aquecimento do dia</h2>
+                  <TituloJanela icone="aquecimento">Aquecimento do dia</TituloJanela>
                   <div style={{ color:"var(--texto-3)", fontSize:12 }}>{finished ? "revisão concluída!" : `relembrando a última aula · ${warmupStep+1} de ${warmup.questions.length}`}</div>
                 </div>
                 {!finished && <button onClick={skipWarmup} title="Pular o aquecimento de hoje" style={{ background:"transparent", border:"1px solid #56407e", borderRadius:8, color:"var(--texto-3)", fontSize:12, padding:"4px 10px", cursor:"pointer", flexShrink:0 }}>Agora não</button>}
@@ -4631,7 +4632,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div className="cardfx" style={{ ...styles.card, width:"min(900px, 96vw)", maxHeight:"92vh", display:"flex", flexDirection:"column" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
               <h3 style={{ color:"#34d399", margin:0 }}>👁️ Prévia ao vivo</h3>
-              <button onClick={()=>setShowPreview(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer" }}>✕</button>
+              <button onClick={()=>setShowPreview(false)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{ color:"var(--texto-4)", fontSize:12, marginBottom:8 }}>Atualiza sozinha alguns instantes depois de você parar de digitar.</p>
             <iframe title="Prévia ao vivo" srcDoc={previewDoc} sandbox="allow-scripts" style={{ width:"100%", height:"65vh", border:"1px solid var(--borda)", borderRadius:10, background:"#fff" }} />
@@ -4658,7 +4659,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div className="cardfx" style={{ ...styles.card, width:"min(720px, 96vw)", maxHeight:"90vh", overflowY:"auto" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
               <h3 style={{ color:"#22d3ee", margin:0 }}>🤝 Ajudando {partnerHelping.helped}</h3>
-              <button onClick={()=>setShowPartnerHelp(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer" }}>✕</button>
+              <button onClick={()=>setShowPartnerHelp(false)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{ color:"var(--texto-4)", fontSize:12.5, marginBottom:10 }}>Só leitura — você não pode editar o código dele(a), só ver e ajudar por perto. Quando o problema estiver resolvido, marque abaixo: você ganha +{PARTNER_REWARD_HELPER} pontos e {partnerHelping.helped} ganha +{PARTNER_REWARD_HELPED}.</p>
             {!partnerPeerCode ? (
@@ -4706,17 +4707,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }} onClick={()=>setShowGamesMenu(false)}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 20px", maxWidth:680, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
-              <h3 style={{ color:"var(--texto)", margin:0, fontSize:19 }}>🎮 Jogos</h3>
-              <button aria-label="Fechar jogos" onClick={()=>setShowGamesMenu(false)} style={{ ...styles.btnGhost, padding:"4px 10px" }}>✕</button>
+              <TituloJanela icone="games" nivel={3}>Jogos</TituloJanela>
+              <button aria-label="Fechar jogos" onClick={()=>setShowGamesMenu(false)} type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{color:"var(--texto-3)",fontSize:12.5,margin:"-6px 0 14px"}}>Escolha uma experiência. Cada cartão explica o que acontece antes de você abrir.</p>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:9 }}>
-              {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowDuel(true); }} title="Desafie 1 colega em uma disputa individual de perguntas de C#" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}>⚔️ Duelo</button>}
-              {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowTeamDuel(true); }} title="Chame 1 parceiro pra jogar em dupla contra outros 2 colegas" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}>🤝⚔️ Duelo em Dupla</button>}
-              <button onClick={()=>{ setShowGamesMenu(false); setShowRace(true); }} title="Digite um trecho de código contra o relógio — pontos 1x por dia e pódio da turma" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}>🏁 Corrida de digitação{typingBest ? ` · ${(typingBest.ms/1000).toFixed(1)}s` : ""}</button>
-              <button onClick={()=>{ setShowGamesMenu(false); setShowLunarSanctuary(true); }} title="Explore seu espaço pessoal, jogos rápidos e a jornada coletiva da turma" style={{ ...styles.btnGhost, textAlign:"left", padding:"12px 14px", fontSize:14 }}>🌙 Santuário e desafios</button>
-              <button onClick={()=>{ setShowGamesMenu(false); setShowKnowledgeTest(true); }} title="Revise individualmente apenas os conteúdos que já apareceram nas suas aulas" style={{ ...styles.btnGhost, textAlign:"left", padding:"12px 14px", fontSize:14 }}>🧠 Testar Conhecimento</button>
-              <button onClick={()=>{ setShowGamesMenu(false); setShowFreeBuild(true); }} title="Escolha algo para construir e receba do Nyx um plano de programação passo a passo" style={{ ...styles.btnGhost, textAlign:"left", padding:"12px 14px", fontSize:14 }}>🏗️ Desafio Livre</button>
+              {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowDuel(true); }} title="Desafie 1 colega em uma disputa individual de perguntas de C#" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="duelo" />Duelo</button>}
+              {!nyxLocks.zeker && <button onClick={()=>{ setShowGamesMenu(false); setShowTeamDuel(true); }} title="Chame 1 parceiro pra jogar em dupla contra outros 2 colegas" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="dupla" />Duelo em Dupla</button>}
+              <button onClick={()=>{ setShowGamesMenu(false); setShowRace(true); }} title="Digite um trecho de código contra o relógio — pontos 1x por dia e pódio da turma" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="digitacao" />Corrida de digitação{typingBest ? ` · ${(typingBest.ms/1000).toFixed(1)}s` : ""}</button>
+              <button onClick={()=>{ setShowGamesMenu(false); setShowLunarSanctuary(true); }} title="Explore seu espaço pessoal, jogos rápidos e a jornada coletiva da turma" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="sanctuary" />Santuário e desafios</button>
+              <button onClick={()=>{ setShowGamesMenu(false); setShowKnowledgeTest(true); }} title="Revise individualmente apenas os conteúdos que já apareceram nas suas aulas" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="knowledge" />Testar Conhecimento</button>
+              <button onClick={()=>{ setShowGamesMenu(false); setShowFreeBuild(true); }} title="Escolha algo para construir e receba do Nyx um plano de programação passo a passo" style={{ ...styles.btnGhost, textAlign:"left", display:"flex", alignItems:"center", gap:8, padding:"12px 14px", fontSize:14 }}><ItemIcon id="free-build" />Desafio Livre</button>
             </div>
           </div>
         </div>
@@ -4900,6 +4901,9 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [adminLogLoading, setAdminLogLoading] = useState(false);
   const loadAdminLog = async () => { setAdminLogLoading(true); setAdminLog(await getAdminLog(teacherAuth)); setAdminLogLoading(false); };
   const [tab, setTab] = useState("monitor");
+  // cada página abre do começo: antes herdava a rolagem da anterior e o título ficava escondido.
+  // Em useLayoutEffect para rodar ANTES do passeio guiado rolar até o item que ele explica.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [tab]);
   const [showTeacherSupport, setShowTeacherSupport] = useState(false);
   const [teacherSupport, setTeacherSupport] = useState(() => {
     try { return JSON.parse(localStorage.getItem("nyx_teacher_self_support") || "{}"); }
@@ -7322,7 +7326,7 @@ function TeacherView({ onLogout, teacherAuth }) {
           funcionando igual). As ações (Situação/Telão/Resetar/Tour/Sair) continuam na barra de
           cima, não é navegação entre telas. Some no celular (o modo simples já cobre isso). */}
       {!isMobileScreen && <DashboardSidebar ariaLabel="Navegação do professor" groups={teacherSidebarGroups} />}
-      <TeacherNotices headerRef={teacherHeaderRef} notices={[
+      <TeacherNotices pagina={tab} headerRef={teacherHeaderRef} notices={[
         helpNotice && { id:"ajuda", tipo:"ajuda", titulo:helpNotice },
         struggleNotice && { id:"dificuldade", tipo:"dificuldade", titulo:"Com dificuldade agora", texto:struggleNotice },
         errorNotice && { id:"erro", tipo:"erro", titulo:errorNotice },
@@ -7383,7 +7387,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       {showTeacherSupport && (
         <div role="dialog" aria-modal="true" aria-labelledby="teacher-support-title" onClick={()=>setShowTeacherSupport(false)} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(11,6,20,.82)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
           <div className="pop" onClick={event=>event.stopPropagation()} style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie))",border:"1px solid #4c356d",borderRadius:20,padding:20,width:"min(560px,100%)",boxShadow:"0 24px 70px rgba(0,0,0,.55)"}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><h2 id="teacher-support-title" style={{margin:0,color:"var(--roxo)",fontSize:20}}>🧩 Meus apoios</h2><p style={{margin:"5px 0 0",color:"var(--texto-3)",fontSize:13}}>Ajustes somente para o seu painel. Eles ficam salvos neste dispositivo.</p></div><button aria-label="Fechar meus apoios" onClick={()=>setShowTeacherSupport(false)} style={{background:"transparent",border:0,color:"var(--texto-3)",fontSize:22,cursor:"pointer"}}>✕</button></div>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><TituloJanela icone="apoios" id="teacher-support-title">Meus apoios</TituloJanela><p style={{margin:"5px 0 0",color:"var(--texto-3)",fontSize:13}}>Ajustes somente para o seu painel. Eles ficam salvos neste dispositivo.</p></div><button aria-label="Fechar meus apoios" onClick={()=>setShowTeacherSupport(false)} type="button" className="fechar-janela">✕</button></div>
             <div style={{display:"grid",gap:9,marginTop:16}}>{[
               ["sensorial","🧘 Modo calmo","Reduz animações, brilhos e sons do painel."],
               ["leitura","📖 Leitura facilitada","Aumenta o espaço entre letras, palavras e linhas."],
@@ -7449,8 +7453,8 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-              <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#fb923c)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📄 Resumo de hoje — {dailyPdfModal.studentName}</h2>
-              <button onClick={()=>setDailyPdfModal(null)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <TituloJanela icone="pdf">Resumo de hoje — {dailyPdfModal.studentName}</TituloJanela>
+              <button onClick={()=>setDailyPdfModal(null)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px", lineHeight:1.6 }}>
               Confirme (ou cole por cima) o código que você passou HOJE pra turma {shiftLabel(dailyPdfModal.shift, turmas)}. O Nyx explica exatamente o que estiver aqui embaixo — só o que já estava salvo em "Meu código" veio pré-preenchido.
@@ -7473,11 +7477,11 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:640, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-              <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📚 Minhas aulas</h2>
-              <button onClick={()=>setShowLessons(false)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <TituloJanela icone="lessons">Minhas aulas</TituloJanela>
+              <button onClick={()=>setShowLessons(false)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>As aulas novas são salvas no turno do editor. As antigas permanecem em “Sem turno” até você classificá-las. Carregar uma aula <b>substitui</b> o código atual da turma {shiftMeta(codeShift, turmas).label}.</p>
-            <label>Mostrar aulas de <select aria-label="Turno das minhas aulas" value={lessonScope || codeShift} onChange={e => setLessonScope(e.target.value)}>
+            <label className="campo-rotulo" style={{ marginBottom:12 }}>Mostrar aulas de <select className="campo" aria-label="Turno das minhas aulas" value={lessonScope || codeShift} onChange={e => setLessonScope(e.target.value)}>
               {[...activeTurmas, TEST_SHIFT, LANG_SHIFT].filter((t,i,a) => a.findIndex(x=>x.id===t.id)===i).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               <option value="unassigned">Sem turno (anteriores)</option><option value="all">Todos os turnos</option>
             </select></label>
@@ -7556,8 +7560,8 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-              <h2 style={{ margin:0, fontSize:18, fontWeight:900, color:"#22d3ee" }}>📥 Importar conteúdo pronto</h2>
-              <button onClick={()=>{ setShowImportLesson(null); setImportText(""); }} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <TituloJanela icone="importar">Importar conteúdo pronto</TituloJanela>
+              <button onClick={()=>{ setShowImportLesson(null); setImportText(""); }} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
             </div>
             <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>
               Pra "{myLessons[showImportLesson].title}". Cole um JSON com o conteúdo que você já tem pronto (de um PDF ou material de uma turma anterior, por exemplo) — nenhuma chamada ao Nyx é feita. Só os campos presentes são preenchidos; o resto pode ser completado depois com "Gerar conteúdo pronto".
@@ -7602,10 +7606,10 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* ─────────── RELATÓRIOS: o que sai da plataforma para o professor, os alunos e as famílias ─────────── */}
       {tab==="reports" && (
         <div className="painel-pagina">
-          <header><h2>Relatórios</h2><p>Planilha, material de estudo, boletim para as famílias e a retrospectiva dos alunos.</p></header>
+          <header><TituloJanela icone="reports">Relatórios</TituloJanela><p>Planilha, material de estudo, boletim para as famílias e a retrospectiva dos alunos.</p></header>
           <div className="painel-pagina-grade">
             <div data-tour-prof="exportar" className="cardfx" style={styles.card}>
-              <h4 style={{ color:"#fbbf24", marginBottom:10, fontSize:14 }}>📊 Planilha e material de estudo</h4>
+              <TituloJanela icone="planilha" nivel={4}>Planilha e material de estudo</TituloJanela>
               <button onClick={exportCSV} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Baixa uma planilha colorida e organizada por turno (abre no Excel), com presenças, notas e situação de cada aluno (sem a turma de teste)">
                 ⬇️ Exportar planilha (Excel)
               </button>
@@ -7620,7 +7624,7 @@ function TeacherView({ onLogout, teacherAuth }) {
               </button>
               {pdfMsg && <p style={{ color: pdfMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:11.5, marginTop:6 }}>{pdfMsg}</p>}
             </div>
-            <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim" defaultOpen>
+            <CollapsibleCard icone="boletim" title="Boletim pros responsáveis" dataTourProf="boletim" defaultOpen>
               <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginBottom:8 }}>
                 <span style={{ color:"var(--texto-3)", fontSize:11 }}>Boletim de:</span>
@@ -7635,7 +7639,7 @@ function TeacherView({ onLogout, teacherAuth }) {
               {boletimMsg && <p style={{ color: boletimMsg.startsWith("✅") ? "#34d399" : boletimMsg.startsWith("❌") ? "#f87171" : "#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{boletimMsg}</p>}
             </CollapsibleCard>
 
-            <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro" defaultOpen>
+            <CollapsibleCard icone="retro" title="Retrospectiva do mês" dataTourProf="retro" defaultOpen>
               <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
               {activeTurmas.map(sh => {
                 const on = !!(meta.retro || {})[sh.id];
@@ -7654,9 +7658,9 @@ function TeacherView({ onLogout, teacherAuth }) {
       {/* ─────────── MANUTENÇÃO: saúde da plataforma, separada da aula ─────────── */}
       {tab==="maintenance" && (
         <div className="painel-pagina">
-          <header><h2>Manutenção</h2><p>Para conferir se a plataforma está funcionando bem. No dia a dia da aula você não precisa daqui.</p></header>
+          <header><TituloJanela icone="maintenance">Manutenção</TituloJanela><p>Para conferir se a plataforma está funcionando bem. No dia a dia da aula você não precisa daqui.</p></header>
           <div className="painel-pagina-grade">
-            <CollapsibleCard title="🔧 Conexão" defaultOpen>
+            <CollapsibleCard icone="conexao" title="Conexão" defaultOpen>
               {diag ? (
                 <div style={{ color:"var(--texto-2)", lineHeight:1.7 }}>
                   <div>
@@ -7817,7 +7821,7 @@ function TeacherView({ onLogout, teacherAuth }) {
               )}
             </CollapsibleCard>
 
-            <CollapsibleCard defaultOpen title="🚨 Erros recentes" color="#f87171" headerRight={
+            <CollapsibleCard defaultOpen icone="erros" title="Erros recentes" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadRecentErrors} disabled={errorsLoading}>{errorsLoading ? "..." : "↻ Verificar"}</button>
             }>
               <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.6, margin:"0 0 8px" }}>
@@ -7842,7 +7846,7 @@ function TeacherView({ onLogout, teacherAuth }) {
               )}
             </CollapsibleCard>
 
-            <CollapsibleCard defaultOpen title="🔐 Ações administrativas" color="#c084fc" headerRight={
+            <CollapsibleCard defaultOpen icone="administrativas" title="Ações administrativas" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadAdminLog} disabled={adminLogLoading}>{adminLogLoading ? "..." : "↻ Verificar"}</button>
             }>
               <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.6, margin:"0 0 8px" }}>
@@ -7868,7 +7872,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             </CollapsibleCard>
 
             <div className="cardfx" style={styles.card}>
-              <h4 style={{ color:"#34d399", marginBottom:6, fontSize:14 }}>📦 Backup completo</h4>
+              <TituloJanela icone="backup" nivel={4}>Backup completo</TituloJanela>
               <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:0 }}>Um arquivo com tudo: alunos, notas, presenças, códigos e configurações. Guarde antes de resetar ou trocar de cidade.</p>
               <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btnGhost, width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:backupBusy?0.7:1 }} title="Baixa um arquivo com TUDO (alunos, notas, presenças, códigos, configurações) — guarde antes de resetar ou trocar de cidade">
                 {backupBusy ? "⏳ Gerando backup..." : "📦 Baixar backup completo"}
@@ -7902,7 +7906,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             )}
 
             {/* Chamada — separada por turno */}
-            <CollapsibleCard title="📋 Lista de Chamada" dataTourProf="chamada" headerRight={<>
+            <CollapsibleCard icone="attendance" title="Lista de Chamada" dataTourProf="chamada" headerRight={<>
               <span style={styles.badge("#34d399")}>{present} online / {shown.length}</span>
               <button onClick={async ()=>{ await Promise.all(shown.map(s=>setKeyboardLaunch(s.shift, s.name, teacherAuth))); flashMgmt(`⌨️ Tutorial de teclado aberto pra ${shown.length} aluno(s).`); }} style={{ ...styles.btn("#22d3ee"), padding:"5px 10px", fontSize:12 }} title="Abre o tutorial de teclado na tela de todos os alunos filtrados">⌨️ Abrir teclado pra todos</button>
             </>}>
@@ -7964,7 +7968,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             </CollapsibleCard>
 
             <div className="cardfx" style={styles.card}>
-              <h4 style={{ color:"#fbbf24", marginBottom:10, fontSize:14 }}>📊 Turma hoje</h4>
+              <TituloJanela icone="performance" nivel={4}>Turma hoje</TituloJanela>
               {/* conta só quem entrou HOJE — no dia seguinte, antes de alguém entrar, fica tudo no 0.
                   "No Resumo"/"Na Atividade" saíram: o resumo/atividade agora chegam quietos pelo
                   Caderno, sem tirar ninguém da fase "Codando" — só "Concluído" (doneAt de hoje)
@@ -7985,7 +7989,7 @@ function TeacherView({ onLogout, teacherAuth }) {
               </div>
             </div>
 
-            <CollapsibleCard title="📖 Conteúdo de hoje" dataTourProf="conteudo-auto">
+            <CollapsibleCard icone="conteudo" title="Conteúdo de hoje" dataTourProf="conteudo-auto">
               {activeTurmas.map((t, i) => {
                 const content = contentFor(t.id);
                 return content
@@ -7999,7 +8003,7 @@ function TeacherView({ onLogout, teacherAuth }) {
 
             {commonErrorsToday.length > 0 && (
               <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
-                <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
+                <TituloJanela icone="comuns" nivel={4}>Erros mais comuns agora</TituloJanela>
                 <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
                   {commonErrorsToday.slice(0, 6).map(c => (
@@ -8019,8 +8023,8 @@ function TeacherView({ onLogout, teacherAuth }) {
               turmaLabel={s => shiftMeta(s.shift, activeTurmas)?.label || ""}
               onOpen={s => { setSelected(studentKey(s)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({ behavior:"smooth", block:"start" }), 0); }} />
             <div data-tour-prof="monitor-grid" className="cardfx" style={styles.card}>
-              <h3 style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
-                <span>👥 Monitoramento ({shown.length})</span>
+              <div className="monitor-topo" style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
+                <TituloJanela icone="monitor" nivel={3}>Monitoramento ({shown.length})</TituloJanela>
                 <button onClick={analyzeClassCode} disabled={batchAnalyzing} title="Analisa o código de todo mundo mostrado aqui de uma vez, em vez de cada aluno precisar clicar Analisar código" style={{ ...styles.btn("#c084fc"), padding:"4px 10px", fontSize:11.5, opacity:batchAnalyzing?0.6:1 }}>{batchAnalyzing?"🧠 Analisando...":"🔍 Analisar turma"}</button>
                 {shown.length > 0 && <button type="button" aria-expanded={!monitorCollapsed} aria-controls="teacher-student-grid" onClick={()=>setMonitorCollapsed(value=>!value)} style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:11.5 }}>{monitorCollapsed ? "👥 Mostrar alunos" : "▴ Recolher alunos"}</button>}
                 {duplicateGroups.length > 0 && (
@@ -8043,7 +8047,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                     )}
                   </div>
                 )}
-              </h3>
+              </div>
               {batchAnalyzeMsg && <p style={{ color:batchAnalyzeMsg.startsWith("⚠")?"#fbbf24":"var(--texto-3)", fontSize:12, margin:"-6px 0 10px" }}>{batchAnalyzeMsg}</p>}
               {shown.length===0 && <p style={{ color:"var(--texto-4)", fontSize:13 }}>{students.length===0 ? "Aguardando alunos entrarem..." : "Nenhum aluno nesta turma. Veja outra turma no filtro acima."}</p>}
               {shown.length > 0 && !monitorCollapsed && (
@@ -8476,7 +8480,7 @@ function TeacherView({ onLogout, teacherAuth }) {
 
       {/* ─────────── MEU CÓDIGO (exemplo da aula, do professor) — layout expandido tipo "tela cheia" ─────────── */}
       {(tab==="materials" || tab==="exam") && <section className="teacher-materials-header">
-        <div><span className="teacher-materials-kicker">CENTRAL DE CONTEÚDOS</span><h2>📚 Resumos, atividades e provas</h2><p>Crie, revise e entregue os materiais de cada turma em um único lugar.</p></div>
+        <div><span className="teacher-materials-kicker">CENTRAL DE CONTEÚDOS</span><TituloJanela icone="materials">Resumos, atividades e provas</TituloJanela><p>Crie, revise e entregue os materiais de cada turma em um único lugar.</p></div>
         <nav className="teacher-materials-tabs" aria-label="Materiais da aula">
           <button aria-current={tab==='materials'?'page':undefined} className={tab==='materials'?'active':''} onClick={()=>setTab('materials')}>📝 Resumos e atividades</button>
           <button aria-current={tab==='exam'?'page':undefined} className={tab==='exam'?'active':''} data-tour-prof="exam" onClick={()=>{setShiftFilter(codeShift);setTab('exam');}}>📋 Provas</button>
@@ -8554,7 +8558,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div style={{ display:"flex", gap:14, padding:14, maxWidth:900, margin:"0 auto", alignItems:"flex-start", flexWrap:"wrap" }}>
           <div data-tour-prof="calendar-body" className="cardfx" style={{ ...styles.card, flex:"1 1 380px" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8, marginBottom:12 }}>
-              <h3 style={{ color:"var(--ouro-claro)", margin:0 }}>🗓️ Calendário de aulas</h3>
+              <TituloJanela icone="calendar" nivel={3}>Calendário de aulas</TituloJanela>
               <div style={{ display:"flex", gap:8 }}>
                 {activeTurmas.map(sh => (
                   <button key={sh.id} onClick={()=>setCodeShift(sh.id)} style={styles.tab(codeShift===sh.id)}>{sh.emoji} {sh.label}</button>
@@ -8565,7 +8569,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             <Calendar classDays={turmaCalendar(meta, codeShift).classDays} contentNames={calContentNames} onToggle={toggleClassDay} />
           </div>
           <div data-tour-prof="cidade" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"var(--ouro-claro)", marginBottom:12 }}>📍 Cidade no DF da turma {shiftMeta(codeShift, turmas).label}</h3>
+            <TituloJanela icone="cidade" nivel={3}>Cidade no DF da turma {shiftMeta(codeShift, turmas).label}</TituloJanela>
             <input list="df-cities" value={cityInput} onChange={e=>setCityInput(e.target.value)} onBlur={saveCity} placeholder="Ex: Ceilândia"
               style={{ width:"100%", background:"var(--superficie)", border:"2px solid var(--borda)", borderRadius:10, padding:"10px 12px", color:"var(--texto)", fontSize:15, boxSizing:"border-box" }} />
             <datalist id="df-cities">{DF_CITIES.map(c=><option key={c} value={c} />)}</datalist>
@@ -8595,7 +8599,7 @@ function TeacherView({ onLogout, teacherAuth }) {
             <button style={{ ...styles.btn("#06b6d4"), width:"100%", marginTop:10 }} onClick={()=>{ getHallOfFame(codeShift).then(setTripHallEntries); setShowTripOverview(true); }}>📊 Visão da Viagem ({shiftMeta(codeShift, turmas).label})</button>
           </div>
           <div data-tour-prof="backup" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>💾 Backup automático</h3>
+            <TituloJanela icone="backup" nivel={3}>Backup automático</TituloJanela>
             <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Todo dia de madrugada o Nyx guarda uma cópia de segurança de tudo sozinho, sem precisar fazer nada. Aqui você confere quando foi o último e pode forçar um agora se quiser.</p>
             {autoBackupList === null ? (
               <button style={{ ...styles.btnGhost, width:"100%" }} onClick={loadAutoBackups}>Ver backups</button>
@@ -8614,13 +8618,13 @@ function TeacherView({ onLogout, teacherAuth }) {
             {autoBackupMsg && <p style={{ color: autoBackupMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:12.5, marginTop:8 }}>{autoBackupMsg}</p>}
           </div>
           <div data-tour-prof="relatorio" className="cardfx" style={{ ...styles.card, flex:"1 1 260px" }}>
-            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>📄 Relatório de Comprovação</h3>
+            <TituloJanela icone="pdf" nivel={3}>Relatório de Comprovação</TituloJanela>
             <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Gera o relatório oficial com todos os alunos: nome, nota e fotos do código/notas/prova de cada um. Baixa como .docx — dá pra editar depois. Clique no fim do mês.</p>
             <button style={{ ...styles.btn("#fbbf24"), width:"100%", opacity:relatorioBusy?0.6:1 }} onClick={doGerarRelatorio} disabled={relatorioBusy}>{relatorioBusy ? "Gerando relatório..." : "📄 Gerar Relatório de Comprovação"}</button>
             {relatorioMsg && <p style={{ color: relatorioMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:12.5, marginTop:8 }}>{relatorioMsg}</p>}
           </div>
           <div className="cardfx" style={{ ...styles.card, flex:"1 1 300px" }}>
-            <h3 style={{ color:"var(--ouro-claro)", marginBottom:4 }}>🏫 Turmas</h3>
+            <TituloJanela icone="turmas" nivel={3}>Turmas</TituloJanela>
             <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 12px", lineHeight:1.6 }}>Tem mais de uma turma no mesmo turno (ex: duas de tarde)? Crie uma turma extra aqui — ela ganha lista de alunos, prova, calendário e monitoramento totalmente separados das outras.</p>
             {turmas.map(t => (
               <div key={t.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"6px 0", opacity: t.archived ? 0.5 : 1 }}>
@@ -8694,7 +8698,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       {tab==="feedback" && (
         <div style={{ padding:14, maxWidth:760, margin:"0 auto" }}>
           <div data-tour-prof="feedback-body" className="cardfx" style={styles.card}>
-            <h3 style={{ color:"var(--ouro-claro)", marginBottom:12 }}>💬 Feedback dos alunos sobre as aulas</h3>
+            <TituloJanela icone="feedback" nivel={3}>Feedback dos alunos sobre as aulas</TituloJanela>
             <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"-4px 0 12px" }}>Do mais recente para o mais antigo, com a turma de cada aluno.</p>
             {feedbacks.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno enviou feedback ainda. Eles podem avaliar ao terminar a aula.</p> : (
               feedbacks.map(s=>(
@@ -8724,7 +8728,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         if (!room) return (
           <div style={{ padding:14, maxWidth:900, margin:"0 auto" }}>
             <div data-tour-prof="quiz-body" className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
-              <h3 style={{ color:"var(--roxo)", marginBottom:6 }}>🎉 Quiz da Turma {shiftMeta(codeShift, turmas).label} (estilo Kahoot)</h3>
+              <TituloJanela icone="quiz" nivel={3}>Quiz da Turma {shiftMeta(codeShift, turmas).label} (estilo Kahoot)</TituloJanela>
               <p style={{ color:"var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"0 0 14px" }}>Escolha um tema e crie uma sala: um código aparece na sua tela, e na tela dos alunos acende um botão pra entrar com esse código. Cada pergunta vale até 1000 pontos — quanto mais rápido responder, mais pontos (difíceis valem em dobro). Cada turma tem sua própria sala — dá pra ter um quiz rodando em cada uma ao mesmo tempo.</p>
               <div style={{ display:"flex", gap:8, marginBottom:14, flexWrap:"wrap" }}>
                 {activeTurmas.map(sh => (

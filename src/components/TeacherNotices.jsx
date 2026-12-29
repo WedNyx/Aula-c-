@@ -9,7 +9,7 @@ const ICONES = { ajuda: Hand, dificuldade: TriangleAlert, erro: MonitorX, interv
 // o intervalo muda de texto a cada minuto, mas é o mesmo aviso; os outros valem pelo conteúdo
 const chaveDe = aviso => aviso.tipo === "intervalo" ? aviso.id : `${aviso.id}:${aviso.titulo}:${aviso.texto || ""}`;
 
-export function TeacherNotices({ headerRef, notices }) {
+export function TeacherNotices({ headerRef, notices, pagina }) {
   const pilhaRef = useRef(null);
   const [topo, setTopo] = useState(70);
   const [altura, setAltura] = useState(0);
@@ -20,15 +20,24 @@ export function TeacherNotices({ headerRef, notices }) {
   const visiveis = notices.filter(aviso => !fechados.includes(chaveDe(aviso)));
   useLayoutEffect(() => {
     const medir = () => {
-      if (headerRef.current) setTopo(headerRef.current.offsetHeight + 10);
+      if (headerRef.current) {
+        const base = headerRef.current.offsetHeight + 10;
+        // em tela estreita a pilha cairia em cima dos botões de turma: aí ela começa depois deles
+        const filtro = document.querySelector('[data-tour-prof="turma"]');
+        const esquerda = pilhaRef.current?.getBoundingClientRect().left ?? Infinity;
+        const cobre = filtro && [...filtro.children].some(item => item.getBoundingClientRect().right > esquerda);
+        setTopo(cobre ? Math.max(base, Math.round(filtro.getBoundingClientRect().bottom) + 8) : base);
+      }
       setAltura(pilhaRef.current?.offsetHeight || 0);
     };
     medir();
     const observador = new ResizeObserver(medir);
     if (headerRef.current) observador.observe(headerRef.current);
     if (pilhaRef.current) observador.observe(pilhaRef.current);
-    return () => observador.disconnect();
-  }, [headerRef]);
+    window.addEventListener("scroll", medir, { passive: true });
+    window.addEventListener("resize", medir);
+    return () => { observador.disconnect(); window.removeEventListener("scroll", medir); window.removeEventListener("resize", medir); };
+  }, [headerRef, pagina]);
   const abaixoDaPilha = topo + (altura ? altura + 8 : 0);
   return (
     <>

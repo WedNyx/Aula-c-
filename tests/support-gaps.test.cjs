@@ -71,7 +71,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   check('Resumo NÃO trata AlunoTravado como "com dificuldade"',
     (await p.locator('.fila-ajuda-app').locator('text=AlunoTravado').count()) === 0);
 
-  const monitorCard = p.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = p.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await p.waitForTimeout(700);
   const tileTravado = p.locator('.tilefx', { hasText: 'AlunoTravado' });

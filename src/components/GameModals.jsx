@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect, useRef } from "react";
 import { listStudents, listStudentSummaries, listDuels, setDuel, clearDuel, getDuel, gradeDuel, listTeamDuels, getTeamDuel, setTeamDuel, clearTeamDuel, gradeTeamDuel } from "../storage.js";
 import { playSound } from "../lib/sound.ts";
@@ -71,8 +72,8 @@ export function TypingRaceModal({ onClose, onFinish }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏁 Corrida de Digitação</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="digitacao">Corrida de Digitação</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 12px" }}>Digite o código abaixo EXATAMENTE igual, o mais rápido que conseguir. O relógio começa na primeira tecla — e colar não vale! 😉</p>
         <div aria-label="Dificuldade da corrida" style={{display:"flex",gap:7,marginBottom:12,flexWrap:"wrap"}}>
@@ -154,8 +155,8 @@ export function FreeBuildModal({ weeklyChallenge, onSave, onToggleStep, onFinish
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#34d399,#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏗️ Desafio Livre da Semana</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="free-build">Desafio Livre da Semana</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
 
         {!current && (
@@ -318,8 +319,8 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>⚔️ Duelo</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="duelo">Duelo</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
 
         {loading && <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando...</p>}
@@ -553,8 +554,8 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:540, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🤝⚔️ Duelo em Dupla</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="duelo">Duelo em Dupla</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
 
         {loading && <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando...</p>}
@@ -723,8 +724,8 @@ export function KnowledgeTestModal({ questionContext, onAward, onFirstToday, onC
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#818cf8,#6366f1)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🧠 Testar Conhecimento</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="knowledge">Testar Conhecimento</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         {!done && <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 14px" }}>Sem dicas, pra valer mesmo — é só pra você se autoavaliar. Pode fazer quando quiser, sem precisar finalizar a aula.</p>}
 

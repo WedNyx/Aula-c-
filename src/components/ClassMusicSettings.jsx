@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useEffect, useState } from "react";
 import { addTrack, musicForTurma, removeTrack, updateMusicSettings } from "../lib/classMusic.js";
 import { ClassMusicPlayer } from "./ClassMusicPlayer.jsx";
@@ -27,7 +28,7 @@ export function ClassMusicSettings({ allSettings, turmaId, turmas, styles, onTur
   const addTeacherPersonal=async track=>{const result=addTrack(allSettings,"__teacher_personal__",track);if(!result.ok){setMessage(`⚠ ${result.error}`);return;}if(await save(result.settings))setMessage(`✅ ${track.title} salva na sua playlist.`);};
   const inputStyle={background:"var(--superficie)",border:"1px solid var(--borda)",borderRadius:8,padding:10,color:"var(--texto)",width:"100%",boxSizing:"border-box"};
   return <div style={{padding:14,maxWidth:900,margin:"0 auto"}}><div data-tour-prof="music" className="cardfx" style={styles.card}>
-    <h3 style={{color:"var(--roxo)",marginBottom:5}}>🎵 Música da turma</h3><p style={{color:"var(--texto-3)",fontSize:13,lineHeight:1.6}}>O professor controla quando a central fica disponível. A playlist da sala aparece para professor e alunos; YouTube e Spotify usam os players oficiais.</p>
+    <TituloJanela icone="music" nivel={3}>Música da turma</TituloJanela><p style={{color:"var(--texto-3)",fontSize:13,lineHeight:1.6}}>O professor controla quando a central fica disponível. A playlist da sala aparece para professor e alunos; YouTube e Spotify usam os players oficiais.</p>
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>{turmas.map(t=><button key={t.id} onClick={()=>onTurmaChange(t.id)} style={styles.tab(turmaId===t.id)}>{t.emoji} {t.label}</button>)}</div>
     <div style={{display:"grid",gap:9,background:"var(--superficie)",border:"1px solid var(--borda)",borderRadius:12,padding:13}}>
       <label style={{display:"flex",gap:9,alignItems:"center",color:"var(--texto)",fontWeight:700}}><input type="checkbox" checked={settings.enabled} disabled={saving} onChange={e=>patch({enabled:e.target.checked})}/> Liberar música nesta turma</label>

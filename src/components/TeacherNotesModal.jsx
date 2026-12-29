@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const newNote = () => ({
@@ -98,10 +99,10 @@ export function TeacherNotesModal({ loadNotes, saveNotes, onClose }) {
       <div role="dialog" aria-modal="true" aria-label="Anotações do professor" style={{ width:"min(980px,96vw)", height:"min(700px,90vh)", background:"var(--superficie)", border:"1px solid #fbbf2466", borderRadius:18, boxShadow:"0 24px 80px #000a", display:"flex", flexDirection:"column", overflow:"hidden" }}>
         <header style={{ padding:"14px 18px", borderBottom:"1px solid var(--borda)", display:"flex", alignItems:"center", justifyContent:"space-between", gap:12 }}>
           <div>
-            <div style={{ color:"#fbbf24", fontWeight:900, fontSize:18 }}>📝 Minhas anotações</div>
+            <TituloJanela icone="notes">Minhas anotações</TituloJanela>
             <div style={{ color:saveState==="error"?"#f87171":"#8d7cae", fontSize:11.5, marginTop:2 }}>{saveState==="saving"?"Salvando...":saveState==="error"?"Não foi possível salvar — tente fechar e abrir novamente.":"Salvo automaticamente"}</div>
           </div>
-          <button onClick={closeAndSave} aria-label="Fechar anotações" style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:24, cursor:"pointer" }}>×</button>
+          <button onClick={closeAndSave} aria-label="Fechar anotações" type="button" className="fechar-janela">✕</button>
         </header>
 
         <div style={{ display:"grid", gridTemplateColumns:compact?"1fr":"minmax(220px,30%) 1fr", gridTemplateRows:compact?"minmax(160px,34%) 1fr":"1fr", minHeight:0, flex:1 }}>

@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 // ── cor de fundo personalizada: antes só dava pra pedir pro Nyx trocar via chat (gastava uma
 // chamada de IA a cada pedido); agora é direto, sem passar pelo Nyx nenhuma vez ──
 const PRESET_COLORS = [
@@ -23,8 +24,8 @@ export function ColorPickerModal({ current, onChoose, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:440, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#22d3ee)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🎨 Cor do fundo</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="cor">Cor do fundo</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Escolha uma cor pronta ou pinte a sua no seletor.</p>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:10, marginBottom:16 }}>

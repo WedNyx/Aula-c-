@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useEffect, useMemo, useState } from "react";
 
 const inputStyle = { width:"100%", boxSizing:"border-box", background:"var(--superficie)", color:"var(--texto)", border:"1px solid var(--borda)", borderRadius:9, padding:"9px 10px" };
@@ -30,8 +31,8 @@ export function ScheduledReminders({ reminders, turmas, onSave }) {
   const change=async(id,patch)=>onSave(reminders.map(r=>r.id===id?{...r,...patch}:r));
   const remove=async id=>onSave(reminders.filter(r=>r.id!==id));
   return <div style={{padding:14,maxWidth:900,margin:"0 auto"}}>
-    <section className="cardfx" style={{background:"#211433",border:"1px solid var(--borda)",borderRadius:16,padding:18}}>
-      <h2 style={{color:"#fbbf24",margin:"0 0 5px"}}>🔔 Avisos programados</h2>
+    <section className="cardfx" style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid var(--borda)",borderRadius:16,padding:18}}>
+      <TituloJanela icone="reminders">Avisos programados</TituloJanela>
       <p style={{color:"var(--texto-3)",fontSize:13,lineHeight:1.5}}>Crie um lembrete só para você ou um aviso para a turma. Ele toca no horário escolhido durante a quantidade de dias definida.</p>
       <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr",gap:9}}>
         <input style={inputStyle} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="Título do aviso" />
