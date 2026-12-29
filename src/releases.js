@@ -4,6 +4,7 @@ export const RELEASES = [
     'Se a conexão falhar na entrada do aluno, o site espera e tenta de novo. Antes, podia salvar o perfil zerado por cima dos pontos e do código.',
     'No painel do professor, uma falha de conexão não apaga mais o código das turmas, a cidade, o horário, as aulas salvas nem as anotações.',
     'Música adicionada por aluno não some mais quando o professor salva outra coisa.',
+    'No primeiro acesso do aluno, o Santuário Lunar não abre mais por cima da janela de boas-vindas.',
   ], highlights: [
     'Falha de conexão não apaga mais o que está guardado.',
   ] },

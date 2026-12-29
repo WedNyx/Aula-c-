@@ -637,15 +637,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // basta esperar "checkinDismissed" sozinho, porque em fases fora de "coding" o check-in nunca
   // chega a aparecer de qualquer forma, e o Santuário não pode ficar esperando pra sempre.
   const checkinModalShowing = !checkinDismissed && phase === "coding" && !showJustify && !showNyxPrefs && !showIntro && tourStep < 0;
+  // aluno novo: as janelas do primeiro acesso (preferências, linguagem, apresentação e tour) vêm antes
+  const primeiroAcesso = showNyxPrefs || showLangPicker || showIntro || tourStep >= 0;
   useEffect(() => {
-    if (!loaded || !classStatusNow.open || studyMode || checkinModalShowing) return;
+    if (!loaded || !classStatusNow.open || studyMode || checkinModalShowing || primeiroAcesso) return;
     const key = `nyx_sanctuary_welcome_${shift}_${studentName}`;
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
     } catch {}
     setShowLunarSanctuary(true);
-  }, [loaded, classStatusNow.open, studyMode, checkinModalShowing, shift, studentName]);
+  }, [loaded, classStatusNow.open, studyMode, checkinModalShowing, primeiroAcesso, shift, studentName]);
 
   useEffect(() => {
     const bStart = mySchedule?.breakStart && mySchedule?.breakMin ? `${todayKey()}-${mySchedule.breakStart}-${mySchedule.breakMin}` : null;
