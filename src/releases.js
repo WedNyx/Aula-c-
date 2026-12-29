@@ -1,5 +1,14 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.15.0', title: 'Tudo no lugar', date: '2026-12-29', changes: [
+    'A coluna da direita da aula ficou só com o que ajuda na aula: Nyx, pedir ajuda, próximos passos, desempenho e tutorial de teclado. O resto continua no menu.',
+    'O link do progresso para a família agora fica em "Meu perfil".',
+    'Cada coisa tem um nome só: "Jornada" (antes também "Trilha de aprendizado") e "Jogos" (antes "Sala de desafios" e "Games").',
+    'Início com blocos alinhados em linhas completas e um único botão de destaque para entrar na aula.',
+  ], highlights: [
+    'Menos botões repetidos na tela da aula.',
+    'O link para a família está em "Meu perfil".',
+  ] },
   { version: '1.14.0', title: 'decimal com 28 dígitos', date: '2026-12-06', changes: [
     'decimal agora guarda o valor exato, com até 28 casas, como o System.Decimal: 1m / 3m mostra 0,3333333333333333333333333333.',
     'decimal.MaxValue, decimal.Parse e literais longos (123456789012345678,123456789m) não perdem dígitos.',

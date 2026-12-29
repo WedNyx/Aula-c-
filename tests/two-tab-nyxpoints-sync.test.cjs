@@ -29,7 +29,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   await page.click('text=AlunoDuasAbas');
   await page.waitForTimeout(1500); // carrega o perfil (nyxPoints=10) e roda o primeiro tick()
 
-  await page.waitForSelector('text=🎁 Loja do Nyx · 10 pts', { timeout: 10000 });
+  await page.waitForSelector('[data-tour="atividade-atual"] .chip:has-text("10 pontos Nyx")', { timeout: 10000 });
   check('Estado inicial: mostra os 10 pts carregados do servidor', true);
 
   // simula a OUTRA aba/dispositivo ganhando pontos (ex: venceu um duelo) e salvando por conta própria
@@ -45,7 +45,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   const after = JSON.parse(kvStore.get('student:matutino:AlunoDuasAbas'));
   check('Depois do autosave: o servidor continua com os 45 pts da OUTRA aba (não foi sobrescrito de volta pra 10)',
     after.nyxPoints === 45, `nyxPoints=${after.nyxPoints}`);
-  await page.waitForSelector('text=🎁 Loja do Nyx · 45 pts', { timeout: 5000 });
+  await page.waitForSelector('[data-tour="atividade-atual"] .chip:has-text("45 pontos Nyx")', { timeout: 5000 });
   check('A tela desta aba também atualizou pra mostrar os 45 pts (adotou o valor do servidor)', true);
 
   check('SEM erro de JS', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));

@@ -3624,6 +3624,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     ? "✍️ Escreva um pouco mais de código neste arquivo para poder pedir a análise do Nyx"
     : "✅ Verificação básica sem IA: nenhum erro evidente. Você ainda pode pedir a análise completa do Nyx.";
 
+  const semMenuLateral = focusMode || vw <= 700;
+  // no modo estudo o menu lateral esconde estes dois; continuam ao alcance pela aula
+  const premiosNaAula = focusMode || (studyMode && vw > 700);
   const goToClass = () => { setStudentView("aula"); window.scrollTo({ top: 0, behavior: calmMode ? "auto" : "smooth" }); };
   const studentNavGroup = { id:"nav", label:"Painel", items:[
     { id:"inicio", label:"Início", icon:<ItemIcon id="inicio" />, active:studentView==="inicio", onClick:()=>{ setStudentView("inicio"); window.scrollTo({ top: 0 }); } },
@@ -3640,13 +3643,13 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     ]},
     { id:"explore", label:"Explorar", items:[
       { id:"trail", label:"Jornada", icon:<ItemIcon id="trail" />, onClick:()=>setShowTrail(true), tour:"jornada" },
-      ...(!studyMode ? [{ id:"games", label:"Sala de desafios", icon:<ItemIcon id="games" />, onClick:()=>setShowGamesMenu(true), tour:"games" }, { id:"sanctuary", label:"Santuário Lunar", icon:<ItemIcon id="sanctuary" />, onClick:()=>setShowLunarSanctuary(true) }] : []),
+      ...(!studyMode ? [{ id:"games", label:"Jogos", icon:<ItemIcon id="games" />, onClick:()=>setShowGamesMenu(true), tour:"games" }, { id:"sanctuary", label:"Santuário Lunar", icon:<ItemIcon id="sanctuary" />, onClick:()=>setShowLunarSanctuary(true), tour:"santuario" }] : []),
       { id:"knowledge", label:"Testar conhecimento", icon:<ItemIcon id="knowledge" />, onClick:()=>setShowKnowledgeTest(true), tour:"conhecimento" },
       { id:"free-build", label:"Desafio livre", icon:<ItemIcon id="free-build" />, badge:weeklyChallenge?.weekKey===weekKey()&&weeklyChallenge?.status==="done" ? "✓" : null, onClick:()=>setShowFreeBuild(true), tour:"desafio-livre" },
     ]},
     { id:"profile", label:"Perfil", items:[
       { id:"profile", label:"Meu perfil", icon:<ItemIcon id="profile" />, onClick:()=>setShowStudentProfile(true), tour:"perfil-jornada" },
-      ...(!studyMode ? [{ id:"achievements", label:"Conquistas", icon:<ItemIcon id="achievements" />, badge:`${achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/${visibleAchievements(isLangRoom).length}`, onClick:()=>setShowAchievements(true), tour:"conquistas" }, { id:"shop", label:"Loja do Nyx", icon:<ItemIcon id="shop" />, onClick:()=>setShowNyxShop(true) }, { id:"ranking", label:"Ranking da turma", icon:<ItemIcon id="ranking" />, onClick:()=>setShowRanking(true), tour:"ranking" }, { id:"hall", label:"Hall da Fama", icon:<ItemIcon id="hall" />, onClick:()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); } }] : []),
+      ...(!studyMode ? [{ id:"achievements", label:"Conquistas", icon:<ItemIcon id="achievements" />, badge:`${achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/${visibleAchievements(isLangRoom).length}`, onClick:()=>setShowAchievements(true), tour:"conquistas" }, { id:"shop", label:"Loja do Nyx", icon:<ItemIcon id="shop" />, onClick:()=>setShowNyxShop(true), tour:"loja" }, { id:"ranking", label:"Ranking da turma", icon:<ItemIcon id="ranking" />, onClick:()=>setShowRanking(true), tour:"ranking" }, { id:"hall", label:"Hall da Fama", icon:<ItemIcon id="hall" />, onClick:()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }, tour:"hall" }] : []),
       { id:"tour", label:"Repetir tour", icon:<ItemIcon id="tour" />, onClick:()=>setTourStep(0), tour:"repetir-tour" },
     ]},
   ];
@@ -3801,7 +3804,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       </div>
 
       {/* navegação rápida — versão horizontal só pra celular (vw<=700); em telas largas a mesma
-          gamificação (Jornada, Conquistas, Loja, Ranking, os jogos agrupados em "🎮 Games",
+          gamificação (Jornada, Conquistas, Loja, Ranking, os jogos agrupados em "🎮 Jogos",
           Testar Conhecimento, Desafio Livre, Hall da Fama) já está na sidebar fixa acima.
           Continuam existindo nos dois lugares dependendo do tamanho de tela, não tira nada de
           onde já estava. Some no modo foco. */}
@@ -3811,12 +3814,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <button type="button" aria-pressed={studentView==="aula"} onClick={goToClass} style={{ ...(studentView==="aula" ? styles.btn("#8b5cf6") : styles.btnGhost), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}><ItemIcon id="aula" size={15} /> Aula</button>
           <button onClick={()=>{ setShowTrail(true); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🗺️ Jornada</button>
           <button onClick={()=>setShowAchievements(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎖️ Conquistas · {achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/{visibleAchievements(isLangRoom).length}</button>
-          <button onClick={()=>setShowNyxShop(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎁 Loja do Nyx</button>
+          <button data-tour="loja" onClick={()=>setShowNyxShop(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎁 Loja do Nyx</button>
           <button onClick={()=>setShowRanking(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>📊 Ranking da turma</button>
-          <button onClick={()=>setShowGamesMenu(true)} style={{ ...styles.btn("#c084fc"), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎮 Games</button>
+          <button onClick={()=>setShowGamesMenu(true)} style={{ ...styles.btn("#c084fc"), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎮 Jogos</button>
           <button onClick={()=>setShowKnowledgeTest(true)} title="Teste seu conhecimento da matéria, sem dicas" style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🧠 Testar Conhecimento</button>
           <button onClick={()=>setShowFreeBuild(true)} title="Proponha algo que você quer construir e o Nyx te ajuda a planejar como chegar lá" style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🏗️ Desafio Livre{weeklyChallenge && weeklyChallenge.weekKey===weekKey() && weeklyChallenge.status==="done" ? " ✅" : ""}</button>
-          <button onClick={()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>👑 Hall da Fama</button>
+          <button data-tour="hall" onClick={()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>👑 Hall da Fama</button>
         </div>
       )}
 
@@ -4237,18 +4240,12 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               : <button data-tour="ajuda" onClick={askHelp} style={{ ...styles.btn("#fbbf24"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Acende seu nome no painel do professor pra ele vir te ajudar">✋ Pedir ajuda do professor</button>}
             {!partnerHelped && (wantsPartner
               ? <button onClick={cancelPartnerRequest} style={{ ...styles.btn("#34d399"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Clique pra cancelar o pedido">🙋 Parceiro pedido! (cancelar)</button>
-              : <button className="btn-ghost" onClick={askPartner} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Avisa o professor que você quer um colega pra ajudar você — ele escolhe quem, por segurança">🤝 Pedir um parceiro pra me ajudar</button>)}
+              : <button className="btn-ghost" onClick={askPartner} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Avisa o professor que você quer um colega pra ajudar você — ele escolhe quem, por segurança">Pedir um parceiro pra me ajudar</button>)}
             {partnerHelping && (
               <button onClick={()=>{ setPartnerViewActive(0); setShowPartnerHelp(true); }} style={{ ...styles.btn("#22d3ee"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Veja o código dele(a) (só leitura) e marque como resolvido quando ajudar">
                 🤝 Ajudar {partnerHelping.helped} · ver código
               </button>
             )}
-            {!focusMode && !studyMode && <button data-tour="loja" onClick={()=>setShowNyxShop(true)} style={{ ...styles.btn("#c084fc"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }}>
-              🎁 Loja do Nyx · {nyxPoints - nyxSpent} pts
-            </button>}
-            {!focusMode && !studyMode && <button data-tour="santuario" onClick={()=>setShowLunarSanctuary(true)} style={{ ...styles.btn("#8b5cf6"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }}>
-              🌙 Santuário Lunar
-            </button>}
             {studyLang?.preview && (
               <button className="btn-ghost" onClick={()=>setShowPreview(true)} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Veja o resultado do seu código rodando de verdade">
                 👁️ Prévia ao vivo
@@ -4259,12 +4256,6 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 🔁 Trocar linguagem
               </button>
             )}
-            <button className="btn-ghost" data-tour="teclado" onClick={()=>setShowKeyboard(true)} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Aprenda onde fica cada tecla, no seu ritmo — pode treinar quando quiser">
-              ⌨️ Tutorial de Teclado
-            </button>
-            <button className="btn-ghost" data-tour="hall" onClick={()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Veja quem se destacou nas cidades por onde a carreta já passou">
-              🏆 Hall da Fama
-            </button>
             {pendingAbsences.length>0 && (
               <button onClick={()=>setShowJustify(true)} style={{ ...styles.btn("#f87171"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Justifique uma falta pro professor avaliar">
                 😔 Justificar falta ({pendingAbsences.length})
@@ -4282,38 +4273,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             )}
           </div>
           <div data-tour="turma" className="cardfx" style={styles.card}>
-            <p style={{ color:"#fbbf24", fontWeight:700, marginBottom:8, fontSize:13 }}>🏆 Turma & Você</p>
-            <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-              {!focusMode && !studyMode && <button className="btn-ghost" onClick={()=>setShowRanking(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>📊 Ranking da turma</button>}
-              <button className="btn-ghost" onClick={()=>setShowAchievements(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🎖️ Conquistas · {achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/{visibleAchievements(isLangRoom).length}</button>
-              <button className="btn-ghost" onClick={()=>setShowNotebook(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>📒 Caderno de resumos</button>
-              <button className="btn-ghost" onClick={()=>setShowTrail(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🗺️ Trilha de aprendizado</button>
-              <button className="btn-ghost" onClick={()=>setShowNextSteps(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🚀 Próximos passos</button>
-              <button className="btn-ghost" onClick={()=>setShowPerformance(true)} style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>📊 Meu Desempenho</button>
-              {/* Duelo, Duelo em Dupla e Corrida de digitação saíram daqui — agora ficam juntos no
-                  botão "🎮 Games" da navegação lateral/barra rápida, pra não duplicar. */}
-              {!focusMode && <button className="btn-ghost" onClick={()=>setShowKnowledgeTest(true)} title="Teste seu conhecimento da matéria, sem dicas — pode fazer quando quiser, sem precisar finalizar a aula"
-                style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🧠 Testar Conhecimento</button>}
-              {!focusMode && <button className="btn-ghost" onClick={()=>setShowFreeBuild(true)} title="Proponha algo que você quer construir e o Nyx te ajuda a planejar como chegar lá"
-                style={{ ...styles.btnGhost, fontSize:12, padding:"7px 0" }}>🏗️ Desafio Livre da Semana{weeklyChallenge && weeklyChallenge.weekKey===weekKey() && weeklyChallenge.status==="done" ? " ✅" : ""}</button>}
+            <h2 className="estudo-titulo">Seu estudo</h2>
+            <div className="estudo-lista">
+              {/* sem a barra lateral (modo foco ou celular), estes são o caminho direto a partir da aula */}
+              {semMenuLateral && <button type="button" className="estudo-item" onClick={()=>setShowNotebook(true)}><ItemIcon id="notebook" /> Caderno{(examNoticeVisible || notebookUnseen) && <span className="selo">{examNoticeVisible ? "prova" : "novo"}</span>}</button>}
+              {focusMode && <button type="button" className="estudo-item" onClick={()=>setShowTrail(true)}><ItemIcon id="trail" /> Jornada</button>}
+              {premiosNaAula && <button type="button" className="estudo-item" onClick={()=>setShowAchievements(true)}><ItemIcon id="achievements" /> Conquistas</button>}
+              {premiosNaAula && <button type="button" className="estudo-item" onClick={()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }}><ItemIcon id="hall" /> Hall da Fama</button>}
+              {!focusMode && vw <= 700 && !studyMode && <button type="button" className="estudo-item" data-tour="santuario" onClick={()=>setShowLunarSanctuary(true)}><ItemIcon id="sanctuary" /> Santuário Lunar</button>}
+              <button type="button" className="estudo-item" onClick={()=>setShowNextSteps(true)}><ItemIcon id="next-steps" /> Próximos passos</button>
+              <button type="button" className="estudo-item" onClick={()=>setShowPerformance(true)}><ItemIcon id="performance" /> Meu desempenho</button>
+              <button type="button" className="estudo-item" data-tour="teclado" onClick={()=>setShowKeyboard(true)}><ItemIcon id="keyboard" /> Tutorial de teclado</button>
             </div>
             <div style={{ borderTop:"1px solid var(--borda)", marginTop:10, paddingTop:10 }}>
-              <label style={{ display:"flex", alignItems:"center", gap:8, cursor:"pointer" }}>
-                <input type="checkbox" checked={portfolioPublic} onChange={togglePortfolioPublic} style={{ width:16, height:16, accentColor:"var(--roxo)", cursor:"pointer" }} />
-                <span style={{ color:"var(--texto-3)", fontSize:12 }}>🌟 Criar link público do meu progresso (pra mandar pra família)</span>
-              </label>
-              {portfolioPublic && (
-                <div style={{ marginTop:8 }}>
-                  <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-                    <button onClick={copyPortfolioLink} style={{ ...styles.btn("#c084fc"), fontSize:11.5, padding:"6px 12px", width:"auto" }}>📋 Copiar link</button>
-                    {portfolioCopyMsg && <span style={{ color:"#34d399", fontSize:11.5 }}>{portfolioCopyMsg}</span>}
-                  </div>
-                  <p style={{ color:"var(--texto-4)", fontSize:10.5, margin:"6px 0 0", lineHeight:1.5 }}>Só mostra seu primeiro nome, apelido, conquistas e progresso — nada de sobrenome, turma ou nota comparada. Expira sozinho em 60 dias{portfolioActivatedAt ? ` (${new Date(portfolioActivatedAt + 60*24*3600*1000).toLocaleDateString("pt-BR")})` : ""} — é só ligar de novo se quiser renovar.</p>
-                </div>
-              )}
-            </div>
-            <div style={{ borderTop:"1px solid var(--borda)", marginTop:10, paddingTop:10 }}>
-              <button onClick={()=>setShowSelfSupport(v=>!v)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:12, cursor:"pointer", padding:0, textAlign:"left" }}>
+              <button type="button" aria-expanded={showSelfSupport} onClick={()=>setShowSelfSupport(v=>!v)} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:12, cursor:"pointer", padding:0, textAlign:"left" }}>
                 🧩 Preciso de um ajuste hoje? {showSelfSupport ? "▴" : "▾"}
               </button>
               {showSelfSupport && (
@@ -4340,14 +4313,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             </div>
             {!focusMode && !studyMode && <ClassGoalBar sum={classPointsSum} />}
           </div>
-          <div className="cardfx" style={{ ...styles.card, fontSize:12, color:"var(--texto-4)", lineHeight:1.8 }}>
-            <p style={{ color:"var(--roxo)", fontWeight:600, marginBottom:6 }}>⌨️ Atalhos do editor</p>
+          <details className="cardfx atalhos-editor" style={{ ...styles.card, fontSize:12, color:"var(--texto-4)", lineHeight:1.8 }}>
+            <summary>Atalhos do editor</summary>
             <div><code style={{color:"#FFD700"}}>{"{"}</code> → abre e fecha sozinho</div>
             <div><code style={{color:"#DA70D6"}}>(</code> → abre e fecha sozinho</div>
             <div><code style={{color:"#ce9178"}}>"</code> → abre e fecha sozinho</div>
             <div><code style={{color:"#d4d4d4"}}>Tab</code> → empurra o texto para a direita</div>
             <div><code style={{color:"#d4d4d4"}}>Enter</code> → começa uma linha nova já no lugar certo</div>
-          </div>
+          </details>
         </div>
       </div>
       </div>
@@ -4725,14 +4698,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         onClose={()=>{ setShowNotebook(false); if (notebookUnseen) { setNotebookUnseen(false); persist({ notebookUnseen: false }); } }}
       />}
       {showTrail && <LearningTrailModal history={summaryHistory} onClose={()=>setShowTrail(false)} />}
-      {/* menu "🎮 Games" — junta num só lugar tudo que é jogo de verdade (contra o relógio ou
+      {/* menu "🎮 Jogos" — junta num só lugar tudo que é jogo de verdade (contra o relógio ou
           contra colegas): Duelo, Duelo em Dupla, Corrida de digitação. */}
       {showGamesMenu && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }} onClick={()=>setShowGamesMenu(false)}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 20px", maxWidth:680, width:"100%", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }} onClick={e=>e.stopPropagation()}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
-              <h3 style={{ color:"var(--texto)", margin:0, fontSize:19 }}>🎮 Games</h3>
-              <button onClick={()=>setShowGamesMenu(false)} style={{ ...styles.btnGhost, padding:"4px 10px" }}>✕</button>
+              <h3 style={{ color:"var(--texto)", margin:0, fontSize:19 }}>🎮 Jogos</h3>
+              <button aria-label="Fechar jogos" onClick={()=>setShowGamesMenu(false)} style={{ ...styles.btnGhost, padding:"4px 10px" }}>✕</button>
             </div>
             <p style={{color:"var(--texto-3)",fontSize:12.5,margin:"-6px 0 14px"}}>Escolha uma experiência. Cada cartão explica o que acontece antes de você abrir.</p>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:9 }}>
@@ -4753,7 +4726,23 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         ...(pendingAbsences.length ? [{icon:"📅",title:"Presença pendente",text:`Você possui ${pendingAbsences.length} falta(s) que podem ser justificadas.`}] : []),
         ...(!hasNyxNews && !showNudge && !pendingAbsences.length ? [{icon:"✅",title:"Tudo em dia",text:"Nenhuma novidade pendente agora."}] : []),
       ]} />}
-      {showStudentProfile && <StudentProfileModal name={studentName} avatar={avatar} shift={shiftLabel(shift,myTurmas)} streak={streakCount} achievements={achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length} totalAchievements={visibleAchievements(isLangRoom).length} nyxPoints={nyxPoints} duelWins={duelWins} typingBest={typingBest} onClose={()=>setShowStudentProfile(false)} />}
+      {showStudentProfile && <StudentProfileModal name={studentName} avatar={avatar} shift={shiftLabel(shift,myTurmas)} streak={streakCount} achievements={achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length} totalAchievements={visibleAchievements(isLangRoom).length} nyxPoints={nyxPoints} duelWins={duelWins} typingBest={typingBest} onClose={()=>setShowStudentProfile(false)}>
+            <div style={{ borderTop:"1px solid var(--borda)", marginTop:10, paddingTop:10 }}>
+              <label style={{ display:"flex", alignItems:"center", gap:8, cursor:"pointer" }}>
+                <input type="checkbox" checked={portfolioPublic} onChange={togglePortfolioPublic} style={{ width:16, height:16, accentColor:"var(--roxo)", cursor:"pointer" }} />
+                <span style={{ color:"var(--texto-3)", fontSize:13 }}>Criar link público do meu progresso, para mostrar à família</span>
+              </label>
+              {portfolioPublic && (
+                <div style={{ marginTop:8 }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                    <button onClick={copyPortfolioLink} style={{ ...styles.btn("#c084fc"), fontSize:11.5, padding:"6px 12px", width:"auto" }}>📋 Copiar link</button>
+                    {portfolioCopyMsg && <span style={{ color:"#34d399", fontSize:11.5 }}>{portfolioCopyMsg}</span>}
+                  </div>
+                  <p style={{ color:"var(--texto-4)", fontSize:12, margin:"6px 0 0", lineHeight:1.5 }}>Só mostra seu primeiro nome, apelido, conquistas e progresso — nada de sobrenome, turma ou nota comparada. Expira sozinho em 60 dias{portfolioActivatedAt ? ` (${new Date(portfolioActivatedAt + 60*24*3600*1000).toLocaleDateString("pt-BR")})` : ""} — é só ligar de novo se quiser renovar.</p>
+                </div>
+              )}
+            </div>
+      </StudentProfileModal>}
       {showDailyMissions && <DailyMissionsModal onClose={()=>setShowDailyMissions(false)} missions={[
         {label:"Fazer o check-in de hoje",help:"Conte ao professor como você chegou.",done:checkinDismissed},
         {label:"Revisar um resumo",help:"Abra o Caderno de resumos e relembre a aula.",done:!!summaryHistory[todayKey()]},

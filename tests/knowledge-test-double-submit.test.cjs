@@ -34,7 +34,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   await page.waitForTimeout(1200);
   await closeStudentOverlays(page);
 
-  await page.click('button:has-text("🧠 Testar Conhecimento")');
+  await page.click('button[data-tour="conhecimento"]');
   await page.waitForTimeout(800);
   check('Modal do teste de conhecimento abriu', (await page.locator('text=Testar Conhecimento').count()) > 0);
 

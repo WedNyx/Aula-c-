@@ -194,7 +194,7 @@
 .student-current-activity-button:hover { filter: brightness(1.12); transform: translateY(-1px); }
 
 .student-companion-tabs { display:flex; gap:8px; margin-bottom:12px; }
-.student-companion-tabs button { flex:1; min-width:0; padding:9px 12px; border:1px solid #59416e; border-radius:10px; background:var(--superficie); color:#ddd6fe; font:inherit; cursor:pointer; }
+.student-companion-tabs button { flex:1; min-width:0; padding:9px 6px; border:1px solid #59416e; border-radius:10px; background:var(--superficie); color:#ddd6fe; font:inherit; font-size:13.5px; white-space:nowrap; cursor:pointer; }
 .student-companion-tabs button[aria-selected="true"] { border-color:var(--roxo); background:#3b2157; color:#fff; }
 .student-companion-tabs button:focus-visible { outline:2px solid #82eeff; outline-offset:3px; }
 .student-profile-stage { flex-wrap:wrap; }

@@ -44,7 +44,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   // não tocou em conceito suficiente pra preencher todas (questionWasStudied filtra por evidência
   // real no código/resumo), então o teste confere um intervalo, não um número exato ──
   const callsBeforeTest = claudePrompts.length;
-  await page.click('button:has-text("🧠 Testar Conhecimento")');
+  await page.click('button[data-tour="conhecimento"]');
   await page.waitForTimeout(800);
   await page.waitForSelector('div[data-q]', { timeout: 10000 });
   const testQCount = await page.locator('div[data-q]').count();
@@ -56,9 +56,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   // ── Duelo 1x1: abre a lista de alunos pra duelar (precisa de outro aluno online pra desafiar de
   // verdade, então só confirmamos aqui que abrir o modal não gasta Nyx nenhuma — a geração das 5
   // perguntas só acontece ao clicar "Desafiar", coberta indiretamente pelo mesmo generateDuelQuestions) ──
-  // Duelo/Duelo em Dupla/Corrida saíram de "Turma & Você" e agora vivem só no menu "🎮 Games".
+  // Duelo/Duelo em Dupla/Corrida saíram de "Turma & Você" e agora vivem só no menu "🎮 Jogos".
   const callsBeforeDuel = claudePrompts.length;
-  await page.click('text=Sala de desafios');
+  await page.click('button[data-tour="games"]');
   await page.waitForTimeout(300);
   // .first() pq "⚔️ Duelo" é substring de "🤝⚔️ Duelo em Dupla" também
   await page.locator('button:has-text("⚔️ Duelo")').first().click();

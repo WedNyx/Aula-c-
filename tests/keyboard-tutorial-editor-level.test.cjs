@@ -66,7 +66,7 @@ async function skipToEditorLevel(page) {
   await page.waitForTimeout(1200);
   await closeStudentOverlays(page);
 
-  await page.click('button:has-text("⌨️ Tutorial de Teclado")');
+  await page.click('button[data-tour="teclado"]');
   await page.waitForTimeout(500);
 
   await skipToEditorLevel(page);

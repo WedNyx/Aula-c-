@@ -561,8 +561,8 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
    lado com o editor (mesma faixa de largura em que .side-col não empilha, ver regra acima). */
 .side-col-sticky {
   position: sticky;
-  top: 14px;
-  max-height: calc(100vh - 28px);
+  top: 82px; /* abaixo do cabeçalho fixo do aluno */
+  max-height: calc(100vh - 96px);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;

@@ -78,7 +78,7 @@ async function openTutorialFor(page, kvStore, name) {
   await p.click(`text=${name}`);
   await p.waitForTimeout(1200);
   await closeStudentOverlays(p);
-  await p.click('button:has-text("⌨️ Tutorial de Teclado")');
+  await p.click('button[data-tour="teclado"]');
   await p.waitForTimeout(500);
   return { ctx, page: p, jsErrors };
 }

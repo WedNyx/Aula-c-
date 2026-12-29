@@ -49,7 +49,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, TE
     await page.click('text=AlunoPortfolio');
     await page.waitForTimeout(1200);
     await closeStudentOverlays(page);
-    check('Checkbox do portfólio aparece desmarcado', !(await page.locator('input[type="checkbox"]').first().isChecked()));
+    await page.click('button[data-tour="perfil-jornada"]'); // o link público mora em "Meu perfil"
+    await page.waitForTimeout(400);
+    check('Checkbox do portfólio aparece desmarcado', !(await page.locator('div.pop input[type="checkbox"]').first().isChecked()));
     await page.click('text=Criar link público do meu progresso');
     await page.waitForTimeout(500);
     check('Depois de marcar, botão "Copiar link" aparece', (await page.locator('button:has-text("Copiar link")').count()) > 0);
