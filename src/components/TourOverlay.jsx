@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { NyxDisplay as NyxRobot } from "./NyxDisplay.jsx";
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -94,14 +94,31 @@ export const TEACHER_TOUR_STEPS = [
   { tab:"monitor", sel:'[data-tour-prof="sair"]',         emoji:"🚪", title:"Sair",                  text:"Esse tour eu mantenho sempre atualizado conforme novas funções chegam ao painel — pode chamar de novo quando quiser relembrar algo. Bom trabalho! 🚀" },
 ];
 
+// o alvo do passo: o item visível na tela ou, se ele mora dentro de um menu (celular), o botão do menu
+function acharAlvo(sel) {
+  const visivel = el => el.getClientRects().length > 0;
+  const direto = [...document.querySelectorAll(sel)].find(visivel);
+  if (direto) return direto;
+  for (const [, id] of sel.matchAll(/data-tour(?:-prof)?="([^"]+)"/g)) {
+    const menu = [...document.querySelectorAll(`[data-tour-menu~="${id}"]`)].find(visivel);
+    if (menu) return menu;
+  }
+  return null;
+}
+
 export function TourOverlay({ step, onNext, steps = TOUR_STEPS, canSpeak = false, speaking = false, onSpeak, onStop }) {
   const [rect, setRect] = useState(null);
+  const [dica, setDica] = useState("");
+  const caixaRef = useRef(null);
+  const [altura, setAltura] = useState(190);
+  useLayoutEffect(() => { if (caixaRef.current) setAltura(caixaRef.current.offsetHeight); }, [step, dica]);
   // "smooth" só na troca de passo (anel desliza bonito de um elemento pro outro);
   // depois disso vira instantâneo, pro anel ficar GRUDADO no elemento quando a página rola
   const [smooth, setSmooth] = useState(true);
   const s = steps[step];
   useEffect(() => {
-    const el = document.querySelector(s.sel);
+    const el = acharAlvo(s.sel);
+    setDica(el?.dataset.tourDica || "");
     if (!el) { setRect(null); return; }
     setSmooth(true);
     el.scrollIntoView({ block:"center" });
@@ -121,20 +138,22 @@ export function TourOverlay({ step, onNext, steps = TOUR_STEPS, canSpeak = false
   }, [step, s.sel]);
   const vw = typeof window !== "undefined" ? window.innerWidth : 1000;
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-  const below = rect ? rect.bottom + 200 < vh : true;
-  const tipTop = rect ? (below ? Math.min(rect.bottom + 14, vh - 210) : Math.max(rect.top - 206, 10)) : vh/2 - 100;
+  // embaixo do alvo se couber; senão em cima; se não couber em nenhum lado, encostada embaixo
+  const below = rect ? rect.bottom + altura + 26 < vh : true;
+  const tipTop = !rect ? vh/2 - altura/2 : below ? rect.bottom + 14 : rect.top - altura - 16 > 8 ? rect.top - altura - 16 : Math.max(8, vh - altura - 40);
   const tipLeft = rect ? Math.max(12, Math.min(rect.left + rect.width/2 - 170, vw - 356)) : 20;
   return (
     <div style={{ position:"fixed", inset:0, zIndex:990 }}>
       {rect
         ? <div style={{ position:"fixed", top:rect.top-6, left:rect.left-6, width:rect.width+12, height:rect.height+12, borderRadius:14, border:"3px solid var(--roxo)", boxShadow:"0 0 0 9999px rgba(11,6,20,.78), 0 0 24px #c084fc88", transition: smooth ? "all .3s ease" : "none", pointerEvents:"none" }} />
         : <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.78)" }} />}
-      <div className="pop" key={step} style={{ position:"fixed", top:tipTop, left:tipLeft, width:340, maxWidth:"calc(100vw - 24px)", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #c084fc66", borderRadius:16, padding:"14px 16px", boxShadow:"0 18px 50px rgba(0,0,0,.6)" }}>
+      <div className="pop" key={step} ref={caixaRef} style={{ position:"fixed", top:tipTop, left:tipLeft, width:340, maxWidth:"calc(100vw - 24px)", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #c084fc66", borderRadius:16, padding:"14px 16px", boxShadow:"0 18px 50px rgba(0,0,0,.6)" }}>
         <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
           <div style={{ flexShrink:0, marginTop:-6 }}><NyxRobot state="idle" size={46} showName={false} /></div>
           <div>
             <div style={{ fontWeight:800, color:"var(--texto)", fontSize:14.5 }}>{s.emoji} {s.title}</div>
             <p style={{ color:"var(--texto-2)", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>{s.text}</p>
+            {dica && <p style={{ color:"var(--ouro-claro)", fontSize:13, fontWeight:700, lineHeight:1.5, margin:"6px 0 0" }}>{dica}</p>}
           </div>
         </div>
         {/* sem botão de pular: quem inicia o tour vê a sala inteira, passo a passo */}

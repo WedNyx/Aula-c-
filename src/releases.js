@@ -1,5 +1,20 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.18.0', title: 'Site arrumado no celular', date: '2026-12-29', changes: [
+    'O menu do aluno fica preso embaixo no celular e continua à mão ao rolar a página.',
+    'Hora, clima, bateria e versão dividem uma linha só. Antes a bateria aparecia cortada e a versão cobria botões.',
+    'O cabeçalho do aluno ficou com uma linha, sobrando mais espaço para o código.',
+    'No celular, o menu do professor virou um botão com o nome da página aberta. As opções aparecem ao tocar, separadas por grupo.',
+    'O modo simples do professor mostra quem pediu ajuda, em primeiro lugar.',
+    'O tour diz em qual menu está cada função, e o botão "Próximo" parou de tremer.',
+    'O Santuário Lunar cabe no celular: o Nyx voltou a aparecer e a Jornada da Turma mostra os cinco lugares.',
+    'Os avisos do professor e as bolhas do Nyx não cobrem mais títulos nem a linha de baixo.',
+    'No alto contraste, janelas e avisos ficam no lugar certo ao rolar a página.',
+  ], highlights: [
+    'Menu sempre à mão no celular.',
+    'Nada mais fica cortado embaixo da tela.',
+    'O tour mostra onde fica cada coisa.',
+  ] },
   { version: '1.17.0', title: 'Janelas com a mesma cara', date: '2026-12-29', changes: [
     'Todas as janelas e páginas usam o mesmo título, com o mesmo ícone que aparece no menu. Antes cada uma tinha cor e letra diferentes.',
     'O botão de fechar é igual em todas as janelas e ficou maior, mais fácil de acertar no celular.',

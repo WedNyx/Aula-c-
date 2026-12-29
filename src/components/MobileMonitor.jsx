@@ -2,6 +2,7 @@ import { useState } from "react";
 import { difficultyOf } from "../lib/studentStatus.ts";
 import { DEFAULT_TURMAS } from "../lib/shifts.ts";
 import { Avatar } from "./Avatar.jsx";
+import { TituloJanela } from "./TituloJanela.jsx";
 import { CodeBlock } from "./CodeEditor.jsx";
 
 const PHASE_LABEL = {
@@ -38,7 +39,9 @@ export function MobileMonitorView({ students, turmas, shiftFilter, setShiftFilte
   const filtered = (students || []).filter(s => shiftFilter === "all" || (s.shift || shiftList[0]?.id || "matutino") === shiftFilter);
   const withStatus = filtered.map(s => ({ s, d: difficultyOf(s) }));
   const order = { dif: 0, neutro: 1, bem: 2 };
-  withStatus.sort((a, b) => (order[a.d.level] ?? 3) - (order[b.d.level] ?? 3));
+  // quem levantou a mão vem primeiro, do que espera há mais tempo ao mais recente
+  const pediuAjuda = (s) => !!s.helpAt && Date.now() - s.helpAt < 15 * 60 * 1000;
+  withStatus.sort((a, b) => pediuAjuda(b.s) - pediuAjuda(a.s) || (pediuAjuda(a.s) ? a.s.helpAt - b.s.helpAt : 0) || (order[a.d.level] ?? 3) - (order[b.d.level] ?? 3));
 
   const toggleKey = (s) => `${s.shift || "sem-turno"}::${s.name}`;
   const isPresentToday = (s) => (s.attendance || {})[tk] === "present";
@@ -50,9 +53,9 @@ export function MobileMonitorView({ students, turmas, shiftFilter, setShiftFilte
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0b0614", padding: "14px 12px 40px" }}>
+    <div style={{ minHeight: "100vh", padding: "14px 12px 40px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 }}>
-        <h1 style={{ margin: 0, fontSize: 19, fontWeight: 900, background: "linear-gradient(135deg,var(--roxo),#22d3ee)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>👥 Turma agora</h1>
+        <TituloJanela icone="monitor" nivel={1}>Turma agora</TituloJanela>
         <button onClick={onOpenFull} style={{ background: "var(--superficie-3)", color: "var(--texto-3)", border: "1px solid var(--borda)", borderRadius: 10, padding: "7px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>🖥️ Modo completo</button>
       </div>
 
@@ -82,6 +85,7 @@ export function MobileMonitorView({ students, turmas, shiftFilter, setShiftFilte
                       <span style={{ width: 8, height: 8, borderRadius: "50%", background: DIF_COLOR[d.level], flexShrink: 0 }} />
                       <span style={{ color: "var(--texto)", fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
                     </div>
+                    {pediuAjuda(s) && <div style={{ color: "var(--ouro-claro)", fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>✋ Pediu ajuda</div>}
                     <div style={{ color: "var(--texto-3)", fontSize: 11.5, marginTop: 2 }}>{phaseLabel(s.phase)} · {s.score != null ? `nota ${s.score}` : "sem nota ainda"}</div>
                     <div style={{ color: ago.color, fontSize: 11, marginTop: 2 }}>{ago.text}</div>
                   </div>

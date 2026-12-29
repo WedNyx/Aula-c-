@@ -56,7 +56,7 @@ export function PlatformStatusBar() {
   },[tick,timeBase]);
 
   const weatherText=weather?`${Math.round(weather.temperature_2m)}°C · ${WEATHER_LABELS[weather.weather_code]||"Clima atualizado"}`:"Clima carregando";
-  const batteryText=battery?`${battery.level}%${battery.charging?" · carregando":""}`:"não disponível";
+  const batteryText=battery?<>{battery.level}%{battery.charging&&<span className="detalhe"> · carregando</span>}</>:<><span className="detalhe">não disponível</span><span className="so-celular" aria-hidden="true">–</span></>;
   const low=battery&&battery.level<=20&&!battery.charging;
 
   return <aside className="platform-status-bar" aria-label="Informações do notebook e de Brasília">

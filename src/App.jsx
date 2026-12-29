@@ -2424,13 +2424,13 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // existirem em qualquer uma dessas telas sem nunca atrapalhar o que está em primeiro plano
   const renderHiddenEggs = () => (
     <>
-      <span onClick={()=>triggerEgg("sanduiche")} title="" style={{ position:"fixed", bottom:8, left:8, fontSize:17, opacity:0.16, zIndex:3, cursor:"default", userSelect:"none" }}>🥪</span>
+      <span onClick={()=>triggerEgg("sanduiche")} title="" style={{ position:"fixed", bottom:"calc(var(--barra, 0px) + 8px)", left:8, fontSize:17, opacity:0.16, zIndex:3, cursor:"default", userSelect:"none" }}>🥪</span>
       <span onClick={()=>triggerEgg("cafe")} title="" style={{ position:"fixed", right:8, top:"50%", transform:"translateY(-50%)", fontSize:17, opacity:0.15, zIndex:3, cursor:"default", userSelect:"none" }}>☕</span>
-      <span onClick={()=>triggerEgg("42")} title="" style={{ position:"fixed", bottom:8, right:8, fontSize:17, opacity:0.16, zIndex:3, cursor:"default", userSelect:"none" }}>🌌</span>
+      <span onClick={()=>triggerEgg("42")} title="" style={{ position:"fixed", bottom:"calc(var(--barra, 0px) + 8px)", right:8, fontSize:17, opacity:0.16, zIndex:3, cursor:"default", userSelect:"none" }}>🌌</span>
       <span onClick={()=>triggerEgg("rm")} title="" style={{ position:"fixed", left:8, top:"50%", transform:"translateY(-50%)", fontSize:17, opacity:0.15, zIndex:3, cursor:"default", userSelect:"none" }}>🗑️</span>
       {/* o baú só aparece enquanto o conjunto pirata completo está equipado. */}
       {pirateSet(nyxGear) && (
-        <span onClick={findTreasure} title="" style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:16, height:16, lineHeight:"16px", textAlign:"center", fontSize:12, opacity:0.07, zIndex:3, cursor:"default", userSelect:"none" }}>🏴‍☠️</span>
+        <span onClick={findTreasure} title="" style={{ position:"fixed", bottom:"var(--barra, 0px)", left:"50%", transform:"translateX(-50%)", width:16, height:16, lineHeight:"16px", textAlign:"center", fontSize:12, opacity:0.07, zIndex:3, cursor:"default", userSelect:"none" }}>🏴‍☠️</span>
       )}
     </>
   );
@@ -3094,7 +3094,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const steps = [["📝","Programar"],["💾","Salvar"],["📚","Resumo"],["🎯","Atividade"]];
     const idx = phase==="coding" ? 0 : phase==="generating" ? 1 : phase==="summary" ? 2 : phase==="activity" ? 3 : 4;
     return (
-      <div style={{ position:"fixed", bottom:10, left:"50%", transform:"translateX(-50%)", zIndex:900, background:"rgba(13,17,34,.96)", border:"1px solid var(--borda)", borderRadius:20, padding:"7px 14px", display:"flex", gap:8, alignItems:"center", boxShadow:"0 8px 24px rgba(0,0,0,.45)", flexWrap:"wrap", justifyContent:"center", maxWidth:"calc(100vw - 16px)" }}>
+      <div style={{ position:"fixed", bottom:"calc(var(--barra, 0px) + 10px)", left:"50%", transform:"translateX(-50%)", zIndex:900, background:"rgba(13,17,34,.96)", border:"1px solid var(--borda)", borderRadius:20, padding:"7px 14px", display:"flex", gap:8, alignItems:"center", boxShadow:"0 8px 24px rgba(0,0,0,.45)", flexWrap:"wrap", justifyContent:"center", maxWidth:"calc(100vw - 16px)" }}>
         <span style={{ color:"var(--texto-4)", fontSize:11.5, fontWeight:800 }}>Minha aula:</span>
         {steps.map(([emoji, label], i) => (
           <span key={label} style={{ display:"flex", alignItems:"center", gap:5, fontSize:12.5, fontWeight:800, color: i < idx ? "#34d399" : i === idx ? "var(--texto)" : "var(--texto-4)", background: i === idx ? "#c084fc33" : "transparent", border: i === idx ? "1px solid var(--roxo)" : "1px solid transparent", borderRadius:14, padding:"3px 9px" }}>
@@ -3788,8 +3788,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             {aiDown ? "Nyx reconectando" : connected===false ? "IA indisponível" : connected ? "IA funcionando" : "Verificando IA"}
           </span>
           <span style={{ background:"var(--superficie)", border:"1px solid var(--borda)", padding:"4px 10px", borderRadius:20, fontSize:12, color:"var(--texto-3)" }}>{shiftLabel(shift, myTurmas)}</span>
-          {streakCount >= 2 && <span title="Dias de aula seguidos que você participou" className="student-command-streak">🔥 {streakCount} dias</span>}
-          <DashboardActionMenu label="Ajustes" icon="⚙️" ariaLabel="Abrir ajustes do painel do aluno">
+          {streakCount >= 2 && <span title="Dias de aula seguidos que você participou" className="student-command-streak">🔥 {streakCount}<span className="detalhe"> dias</span></span>}
+          <DashboardActionMenu label="Ajustes" icon="⚙️" ariaLabel="Abrir ajustes do painel do aluno" tourMenu="tema acessibilidade">
             <div className="dashboard-action-menu-info" aria-label="Estado dos serviços de inteligência artificial">
               <strong>Estado do Nyx</strong>
               {[["gemini","Gemini"],["nvidia","Nemotron"],["laguna","Laguna"]].map(([key,label]) => {
@@ -3815,9 +3815,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         <nav className="nav-aluno-celular" aria-label="Navegação do aluno">
           {[...studentNavGroup.items.map(item => ({ ...item, label:item.id==="aula" ? "Aula" : item.label, icone:item.id })),
             ...studentSidebarGroups.map(g => ({ id:g.id, label:g.label, active:g.active, onClick:g.onOpen, icone:{ learn:"notebook", explore:"trail", profile:"profile" }[g.id],
+              tour:g.items.map(item => item.tour).filter(Boolean).join(" "),
               aviso:g.items.some(item => ["prova","novo","nova"].includes(item.badge)) })),
           ].map(b => (
-            <button key={b.id} type="button" className={b.active ? "ativo" : ""} aria-current={b.active ? "page" : undefined} data-tour-grupo={b.id} onClick={b.onClick}>
+            <button key={b.id} type="button" className={b.active ? "ativo" : ""} aria-current={b.active ? "page" : undefined} data-tour-grupo={b.id} data-tour-menu={b.tour} data-tour-dica={`No celular, toque em ${b.label}, no menu de baixo.`} onClick={b.onClick}>
               <ItemIcon id={b.icone} size={18} /> <span>{b.label}</span>
               {b.aviso && <span className="aviso-novo" role="img" aria-label="tem novidade" />}
             </button>
@@ -7343,7 +7344,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       <TeacherNyxAlertBubble students={students} checkins={checkinMap} helpNotice={helpNotice}
         onViewStudent={(student) => { setTab("monitor"); setSelected(studentKey(student)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({behavior:"smooth",block:"start"}),0); }}
       />
-      <div ref={teacherHeaderRef} className="mobile-app-header" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
+      <div ref={teacherHeaderRef} className="mobile-app-header cabecalho-professor" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
         <div>
           <span className="shine" style={{ fontWeight:900, fontSize: tab==="code" ? 14 : 18, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>👨‍🏫 Painel do Professor</span>
           <span style={{ color:"var(--texto-3)", marginLeft:12, fontSize:12 }}>
@@ -7370,7 +7371,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div className="teacher-command-actions">
           <button data-tour-prof="situacao" className="teacher-command-primary" onClick={()=>setShowQuickStatus(true)} title="Veja rapidamente quem precisa de atenção">👀 Situação{needHelp.length>0?` (${needHelp.length})`:""}</button>
           {isMobileScreen&&<button className="teacher-command-mobile" onClick={()=>setForceFullMode(false)}>📱 Modo simples</button>}
-          <DashboardActionMenu label="Mais" icon="•••" ariaLabel="Abrir outras ações do professor" align="right">
+          <DashboardActionMenu label="Mais" icon="•••" ariaLabel="Abrir outras ações do professor" align="right" tourMenu="telao apoio-professor reset sair">
             {tab!=="code"&&<button type="button" data-tour-prof="telao" onClick={()=>setShowTelao(true)}>🖥️ Abrir Telão</button>}
             {tab!=="code"&&<button type="button" data-tour-prof="apoio-professor" onClick={()=>setShowTeacherSupport(true)}>🧩 Meus apoios</button>}
             {tab!=="code"&&<button type="button" onClick={()=>{const first=TEACHER_TOUR_STEPS[0];if(first.tab)setTab(first.tab);setProfTourStep(0);}}>🧭 Refazer tour</button>}

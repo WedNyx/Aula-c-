@@ -24,7 +24,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
     await loginTeacher(page);
     await page.waitForTimeout(1200);
     check('SEM erro de JS (desktop)', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
-    check('Tela larga abre no modo completo (não no modo simples)', (await page.locator('text=Monitoramento').count()) > 0 && (await page.locator('text=👥 Turma agora').count()) === 0);
+    check('Tela larga abre no modo completo (não no modo simples)', (await page.locator('text=Monitoramento').count()) > 0 && (await page.locator('text=Turma agora').count()) === 0);
     await ctx.close();
   }
 
@@ -37,7 +37,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
     await page.waitForTimeout(1200);
 
     check('SEM erro de JS (mobile)', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
-    check('Tela estreita abre sozinha no modo simples', (await page.locator('text=👥 Turma agora').count()) > 0);
+    check('Tela estreita abre sozinha no modo simples', (await page.locator('text=Turma agora').count()) > 0);
     check('Aluno com dificuldade aparece na lista', (await page.locator('text=AlunoDificuldade').count()) > 0);
     check('Filtro de turno (Matutino/Vespertino) aparece', (await page.locator('text=☀️ Matutino').count()) > 0 && (await page.locator('text=🌙 Vespertino').count()) > 0);
 
@@ -59,7 +59,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
     check('No modo completo (celular) aparece botão pra voltar ao modo simples', (await page.locator('text=📱 Modo simples').count()) > 0);
     await page.click('text=📱 Modo simples');
     await page.waitForTimeout(500);
-    check('Botão "Modo simples" volta pra lista simples', (await page.locator('text=👥 Turma agora').count()) > 0);
+    check('Botão "Modo simples" volta pra lista simples', (await page.locator('text=Turma agora').count()) > 0);
 
     check('SEM erro de JS depois de trocar de modo', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
     await ctx.close();

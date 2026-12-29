@@ -41,7 +41,8 @@ button {
   transition: transform .15s ease, box-shadow .2s ease, background .2s ease,
               border-color .2s ease, opacity .2s ease, filter .2s ease;
 }
-button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+/* sem subir 1px no hover: com o ponteiro na beirada, o botão fugia, voltava e ficava tremendo */
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.08); } }
 button:active:not(:disabled) { transform: translateY(0) scale(.98); }
 button:disabled { cursor: not-allowed; }
 
@@ -538,7 +539,8 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
   button { min-height: 40px; }
   input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; }
 
-  [role="dialog"], .mobile-modal-card { max-width: calc(100vw - 16px) !important; max-height: calc(100dvh - 16px) !important; }
+  /* só o cartão da janela; o fundo escuro (inset:0) continua cobrindo a tela toda */
+  [role="dialog"]:not([style*="inset"]), .mobile-modal-card { max-width: calc(100vw - 16px) !important; max-height: calc(100dvh - 16px) !important; }
   .pop { max-width: calc(100vw - 16px); }
 
   .mobile-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -593,7 +595,10 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 /* apoio visual (baixa visão): texto maior, mais contraste geral e bordas mais fortes —
    usa filter em vez de forçar cor em cada elemento, pra não apagar as cores que já têm
    significado próprio (certo/errado, raridade de conquista etc.) */
-.high-contrast { font-size: 1.14em; filter: contrast(1.22) brightness(1.06); }
+.high-contrast { font-size: 1.14em; }
+/* na raiz, e não no painel: filtro num elemento comum solta da tela tudo que é fixo dentro dele
+   (janelas, avisos, menu do celular), que passava a rolar junto com a página */
+:root:has(.high-contrast) { filter: contrast(1.22) brightness(1.06); }
 .high-contrast button, .high-contrast input, .high-contrast textarea, .high-contrast select {
   border-width: 2px !important;
 }

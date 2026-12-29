@@ -20,6 +20,8 @@ export function TeacherNotices({ headerRef, notices, pagina }) {
   const visiveis = notices.filter(aviso => !fechados.includes(chaveDe(aviso)));
   useLayoutEffect(() => {
     const medir = () => {
+      // no celular a pilha fica embaixo (src/celular.css): em cima ela cobria o título da página
+      if (window.innerWidth <= 700) { setTopo(64); setAltura(0); return; }
       if (headerRef.current) {
         const base = headerRef.current.offsetHeight + 10;
         // em tela estreita a pilha cairia em cima dos botões de turma: aí ela começa depois deles
