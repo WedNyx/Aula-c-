@@ -26,6 +26,7 @@ export function ColorPickerModal({ current, onChoose, onClose, espartano = false
   const vez = useRef(0);
   const trocar = async id => {
     const minha = ++vez.current;
+    clearTimeout(espera.current?.id); espera.current = null; // a última escolha vale: esquece a cor que ainda ia ser salva
     await prepararTema(id);
     if (minha !== vez.current) return; // já escolheu outro enquanto a imagem baixava
     const parado = document.documentElement.dataset.motion === "reduced" || document.querySelector(".calm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,7 +44,7 @@ export function ColorPickerModal({ current, onChoose, onClose, espartano = false
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   useEffect(() => enviar, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const pintar = v => { setCor(v); clearTimeout(espera.current?.id); espera.current = { v, id: setTimeout(enviar, 300) }; };
+  const pintar = v => { vez.current++; setCor(v); clearTimeout(espera.current?.id); espera.current = { v, id: setTimeout(enviar, 300) }; };
   const opcao = (id, nome, descricao, mini, Icone) => {
     const ativo = current === id || (id === "dark" && !current);
     return <button key={id} type="button" className="tema-opcao" aria-pressed={ativo} title={descricao} onClick={() => trocar(id)}>
