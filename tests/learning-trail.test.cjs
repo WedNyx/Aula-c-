@@ -1,6 +1,6 @@
-// Trilha de aprendizado: linha do tempo visual com um "nó" por dia de aula salvo, mostrando os
+// Jornada (trilha de aprendizado): linha do tempo visual com um "nó" por dia de aula salvo, mostrando os
 // conceitos (secoes) daquele dia. Testa aluno já existente (com summaryHistory de 2 dias) abrindo
-// o modal a partir do card "Turma & Você".
+// o modal a partir do menu lateral.
 const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
@@ -37,12 +37,12 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   // dispensa check-in de humor se aparecer (aluno já existente não passa por onboarding/tour)
   await closeStudentOverlays(page);
 
-  check('Botão "Trilha de aprendizado" aparece no card Turma & Você', (await page.locator('button:has-text("Trilha de aprendizado")').count()) > 0);
+  check('Botão "Jornada" aparece no menu', (await page.locator('button[data-tour="jornada"]').count()) > 0);
 
-  await page.click('button:has-text("Trilha de aprendizado")');
+  await page.click('button[data-tour="jornada"]');
   await page.waitForTimeout(500);
 
-  check('Modal da trilha abriu (título aparece)', (await page.locator('text=Trilha de aprendizado').count()) > 0);
+  check('Modal da trilha abriu (título aparece)', (await page.locator('h2:has-text("Jornada")').count()) > 0);
   check('Resumo de contagem aparece (2 aulas · 3 conceitos)', (await page.locator('text=/2 aulas.*3 conceitos/').count()) > 0);
   check('Nó do dia 20/07 aparece', (await page.locator('text=20/07').count()) > 0);
   check('Nó do dia 22/07 aparece', (await page.locator('text=22/07').count()) > 0);

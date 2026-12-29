@@ -43,7 +43,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
     await closeStudentOverlays(page);
   }
   async function openTutorial() {
-    await page.click('button:has-text("⌨️ Tutorial de Teclado")');
+    await page.click('button[data-tour="teclado"]');
     await page.waitForTimeout(500);
   }
 

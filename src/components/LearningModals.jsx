@@ -59,7 +59,7 @@ export function BossStudyModal({ studyUntil, clockNow, files, summaryHistory, de
   );
 }
 
-// ── 🗺️ Trilha de aprendizado: transforma o caderno de resumos (já existia) numa trilha visual —
+// ── 🗺️ Jornada: transforma o caderno de resumos (já existia) numa trilha visual —
 // um "checkpoint" por dia de aula, com os conceitos aprendidos naquele dia, ligados por uma linha.
 // Não junta dado novo nenhum, só dá uma cara de progresso pro que já tava guardado.
 const TRAIL_NODE_COLORS = ["#c084fc","#22d3ee","#34d399","#fbbf24","#f472b6","#818cf8"];
@@ -71,10 +71,10 @@ export function LearningTrailModal({ history, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:560, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🗺️ Trilha de aprendizado</h2>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,var(--roxo),#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🗺️ Jornada</h2>
           <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
         </div>
-        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 18px" }}>{dates.length === 0 ? "Sua trilha começa na sua primeira aula salva!" : `${dates.length} aula${dates.length===1?"":"s"} · ${totalConceitos} conceito${totalConceitos===1?"":"s"} aprendido${totalConceitos===1?"":"s"} até aqui.`}</p>
+        <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 18px" }}>{dates.length === 0 ? "Sua jornada começa na sua primeira aula salva!" : `${dates.length} aula${dates.length===1?"":"s"} · ${totalConceitos} conceito${totalConceitos===1?"":"s"} aprendido${totalConceitos===1?"":"s"} até aqui.`}</p>
         {dates.length === 0 ? (
           <p style={{ color:"var(--texto-4)", fontSize:13 }}>Salve e finalize uma aula pra começar a ver seu caminho aqui.</p>
         ) : (
@@ -102,7 +102,7 @@ export function LearningTrailModal({ history, onClose }) {
             })}
             <div style={{ position:"relative" }}>
               <div className="avatar-idle" style={{ position:"absolute", left:-28, top:2, width:20, height:20, borderRadius:"50%", background:"var(--borda)", border:"3px dashed #56407e", display:"flex", alignItems:"center", justifyContent:"center", fontSize:11 }}>🚀</div>
-              <p style={{ color:"var(--texto-4)", fontSize:12.5, paddingTop:2 }}>Sua próxima aula continua a trilha daqui!</p>
+              <p style={{ color:"var(--texto-4)", fontSize:12.5, paddingTop:2 }}>Sua próxima aula continua a jornada daqui!</p>
             </div>
           </div>
         )}

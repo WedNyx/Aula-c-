@@ -50,9 +50,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   await a.click('div.pop button:has-text("✕")');
   await a.waitForTimeout(300);
 
-  await a.click('button:has-text("Trilha de aprendizado")');
+  await a.click('button[data-tour="jornada"]');
   await a.waitForTimeout(500);
-  check('Trilha de aprendizado abre e mostra a aula de HTML', (await a.locator('text=Estrutura HTML').count()) > 0);
+  check('Jornada abre e mostra a aula de HTML', (await a.locator('text=Estrutura HTML').count()) > 0);
   await a.click('div.pop button:has-text("✕")');
   await a.waitForTimeout(300);
 
@@ -62,6 +62,8 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   await a.click('div.pop button:has-text("✕")');
   await a.waitForTimeout(300);
 
+  await a.click('button[data-tour="perfil-jornada"]'); // o link público mora em "Meu perfil"
+  await a.waitForTimeout(400);
   await a.click('text=Criar link público do meu progresso');
   await a.waitForTimeout(600);
   check('portfolioPublic:true foi salvo (sala de linguagens)', JSON.parse(kvStore.get('student:linguagens:AlunoLinguagens')).portfolioPublic === true);

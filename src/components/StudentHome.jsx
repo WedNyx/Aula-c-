@@ -1,11 +1,13 @@
 // Página inicial do aluno com a estética do PRG System (a tela "Início" do /prototipo, agora com
-// os dados de verdade). Os blocos são os MESMOS itens da barra lateral (studentSidebarGroups no
-// App): cada bloco chama o mesmo onClick, então nada fica duplicado nem fora de sincronia.
+// os dados de verdade). O Início mostra só o essencial; os blocos de Aprender, Explorar e Perfil
+// abrem numa página própria (group) quando o aluno clica no nome do grupo no menu. São os MESMOS
+// itens da barra lateral (studentSidebarGroups no App), com o mesmo onClick.
+import { useEffect, useRef } from "react";
 import {
   NotebookPen, Sparkles, MessageSquareHeart, Link2, Sun, Map, Gamepad2, MoonStar, Brain, Hammer,
   Trophy, UserRound, Gift, ChartNoAxesColumn, Crown, Music, Compass, House, Radio, ChevronRight,
-  Play, Flame, Star, FileCode2, Users, ClipboardList, BookOpen, Code2, CalendarDays, BookOpenCheck,
-  PartyPopper, BellRing, StickyNote,
+  ArrowLeft, Play, Flame, Star, Users, ClipboardList, BookOpen, Code2, CalendarDays, BookOpenCheck,
+  PartyPopper, BellRing, StickyNote, Rocket, ChartLine, Keyboard,
 } from "lucide-react";
 import { Avatar } from "./Avatar.jsx";
 import { NyxPrismaOrbital } from "./NyxPrismaOrbital.jsx";
@@ -17,6 +19,7 @@ const ICONES = {
   notebook: NotebookPen, notifications: Sparkles, feedback: MessageSquareHeart, sites: Link2, music: Music,
   missions: Sun, trail: Map, games: Gamepad2, sanctuary: MoonStar, knowledge: Brain, "free-build": Hammer,
   profile: UserRound, achievements: Trophy, shop: Gift, ranking: ChartNoAxesColumn, hall: Crown, tour: Compass,
+  "next-steps": Rocket, performance: ChartLine, keyboard: Keyboard,
   // painel do professor
   monitor: Users, attendance: ClipboardList, lessons: BookOpen, code: Code2, calendar: CalendarDays,
   materials: BookOpenCheck, quiz: PartyPopper, reminders: BellRing, notes: StickyNote,
@@ -35,7 +38,7 @@ const DESCRICOES = {
   music: "A trilha que está tocando na aula.",
   missions: "Pequenos desafios do dia, valendo pontos.",
   trail: "O mapa de tudo o que você já aprendeu e do que vem por aí.",
-  games: "Joguinhos de programação contra o relógio.",
+  games: "Duelos, corrida de digitação e desafios.",
   sanctuary: "Um cantinho calmo para respirar e voltar com foco.",
   knowledge: "Perguntas rápidas sobre o que já vimos.",
   "free-build": "Crie o que quiser e o Nyx te ajuda a planejar.",
@@ -47,7 +50,7 @@ const DESCRICOES = {
   tour: "Mostra de novo como a plataforma funciona.",
 };
 // blocos grandes, com capa em degradê (os "lugares" para explorar)
-const COM_CAPA = new Set(["trail", "games", "achievements"]);
+const COM_CAPA = new Set(["trail", "games"]);
 const CAPAS = [
   "linear-gradient(135deg,#3b2470,#7a3b8f 55%,#1b1530)", "linear-gradient(135deg,#1e3a5f,#4b3b8f 60%,#16122a)",
   "linear-gradient(135deg,#4a1d3f,#8f3b6b 55%,#1b1530)", "linear-gradient(135deg,#1f4a45,#3b5f8f 60%,#16122a)",
@@ -91,7 +94,7 @@ function Bloco({ item }) {
           {seloEl && <span style={{ position: "absolute", top: 10, left: 10, zIndex: 1 }}>{seloEl}</span>}
         </div>
         <div className="corpo">
-          <div className="topo"><h3>{item.label}</h3><ChevronRight size={18} className="seta" aria-hidden="true" /></div>
+          <div className="topo"><h2>{item.label}</h2><ChevronRight size={18} className="seta" aria-hidden="true" /></div>
           {desc && <p>{desc}</p>}
           {barra}
         </div>
@@ -101,7 +104,7 @@ function Bloco({ item }) {
   return (
     <button type="button" className="vidro bloco" onClick={item.onClick} disabled={item.disabled}>
       <div className="topo"><span className="icone-caixa"><ItemIcon id={item.id} size={22} /></span>{seloEl}</div>
-      <div className="topo"><h3>{item.label}</h3><ChevronRight size={18} className="seta" aria-hidden="true" /></div>
+      <div className="topo"><h2>{item.label}</h2><ChevronRight size={18} className="seta" aria-hidden="true" /></div>
       {desc && <p>{desc}</p>}
       {barra}
     </button>
@@ -116,14 +119,26 @@ const DESCRICOES_GRUPO = {
 
 export function StudentHome({
   name, avatar, nyxPoints = 0, streak = 0, fileName = "Program.cs", lines = 0, hasCode = false,
-  todayTopic, recap, turmaLabel, groups = [], recentAchievements = [], releases = [],
+  todayTopic, recap, turmaLabel, group = null, onBackHome, recentAchievements = [], releases = [],
   onGoToClass, calm = false,
 }) {
   const firstName = String(name || "").trim().split(/\s+/)[0] || "programador(a)";
   const frase = FRASES_NYX[new Date().getDate() % FRASES_NYX.length];
   const nivel = Math.max(1, Math.floor(nyxPoints / 50) + 1);
   const faltam = nivel * 50 - nyxPoints;
-  const subir = top => window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+
+  // ao abrir um grupo, o leitor de tela e o teclado vão para o título da página nova
+  const tituloGrupo = useRef(null);
+  useEffect(() => { if (group?.id) tituloGrupo.current?.focus({ preventScroll: true }); }, [group?.id]);
+
+  if (group) return (
+    <div className="inicio-aluno" style={{ maxWidth: 1180, margin: "0 auto", padding: "18px 14px 120px" }}>
+      <button type="button" className="botao fantasma pequeno" onClick={onBackHome}><ArrowLeft size={15} aria-hidden="true" /> Voltar ao Início</button>
+      <h1 className="titulo-grupo" ref={tituloGrupo} tabIndex={-1}>{group.label}</h1>
+      {DESCRICOES_GRUPO[group.id] && <p className="linha-sub">{DESCRICOES_GRUPO[group.id]}</p>}
+      <div className="grade-blocos" data-resto={group.items.length % 3}>{group.items.map(item => <Bloco key={item.id} item={item} />)}</div>
+    </div>
+  );
 
   return (
     <div className="inicio-aluno" style={{ maxWidth: 1180, margin: "0 auto", padding: "18px 14px 120px" }}>
@@ -139,7 +154,6 @@ export function StudentHome({
           <p className="frase">“{frase}” — Nyx</p>
           <div className="acoes">
             <button type="button" className={"botao primario" + (calm ? "" : " pulso")} onClick={onGoToClass}><Play size={16} aria-hidden="true" /> Ir para a aula</button>
-            <button type="button" className="botao" onClick={onGoToClass}><FileCode2 size={16} aria-hidden="true" /> Continuar {fileName}</button>
           </div>
         </div>
         <div className="nyx-heroi" aria-hidden="true"><NyxPrismaOrbital state="idle" size={150} showName={false} /></div>
@@ -153,13 +167,12 @@ export function StudentHome({
             {todayTopic ? `Conteúdo de hoje: ${todayTopic}` : recap || "O editor está pronto para você programar."}
           </p>
         </div>
-        <button type="button" className="botao ouro pequeno" onClick={onGoToClass}>Entrar agora <ChevronRight size={16} aria-hidden="true" /></button>
       </div>
 
       <div className="continuar">
         <button type="button" className="vidro" onClick={onGoToClass} style={{ textAlign: "left", cursor: "pointer", color: "inherit" }}>
           <p className="etiqueta">Continuar de onde parou</p>
-          <h3 style={{ marginTop: 8, fontSize: 17 }}>{fileName}</h3>
+          <strong style={{ display: "block", marginTop: 8, fontSize: 17 }}>{fileName}</strong>
           <p style={{ color: "var(--texto-3)", fontSize: 13.5, marginTop: 4 }}>
             {hasCode ? `${lines} ${lines === 1 ? "linha" : "linhas"} guardadas. Continue de onde parou.` : "O arquivo está vazio, pronto para o código de hoje."}
           </p>
@@ -175,14 +188,6 @@ export function StudentHome({
           <p style={{ color: "var(--texto-3)", fontSize: 13 }}>nível {nivel} · faltam {faltam} para o {nivel + 1}</p>
         </div>
       </div>
-
-      {groups.map(g => (
-        <section key={g.id} id={"inicio-grupo-" + g.id} aria-labelledby={"inicio-titulo-" + g.id} style={{ scrollMarginTop: 80 }}>
-          <div className="linha-titulo"><h2 id={"inicio-titulo-" + g.id}>{g.label}</h2><span className="divisoria" aria-hidden="true" /></div>
-          {DESCRICOES_GRUPO[g.id] && <p className="linha-sub">{DESCRICOES_GRUPO[g.id]}</p>}
-          <div className="grade-blocos">{g.items.map(item => <Bloco key={item.id} item={item} />)}</div>
-        </section>
-      ))}
 
       {(recentAchievements.length > 0 || releases.length > 0) && (
         <>
@@ -204,7 +209,6 @@ export function StudentHome({
           </div>
         </>
       )}
-      <button type="button" className="botao fantasma pequeno" onClick={() => subir(0)} style={{ marginTop: 22 }}>Voltar ao topo</button>
     </div>
   );
 }

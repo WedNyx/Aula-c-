@@ -1,5 +1,5 @@
 // Lista de "próximos passos" (recursos gratuitos pra continuar aprendendo depois da aula):
-// botão no card Turma & Você abre um modal com links agrupados por categoria.
+// botão no cartão "Seu estudo" abre um modal com links agrupados por categoria.
 const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOverlays } = require('./helpers.cjs');
 
 (async () => {
@@ -24,7 +24,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   await page.waitForTimeout(1200);
   await closeStudentOverlays(page);
 
-  check('Botão "Próximos passos" aparece no card Turma & Você', (await page.locator('button:has-text("Próximos passos")').count()) > 0);
+  check('Botão "Próximos passos" aparece no cartão "Seu estudo"', (await page.locator('button:has-text("Próximos passos")').count()) > 0);
   await page.click('button:has-text("Próximos passos")');
   await page.waitForTimeout(500);
 

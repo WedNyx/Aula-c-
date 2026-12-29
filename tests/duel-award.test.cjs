@@ -57,10 +57,10 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
     }
   }
 
-  // Duelo/Duelo em Dupla/Corrida saíram de "Turma & Você" e agora vivem só no menu "🎮 Games"
+  // Duelo/Duelo em Dupla/Corrida saíram de "Turma & Você" e agora vivem só no menu "🎮 Jogos"
   // (sidebar ou barra rápida) — abre o menu e clica no jogo específico.
   async function openGame(page, label) {
-    await page.click('text=Sala de desafios');
+    await page.click('button[data-tour="games"]');
     await page.waitForTimeout(300);
     // .first() pq "⚔️ Duelo" é substring de "🤝⚔️ Duelo em Dupla" também
     await page.locator(`button:has-text("${label}")`).first().click();

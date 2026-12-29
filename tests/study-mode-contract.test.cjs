@@ -5,7 +5,7 @@ assert.match(app,/const studyMode = !!selfSupport\.estudo/);
 assert.match(app,/\["estudo", "📚 Modo estudo"/);
 assert.match(app,/!studyMode \? \[\{ id:"games"/);
 assert.match(app,/!studyMode \? \[\{ id:"achievements"/);
-assert.match(app,/!focusMode && !studyMode && <button data-tour="loja"/);
+assert.match(app,/!studyMode \? \[[^\n]*id:"shop"[^\n]*tour:"loja"/);
 assert.match(app,/studyMode \? TOUR_STEPS\.filter/);
 assert.match(app,/id:"notebook"/);assert.match(app,/id:"sites"/);assert.match(app,/id:"knowledge"/);
 console.log('Modo Estudo mantém ferramentas acadêmicas e recolhe gamificação competitiva.');
