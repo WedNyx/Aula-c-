@@ -16,7 +16,8 @@ export function AdaptiveMotionLayer() {
     const reveal=element=>{
       if(seen.has(element)||element.closest("[aria-hidden='true']"))return;
       seen.add(element);element.dataset.motionReady="true";
-      gsap.fromTo(element,{autoAlpha:0,y:18,scale:.985},{autoAlpha:1,y:0,scale:1,duration:.42,ease:"power2.out",clearProps:"transform,opacity,visibility"});
+      // só opacidade: com "visibility" o cartão sumia por um instante e, em computador lento, engolia o clique
+      gsap.fromTo(element,{opacity:0,y:10},{opacity:1,y:0,duration:.35,ease:"power3.out",clearProps:"transform,opacity"});
     };
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){reveal(entry.target);observer.unobserve(entry.target);}}),{rootMargin:"0px 0px -5% 0px",threshold:.08});
     const watch=root=>{if(root.nodeType!==1)return;if(root.matches?.(TARGETS))observer.observe(root);root.querySelectorAll?.(TARGETS).forEach(element=>observer.observe(element));};

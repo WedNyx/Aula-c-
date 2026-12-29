@@ -7,6 +7,7 @@ export const RELEASES = [
     'Ao trocar de tema, o fundo novo aparece aos poucos, sem piscar.',
     'Janelas e menus abrem com um movimento curto, e os pontos Nyx dão um pulinho quando mudam.',
     'O lembrete de água aparece também quando o ar está seco, com 30% de umidade ou menos.',
+    'Correção: em computador lento, a animação dos cartões não engole mais o clique nos botões.',
     'No modo calmo, em aparelho fraco ou para quem prefere menos movimento, a barra e os temas ficam parados.',
   ], highlights: [
     'Abertura nova, mais leve.',
