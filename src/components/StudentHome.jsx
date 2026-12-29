@@ -7,7 +7,7 @@ import {
   NotebookPen, Sparkles, MessageSquareHeart, Link2, Sun, Map, Gamepad2, MoonStar, Brain, Hammer,
   Trophy, UserRound, Gift, ChartNoAxesColumn, Crown, Music, Compass, House, Radio, ChevronRight,
   ArrowLeft, Play, Flame, Star, Users, ClipboardList, BookOpen, Code2, CalendarDays, BookOpenCheck,
-  PartyPopper, BellRing, StickyNote, Rocket, ChartLine, Keyboard,
+  PartyPopper, BellRing, StickyNote, Rocket, ChartLine, Keyboard, FileChartColumn, Wrench,
 } from "lucide-react";
 import { Avatar } from "./Avatar.jsx";
 import { NyxPrismaOrbital } from "./NyxPrismaOrbital.jsx";
@@ -22,7 +22,7 @@ const ICONES = {
   "next-steps": Rocket, performance: ChartLine, keyboard: Keyboard,
   // painel do professor
   monitor: Users, attendance: ClipboardList, lessons: BookOpen, code: Code2, calendar: CalendarDays,
-  materials: BookOpenCheck, quiz: PartyPopper, reminders: BellRing, notes: StickyNote,
+  materials: BookOpenCheck, quiz: PartyPopper, reminders: BellRing, notes: StickyNote, reports: FileChartColumn, maintenance: Wrench,
 };
 export function ItemIcon({ id, size = 18, ...rest }) {
   const C = ICONES[id] || Sparkles;

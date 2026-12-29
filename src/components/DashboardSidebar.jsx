@@ -20,7 +20,7 @@ export function DashboardSidebar({ ariaLabel, groups, footer, compact = false })
             <section className="dashboard-sidebar-group" key={group.id}>
               {group.onOpen ? (
                 // o nome do grupo abre a página com os blocos dele; a setinha só recolhe a lista
-                <div className="dashboard-sidebar-heading-row">
+                <div className="dashboard-sidebar-heading-row" data-tour-grupo={isClosed ? group.id : undefined}>
                   <button
                     type="button"
                     className={`dashboard-sidebar-open${group.active ? " active" : ""}`}

@@ -12,7 +12,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   const jsErrors = await mockRoutes(page, kvStore);
 
   await loginTeacher(page);
-  await page.click('text=Monitoramento');
+  await page.click('.dashboard-sidebar-item:has-text("Relatórios")');
   await page.waitForTimeout(500);
 
   const boletimCard = page.locator('[data-tour-prof="boletim"]');
@@ -33,6 +33,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
 
   await page.waitForTimeout(500);
 
+  await page.click('text=Monitoramento');
   const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(900);

@@ -149,11 +149,69 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .teacher-student-card.estado-dif::before { background: var(--perigo); }
 .teacher-student-card.estado-bem::before { background: var(--ok); }
 .teacher-student-card.estado-neutro::before { background: var(--texto-4); }
-.fila-ajuda-app { padding: 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; border-color: var(--ouro); }
-.fila-ajuda-app p { margin: 0; }
+.fila-ajuda-app { padding: 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 12px; border-color: var(--ouro); }
+.fila-ajuda-topo, .resumo-turma header { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.fila-ajuda-topo h3, .resumo-turma h3 { margin: 0; font-family: var(--titulo); font-size: 18.7px; font-weight: 700; color: var(--ouro-claro); }
+.fila-ajuda-topo span { font-size: 13px; color: var(--texto-3); }
 .fila-ajuda-linha { display: flex; gap: 10px; align-items: center; }
-.fila-ajuda-pos { color: var(--ouro-claro); width: 22px; }
+.fila-ajuda-pos { color: var(--ouro-claro); width: 22px; flex: none; display: inline-flex; justify-content: center; font-variant-numeric: tabular-nums; }
+.fila-ajuda-linha.dificuldade .fila-ajuda-pos { color: var(--perigo); }
 .fila-ajuda-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: var(--cartao-forte); display: inline-flex; }
+.fila-ajuda-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fila-ajuda-texto > b { display: block; font-size: 14px; }
+.fila-ajuda-texto small { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--texto-3); }
+.fila-ajuda-texto small svg { flex: none; color: var(--ouro-claro); }
+.fila-ajuda-linha .botao { flex: none; }
+.fila-ajuda-mais { align-self: flex-start; padding: 6px 2px; border: 0; background: none; color: var(--primaria-clara); font: 600 13px var(--corpo); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Painel do professor: colunas, resumo e avisos ---------- */
+.painel-monitor { display: flex; align-items: flex-start; gap: 14px; max-width: 1180px; margin: 0 auto; padding: 4px 14px 14px; }
+.painel-monitor-lado { width: 300px; flex: 0 0 300px; }
+.painel-monitor-meio { flex: 1 1 420px; min-width: 0; }
+:is(.painel-monitor, .painel-pagina) .cardfx > :is(h3, h4) { margin-top: 0; }
+.painel-pagina { max-width: 1180px; margin: 0 auto; padding: 18px 14px 90px; }
+.painel-pagina > header h2 { margin: 0; font-family: var(--titulo); font-size: 24px; color: var(--ouro-claro); }
+.painel-pagina > header p { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; color: var(--texto-3); max-width: 70ch; }
+.painel-pagina-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 14px; align-items: start; }
+.conexao-problema { border-color: var(--perigo) !important; font-size: 13px; }
+.conexao-problema b { color: var(--perigo); }
+.conexao-problema p { margin: 4px 0 10px; line-height: 1.45; color: var(--texto-2); }
+/* sem largura para as duas colunas, os alunos vêm primeiro e os cartões de apoio descem */
+@media (max-width: 985px) {
+  .painel-monitor { flex-direction: column; align-items: stretch; }
+  .painel-monitor-meio { order: -1; flex: none; width: 100%; }
+  .painel-monitor-lado { width: 100%; flex: none; }
+}
+.nyx-de-olho { display: flex; align-items: center; gap: 12px; }
+.nyx-de-olho b { color: var(--ouro-claro); font-size: 14px; }
+.nyx-de-olho p { margin: 2px 0; font-size: 13px; line-height: 1.45; color: var(--texto-2); }
+.nyx-de-olho small { font-size: 11.5px; color: var(--texto-3); }
+.resumo-turma { margin: 10px 0; padding: 16px; border: 1px solid var(--borda); border-radius: 16px;
+  background: linear-gradient(180deg, var(--superficie-3), var(--superficie-2)); box-shadow: 0 8px 24px rgba(3,5,16,.35); }
+.resumo-turma ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--texto-2); }
+.resumo-turma li { display: flex; gap: 9px; align-items: flex-start; }
+.resumo-turma li svg { flex: none; margin-top: 2px; color: var(--texto-3); }
+.resumo-turma li.perigo svg, .resumo-turma li.perigo b { color: var(--perigo); }
+.resumo-turma li.ouro svg, .resumo-turma li.ouro b { color: var(--ouro-claro); }
+.resumo-turma li.roxo svg, .resumo-turma li.roxo b { color: var(--primaria-clara); }
+.resumo-turma li.ok svg, .resumo-turma li.ok b { color: var(--ok); }
+/* só o aviso segura o clique (o vão da pilha não): clicar nele nunca aciona um botão escondido atrás */
+.avisos-professor { position: fixed; right: 14px; z-index: 1300; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  width: min(340px, calc(100vw - 28px)); pointer-events: none; }
+.aviso-professor { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 10px 14px; border: 1px solid var(--borda-forte); border-radius: 12px;
+  background: linear-gradient(var(--superficie-3), var(--superficie-3)), var(--fundo); color: var(--texto); font-size: 13px; line-height: 1.4; box-shadow: 0 10px 28px rgba(3,5,16,.5); overflow-wrap: anywhere; animation: rise .25s ease both; }
+.aviso-professor > div { min-width: 0; }
+.aviso-professor button { display: grid; place-items: center; width: 28px; height: 28px; margin: -5px -8px -5px 0; padding: 0; flex: none; border: 0; border-radius: 8px; background: none; color: var(--texto-3); cursor: pointer; }
+.aviso-professor button svg { color: inherit !important; }
+.aviso-professor button:hover { color: var(--texto); background: var(--cartao-forte); }
+.aviso-professor button:focus-visible { outline: 2px solid var(--ciano); outline-offset: 1px; }
+.aviso-professor b, .aviso-professor span { display: block; }
+.aviso-professor span { color: var(--texto-2); }
+.aviso-professor svg { flex: none; color: var(--ciano); }
+.aviso-professor.ajuda { border-color: var(--ouro); }
+.aviso-professor.ajuda svg { color: var(--ouro-claro); }
+.aviso-professor:is(.dificuldade, .erro) { border-color: var(--perigo); }
+.aviso-professor:is(.dificuldade, .erro) svg { color: var(--perigo); }
 /* cartão com o menu de três pontinhos aberto fica na frente dos vizinhos: a animação de entrada
    (.tilefx) faz cada cartão virar uma camada própria, e o cartão de baixo cobria o menu */
 .teacher-student-card:has(.teacher-student-actions) { z-index: 40; }

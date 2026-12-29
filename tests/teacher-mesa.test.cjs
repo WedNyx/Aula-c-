@@ -31,7 +31,7 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginTeacher } =
   const filtros = page.locator('.mesa-filtros');
   check('Filtro "Todos" com a contagem da turma', (await filtros.locator('button:has-text("Todos · 6")').count()) === 1);
   check('Filtro "Pediu ajuda · 2"', (await filtros.locator('button:has-text("Pediu ajuda · 2")').count()) === 1);
-  check('Filtro "Precisa de ajuda · 1"', (await filtros.locator('button:has-text("Precisa de ajuda · 1")').count()) === 1);
+  check('Filtro "Com dificuldade · 1"', (await filtros.locator('button:has-text("Com dificuldade · 1")').count()) === 1);
   check('Faixa de estado nos cartões', (await page.locator('.teacher-student-card.estado-ajuda').count()) === 2
     && (await page.locator('.teacher-student-card.estado-dif').count()) === 1
     && (await page.locator('.teacher-student-card.estado-bem').count()) === 1);

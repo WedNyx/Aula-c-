@@ -8,7 +8,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
 
 (async () => {
   const kvStore = baseKvStore();
-  // aluno de teste "travado" — se vazasse pra "Todos", apareceria na lista "Precisam de ajuda"
+  // aluno de teste "travado" — se vazasse pra "Todos", apareceria na lista "Quem precisa de você"
   kvStore.set('student:teste:AlunoDeTeste', JSON.stringify({
     name: 'AlunoDeTeste', shift: 'teste', avatar: {}, files: [{ name: 'Program.cs', code: '' }],
     code: '', phase: 'coding', joinedAt: Date.now() - 30 * 60000, lastSeen: Date.now(), nyxPoints: 0,
@@ -33,8 +33,8 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   check('SEM erro de JS', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
   check('Na aba "Todos", o aluno da turma de TESTE NÃO aparece no grid de Monitoramento', (await page.locator('.tilefx', { hasText: 'AlunoDeTeste' }).count()) === 0);
   check('Na aba "Todos", o aluno da turma real continua aparecendo normalmente', (await page.locator('.tilefx', { hasText: 'AlunoDeVerdade' }).count()) > 0);
-  check('O aluno de teste NÃO entra na lista "Precisam de ajuda" quando "Todos" está selecionado',
-    !(await page.locator('text=Precisam de ajuda').locator('xpath=ancestor::div[1]').locator('text=AlunoDeTeste').count()));
+  check('O aluno de teste NÃO entra em "Quem precisa de você" quando "Todos" está selecionado',
+    (await page.locator('.fila-ajuda-app').locator('text=AlunoDeTeste').count()) === 0);
 
   await ctx.close();
   await browser.close();
