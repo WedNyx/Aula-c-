@@ -12,6 +12,7 @@ import { codeBackupKey, saveCodeBackupLocal, loadCodeBackupLocal } from "./lib/c
 import { listPtVoices, bestPtVoice, useSpeech } from "./lib/speech.js";
 import { VoicePickerModal } from "./components/VoicePickerModal.jsx";
 import { ColorPickerModal } from "./components/ColorPickerModal.jsx";
+import { CeuDaBarra } from "./components/CeuDaBarra.jsx";
 import { LembreteAgua } from "./components/LembreteAgua.jsx";
 import { aplicarTema } from "./lib/temas.ts";
 import { KEY_IMAGES, KeyVisual } from "./components/KeyVisual.jsx";
@@ -3772,6 +3773,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         </div>
       )}
       <div data-tour="perfil" className="mobile-app-header student-command-header barra-topo" style={styles.header}>
+        <CeuDaBarra />
         <div className="student-command-identity" style={{ display:"flex", alignItems:"center", gap:10 }}>
           <button onClick={()=>setShowAvatarEdit(true)} title="Editar meu boneco"
             style={{ background:"transparent", border:"none", padding:0, cursor:"pointer", position:"relative", lineHeight:0 }}>
@@ -7352,6 +7354,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         onViewStudent={(student) => { setTab("monitor"); setSelected(studentKey(student)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({behavior:"smooth",block:"start"}),0); }}
       />
       <div ref={teacherHeaderRef} className="mobile-app-header cabecalho-professor barra-topo" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
+        <CeuDaBarra />
         <div>
           <span className="shine" style={{ fontWeight:900, fontSize: tab==="code" ? 14 : 18, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>👨‍🏫 Painel do Professor</span>
           <span style={{ color:"var(--texto-3)", marginLeft:12, fontSize:12 }}>

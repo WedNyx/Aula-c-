@@ -1,5 +1,17 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.20.0', title: 'Site em movimento', date: '2026-12-29', changes: [
+    'Abertura nova: as estrelas se ligam e formam "C#" no céu, a lua de hoje nasce e a tela de entrada aparece. A antiga travava em computador simples.',
+    'A barra de cima ganhou vida: o sol e a lua mudam de lugar conforme a hora, as nuvens passam, a chuva cai e as estrelas piscam.',
+    'Cada tema tem um detalhe em movimento, como vaga-lumes na floresta, bolhas no mar e a lareira da taverna.',
+    'Ao trocar de tema, a página nova aparece aos poucos, sem piscar.',
+    'Janelas e menus abrem com um movimento curto, e os pontos Nyx dão um pulinho quando mudam.',
+    'No modo calmo, em aparelho fraco ou para quem prefere menos movimento, a barra e os temas ficam parados.',
+  ], highlights: [
+    'Abertura nova, mais leve.',
+    'Barra de cima com sol, nuvens, chuva e estrelas em movimento.',
+    'Temas com vida.',
+  ] },
   { version: '1.19.0', title: 'Temas, lua e clima', date: '2026-12-29', changes: [
     'Nova janela "Tema e cores" com 12 temas, como Floresta encantada, Fundo do mar e Taverna. A página muda na hora, e o tema claro e as cores continuam lá.',
     'Escolher uma cor agora pinta também cartões, botões e bordas, não só o fundo.',

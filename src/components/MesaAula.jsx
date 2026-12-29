@@ -1,6 +1,7 @@
 // Barra do topo da tela da aula, no visual da "mesa virtual" do PRG System (tela "Aula ao vivo" do
 // /prototipo): volta para o Início, mostra que a aula está ao vivo, a turma, o conteúdo de hoje,
 // há quanto tempo o aluno está programando e os números da atividade.
+import { NumeroVivo } from "./NumeroVivo.jsx";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Timer } from "lucide-react";
 import "../pecas.css";
@@ -26,7 +27,7 @@ export function ClassTopBar({ turmaLabel, topic, fileName, lines, points, langua
       <Cronometro desde={since} />
       <span style={{ flex: 1 }} />
       <span className="chip"><b>{lines}</b> {lines === 1 ? "linha" : "linhas"}</span>
-      <span className="chip" style={{ color: "var(--ouro-claro)" }}><b>{points}</b> pontos Nyx</span>
+      <span className="chip" style={{ color: "var(--ouro-claro)" }}><b><NumeroVivo valor={points} /></b> pontos Nyx</span>
       <span className="chip"><b>{language}</b></span>
     </header>
   );

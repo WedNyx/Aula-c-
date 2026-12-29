@@ -10,6 +10,7 @@ import './sentry.js'
 import { AppErrorBoundary } from './components/AppErrorBoundary.jsx'
 // por último: ajusta para o celular o que os outros estilos definem
 import './celular.css'
+import './movimento.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

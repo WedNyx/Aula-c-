@@ -476,7 +476,6 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 
 /* entrada suave de cards e telas */
 .rise { animation: rise .4s ease both; }
-.pop  { animation: pop .35s cubic-bezier(.2,.9,.3,1.4) both; }
 
 /* cards ganham vida ao passar o mouse (lift + borda acesa) */
 .cardfx { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
@@ -650,7 +649,6 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 
 /* ── animações gerais ── */
 @keyframes rise      { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes pop       { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
 @keyframes pulse     { 0%,100% { transform: scale(1); opacity:.35; } 50% { transform: scale(1.45); opacity: 1; } }
 @keyframes pulse-dot { 0%,100% { transform: scale(1); opacity:.35; } 50% { transform: scale(1.35); opacity: 1; } }
 @keyframes glow-ring { 0%,100% { box-shadow: 0 0 14px rgba(124,131,255,.25); } 50% { box-shadow: 0 0 26px rgba(124,131,255,.55); } }

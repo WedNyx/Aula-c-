@@ -1,97 +1,31 @@
 .cinematic-intro {
   position: fixed;
-  inset: 0;
+  inset: 0 0 var(--faixa);
   z-index: 100000;
-  min-height: 100svh;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  isolation: isolate;
-  background: #090414;
-  animation: cinematic-intro-fade 4.8s ease both;
 }
+.cinematic-intro__cena { width: min(560px, 82vw); text-align: center; animation: intro-sai .55s cubic-bezier(.4, 0, 1, 1) 3s both; }
+.cinematic-intro__cena svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cinematic-intro__cena polyline { fill: none; stroke: #e9d9a8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: intro-liga .9s cubic-bezier(.45, 0, .2, 1) both; }
+.cinematic-intro__estrela { transform-box: fill-box; transform-origin: center; animation: intro-acende .5s cubic-bezier(.22, 1, .36, 1) both; }
+.cinematic-intro__nome { margin: 26px 0 0; font-family: var(--titulo); font-size: clamp(28px, 5vw, 46px); font-weight: 700; color: #fff; animation: intro-chega .7s cubic-bezier(.22, 1, .36, 1) 1.55s both; }
+.cinematic-intro__lema { margin: 8px 0 0; font-size: 17px; color: var(--texto-2); animation: intro-chega .7s cubic-bezier(.22, 1, .36, 1) 1.75s both; }
+.cinematic-intro__skip { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); min-height: 40px; padding: 0 16px;
+  color: var(--texto); background: var(--cartao-forte); border: 1px solid var(--borda-forte); border-radius: 12px; font: 700 14px/1 var(--corpo); cursor: pointer; }
+.cinematic-intro__skip:hover { border-color: var(--ouro-claro); }
+.cinematic-intro__skip:focus-visible { outline: 3px solid var(--ouro-claro); outline-offset: 3px; }
 
-.cinematic-intro__scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  user-select: none;
-  pointer-events: none;
-  animation: cinematic-eclipse 4.8s cubic-bezier(.22, .72, .18, 1) both;
-}
+/* a tela de entrada espera a abertura; ao terminar, o cartão entra com a animação dele */
+:root:has(.cinematic-intro) .login-card { animation: none; opacity: 0; }
+:root:has(.cinematic-intro) .ceu .lua { animation: intro-lua-nasce 2.6s cubic-bezier(.22, 1, .36, 1) both; }
+:root:has(.cinematic-intro) .ceu .colinas { animation: intro-colinas 2s cubic-bezier(.22, 1, .36, 1) both; }
 
-.cinematic-intro__skip {
-  position: fixed;
-  top: max(18px, env(safe-area-inset-top));
-  right: max(22px, env(safe-area-inset-right));
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  color: rgba(255, 255, 255, .82);
-  background: rgba(16, 7, 29, .24);
-  border: 1px solid rgba(232, 214, 255, .2);
-  border-radius: 999px;
-  font: 700 13px/1 system-ui, sans-serif;
-  letter-spacing: .04em;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
-}
-
-.cinematic-intro__skip:hover {
-  background: rgba(113, 45, 188, .34);
-  border-color: rgba(232, 214, 255, .5);
-  transform: translateY(-1px);
-}
-
-.cinematic-intro__skip:focus-visible {
-  outline: 3px solid #f3d98f;
-  outline-offset: 4px;
-}
-
-.cinematic-intro__announcement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-@keyframes cinematic-eclipse {
-  0% {
-    opacity: 0;
-    transform: scale(1.28) translate3d(0, 2.2%, 0);
-    filter: brightness(.08) saturate(.48) blur(13px);
-  }
-  14% { opacity: .5; filter: brightness(.24) saturate(.7) blur(8px); }
-  38% { opacity: 1; transform: scale(1.13) translate3d(-.4%, .6%, 0); filter: brightness(.62) saturate(.98) blur(3px); }
-  62% { transform: scale(1.045) translate3d(.25%, 0, 0); filter: brightness(1.2) saturate(1.14) blur(0); }
-  78% { transform: scale(1) translate3d(0, 0, 0); filter: brightness(1.04) saturate(1.08) blur(0); }
-  91% { opacity: 1; transform: scale(1.035); filter: brightness(.82) saturate(.96) blur(1px); }
-  100% { opacity: 0; transform: scale(1.16); filter: brightness(1.45) saturate(.8) blur(10px); }
-}
-
-@keyframes cinematic-intro-fade {
-  0%, 91% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-@media (max-width: 640px) {
-  .cinematic-intro__scene { object-position: center; }
-  .cinematic-intro__skip-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .cinematic-intro__skip { padding: 11px 15px; font-size: 18px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-intro,
-  .cinematic-intro__scene {
-    animation: none;
-  }
-}
+@keyframes intro-liga { to { stroke-dashoffset: 0; } }
+@keyframes intro-acende { from { opacity: 0; transform: scale(.2); } }
+@keyframes intro-chega { from { opacity: 0; transform: translateY(14px); } }
+@keyframes intro-sai { to { opacity: 0; transform: translateY(-36px); } }
+@keyframes intro-lua-nasce { from { opacity: 0; transform: translateY(38vh); } }
+@keyframes intro-colinas { from { transform: translateY(40%); } }
