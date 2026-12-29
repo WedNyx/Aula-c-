@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, laz
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
 import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys } from "./storage.js";
-import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
+import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
 import { FONT, PAGE_BG, LIGHT_BG, SPARTAN_BG, customBg, pageBgFor } from "./lib/theme.ts";
@@ -13,6 +13,7 @@ import { listPtVoices, bestPtVoice, useSpeech } from "./lib/speech.js";
 import { VoicePickerModal } from "./components/VoicePickerModal.jsx";
 import { ColorPickerModal } from "./components/ColorPickerModal.jsx";
 import { CeuDaBarra } from "./components/CeuDaBarra.jsx";
+import { mesclar } from "./lib/mesclar.ts";
 import { LembreteAgua } from "./components/LembreteAgua.jsx";
 import { aplicarTema } from "./lib/temas.ts";
 import { KEY_IMAGES, KeyVisual } from "./components/KeyVisual.jsx";
@@ -211,6 +212,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [dynamicActivity, setDynamicActivity] = useState(null);
   const [generatingMsg, setGeneratingMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [semConexao, setSemConexao] = useState(false); // o perfil ainda não chegou por falta de conexão
   // 📦 lote rápido: a cada 6s, com a aba visível, busca de uma vez só (uma requisição) as chaves que
   // o professor muda e que precisam chegar rápido — teclado travado, resumo, status da IA, lembretes.
   // Os intervalos abaixo continuam iguais, mas passam a ler essas chaves do cache do lote (ver
@@ -635,15 +637,17 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // basta esperar "checkinDismissed" sozinho, porque em fases fora de "coding" o check-in nunca
   // chega a aparecer de qualquer forma, e o Santuário não pode ficar esperando pra sempre.
   const checkinModalShowing = !checkinDismissed && phase === "coding" && !showJustify && !showNyxPrefs && !showIntro && tourStep < 0;
+  // aluno novo: as janelas do primeiro acesso (preferências, linguagem, apresentação e tour) vêm antes
+  const primeiroAcesso = showNyxPrefs || showLangPicker || showIntro || tourStep >= 0;
   useEffect(() => {
-    if (!loaded || !classStatusNow.open || studyMode || checkinModalShowing) return;
+    if (!loaded || !classStatusNow.open || studyMode || checkinModalShowing || primeiroAcesso) return;
     const key = `nyx_sanctuary_welcome_${shift}_${studentName}`;
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
     } catch {}
     setShowLunarSanctuary(true);
-  }, [loaded, classStatusNow.open, studyMode, checkinModalShowing, shift, studentName]);
+  }, [loaded, classStatusNow.open, studyMode, checkinModalShowing, primeiroAcesso, shift, studentName]);
 
   useEffect(() => {
     const bStart = mySchedule?.breakStart && mySchedule?.breakMin ? `${todayKey()}-${mySchedule.breakStart}-${mySchedule.breakMin}` : null;
@@ -1366,7 +1370,15 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     let alive = true;
     (async () => {
       try {
-        const prev = await getStudent(shift, studentName);
+        // sem conexão (ou servidor cheio) não é "aluno novo": espera e tenta de novo. Seguir daqui
+        // sem o perfil faria o autosave gravar tudo zerado por cima dos pontos, do caderno e do código
+        let prev = null;
+        while (alive) {
+          try { prev = await getStudent(shift, studentName, undefined, true); break; }
+          catch { if (alive) setSemConexao(true); await new Promise(ok => setTimeout(ok, 3000)); }
+        }
+        if (!alive) return;
+        setSemConexao(false);
         if (alive && prev) {
           if (prev.attendance) attendanceRef.current = prev.attendance;
           // tira \r de código salvo ANTES da correção (colado do Windows/Visual Studio) — sem isso o
@@ -3042,7 +3054,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     </div>
   ) : null;
 
-  if (!loaded) return (<div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center" }}><p style={{ color:"var(--texto-3)" }}>Carregando seu perfil...</p></div>);
+  if (!loaded) return (<div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center" }}><p role="status" style={{ color:"var(--texto-3)", textAlign:"center", maxWidth:360, lineHeight:1.6 }}>{semConexao ? "Sem conexão agora. Seu perfil está guardado; vou tentando de novo até conseguir." : "Carregando seu perfil..."}</p></div>);
 
   // ── ZEK: o professor pediu atenção — o Nyx toma a tela inteira e bloqueia tudo até o /hiberne ──
   if (nyxLocks.zek) return (
@@ -4933,7 +4945,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   useEffect(() => { setSoundsCalm(!!teacherSupport.sensorial); return () => setSoundsCalm(false); }, [teacherSupport.sensorial]);
   const [showTeacherNotes, setShowTeacherNotes] = useState(false);
   const [scheduledReminders,setScheduledReminders]=useState([]);
-  useEffect(()=>{ let live=true; const load=async()=>{ const [mine,classes]=await Promise.all([getTeacherScheduledReminders(teacherAuth),getClassScheduledReminders()]); if(live)setScheduledReminders([...mine,...classes]); }; load(); const iv=setInterval(load,10000); return()=>{live=false;clearInterval(iv);}; },[teacherAuth]);
+  useEffect(()=>{ let live=true; const load=async()=>{ try { const [mine,classes]=await Promise.all([getTeacherScheduledReminders(teacherAuth,true),getClassScheduledReminders(true)]); if(live)setScheduledReminders([...mine,...classes]); } catch {} /* sem conexão: mantém a lista da tela */ }; load(); const iv=setInterval(load,10000); return()=>{live=false;clearInterval(iv);}; },[teacherAuth]);
   const saveReminders=async next=>{ const mine=next.filter(r=>r.audience==="teacher"), classes=next.filter(r=>r.audience==="class"); const [a,b]=await Promise.all([saveTeacherScheduledReminders(mine,teacherAuth),saveClassScheduledReminders(classes,teacherAuth)]); if(a&&b)setScheduledReminders(next); };
   const ringTeacherReminder=useCallback(r=>{ playSound("bell"); toast(`🔔 ${r.title}`,{description:r.text||"Lembrete do professor",duration:15000}); },[]);
   useDueReminder(scheduledReminders,"teacher",null,ringTeacherReminder);
@@ -4941,7 +4953,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   // "turno" pra todo o resto do sistema (aluno, prova, código, monitoramento já funcionam com
   // qualquer id). Recarrega sozinho depois de criar/arquivar, pra refletir na hora sem precisar sair e voltar
   const [turmas, setTurmas] = useState(DEFAULT_TURMAS);
-  const reloadTurmas = () => getTurmas().then(t => { if (Array.isArray(t) && t.length) setTurmas(t); });
+  const reloadTurmas = () => getTurmas({ insistir:true }).then(t => { if (Array.isArray(t) && t.length) setTurmas(t); });
   useEffect(() => { reloadTurmas(); }, []);
   const activeTurmas = turmas.filter(t => !t.archived);
   const [novaTurmaLabel, setNovaTurmaLabel] = useState("");
@@ -5086,7 +5098,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [quizSecs, setQuizSecs] = useState(QUIZ_QUESTION_SECONDS); // tempo por pergunta escolhido pra próxima sala
   const [quizEditingTheme, setQuizEditingTheme] = useState(null); // { id?, title, questions } em edição
   const [quizQDraft, setQuizQDraft] = useState({ q:"", opts:["","","",""], correct:0, hard:false });
-  useEffect(() => { getQuizThemes().then(ts => setQuizThemes(Array.isArray(ts) ? ts : [])); }, []);
+  useEffect(() => { getQuizThemes({ insistir:true }).then(ts => setQuizThemes(Array.isArray(ts) ? ts : [])); }, []);
   // cada turma tem sua própria sala de quiz — troca de turma (codeShift) retoma a sala DAQUELA
   // turma, se tiver uma aberta, com o gabarito completo (é o professor)
   useEffect(() => { getQuizRoom(codeShift, teacherAuth).then(setQuizRoomState); }, [codeShift]);
@@ -5400,35 +5412,80 @@ function TeacherView({ onLogout, teacherAuth }) {
     const iv = setInterval(load2, 10000);
     return () => { active = false; clearInterval(iv); };
   }, []);
-  useEffect(() => { getTeacherMeta().then(m => { metaRef.current = m; setMeta(m); setCityInput(turmaCalendar(m, codeShift).city); setSchedule(m.schedule||{}); }); }, []);
+  // sem conexão na abertura, tenta de novo até conseguir: o painel não pode ficar com tudo vazio
+  useEffect(() => {
+    let vivo = true, timer;
+    const vazia = metaRef.current;
+    const abrir = async () => {
+      const m = await lerMetaDoPainel();
+      if (!vivo) return;
+      if (!m) { timer = setTimeout(abrir, 4000); return; }
+      const nm = mesclar(vazia, metaRef.current, m); // guarda o que já tiver sido mudado na espera
+      adotarMetaDoPainel(m); metaRef.current = nm; setMeta(nm);
+      setCityInput(turmaCalendar(nm, codeShift).city); setSchedule(nm.schedule||{});
+    };
+    abrir();
+    return () => { vivo = false; clearTimeout(timer); };
+  }, []);
+  // os alunos também põem músicas na playlist: ao abrir a página, busca a lista de agora
+  useEffect(() => {
+    if (tab !== "music") return undefined;
+    let vivo = true;
+    const antes = metaRef.current;
+    lerMetaDoPainel().then(m => { if (vivo && m && metaRef.current === antes) { adotarMetaDoPainel(m); metaRef.current = m; setMeta(m); } });
+    return () => { vivo = false; };
+  }, [tab]);
+  // muda na tela na hora e desfaz só esta parte se não conseguir salvar
+  const salvarParteDaMeta = async (parte, valor) => {
+    const antes = metaRef.current[parte];
+    const nm = { ...metaRef.current, [parte]: valor };
+    metaRef.current = nm; setMeta(nm);
+    const ok = await saveTeacherMeta(nm, teacherAuth);
+    if (!ok && metaRef.current[parte] === valor) { const volta = { ...metaRef.current, [parte]: antes }; metaRef.current = volta; setMeta(volta); }
+    return ok;
+  };
   // troca de turma no Calendário (codeShift): o campo de cidade precisa mostrar a cidade DAQUELA
   // turma, não a que estava escrita antes de trocar de aba — cada turma tem a sua própria
   useEffect(() => { setCityInput(turmaCalendar(meta, codeShift).city); }, [codeShift]);
-  // carrega o código salvo do professor uma vez, para cada turno
+  // o código de cada turma como está no servidor: só o que mudou em relação a isso é salvo
+  const codigoSalvoRef = useRef({});
+  // carrega o código salvo do professor uma vez por turma (insiste até conseguir ler)
   useEffect(() => {
+    let vivo = true;
     (async () => {
-      const results = await Promise.all(turmas.map(t => getTeacherCode(t.id)));
+      const novas = turmas.filter(t => !(t.id in codigoSalvoRef.current));
+      const results = await Promise.all(novas.map(t => getTeacherCode(t.id, { insistir: true })));
+      if (!vivo) return;
       // tira \r de código salvo ANTES da correção (colado do Windows/Visual Studio) — ver VSEditor
       const clean = (files) => files.map(f => ({ ...f, code: String(f.code||"").replace(/\r/g, "") }));
-      setProFilesByShift(prev => {
-        const next = { ...prev };
-        turmas.forEach((t, i) => {
-          const r = results[i];
-          if (r && Array.isArray(r.files) && r.files.length) next[t.id] = clean(r.files);
-          else if (!next[t.id]) next[t.id] = [{ name:"Program.cs", code:"" }];
-        });
-        return next;
+      const chegou = {};
+      novas.forEach((t, i) => {
+        const r = results[i];
+        chegou[t.id] = r && Array.isArray(r.files) && r.files.length ? clean(r.files) : [{ name:"Program.cs", code:"" }];
+        codigoSalvoRef.current[t.id] = JSON.stringify(chegou[t.id]);
       });
+      // o que tiver sido digitado antes de o código chegar vira um arquivo à parte, sem se perder
+      setProFilesByShift(prev => ({ ...prev, ...Object.fromEntries(novas.map(t => [t.id, [...chegou[t.id],
+        ...(prev[t.id] || []).filter(f => (f.code||"").trim()).map(f => ({ ...f, name:`Rascunho-${f.name}` }))]])) }));
       setProLoaded(true);
     })();
+    return () => { vivo = false; };
   }, [turmas]);
-  // salva o código do professor de cada turma (sem pressa) sempre que ele mexe
+  // salva o código do professor (sem pressa) só nas turmas em que ele mexeu; se falhar, repete
   useEffect(() => {
     if (!proLoaded) return;
-    const id = setTimeout(() => {
-      turmas.forEach(t => saveTeacherCode(proFilesByShift[t.id] || [{ name:"Program.cs", code:"" }], t.id, teacherAuth));
-    }, 1000);
-    return () => clearTimeout(id);
+    let vivo = true, id;
+    const salvar = async () => {
+      const mudou = turmas.filter(t => t.id in codigoSalvoRef.current && proFilesByShift[t.id] && JSON.stringify(proFilesByShift[t.id]) !== codigoSalvoRef.current[t.id]);
+      const oks = await Promise.all(mudou.map(async t => {
+        const ok = await saveTeacherCode(proFilesByShift[t.id], t.id, teacherAuth);
+        if (ok) codigoSalvoRef.current[t.id] = JSON.stringify(proFilesByShift[t.id]);
+        return ok;
+      }));
+      if (vivo && oks.includes(false)) id = setTimeout(salvar, 5000);
+    };
+    id = setTimeout(salvar, 1000);
+    return () => { vivo = false; clearTimeout(id); };
   }, [proFilesByShift, proLoaded, turmas]);
 
   // definir a cidade aqui é o que "reativa" a viagem depois de uma cidade encerrada — só a partir
@@ -5580,16 +5637,18 @@ function TeacherView({ onLogout, teacherAuth }) {
     // estatísticas da cidade inteira, pra "Visão da Viagem" (agregado de todas as cidades encerradas DESTA turma)
     const meritosValidos = active.map(s => meritOf(s).merit).filter(n => n > 0);
     const avgScore = meritosValidos.length ? Math.round(meritosValidos.reduce((a,b)=>a+b,0) / meritosValidos.length) : 0;
-    const entries = await getHallOfFame(codeShift);
+    // sem conseguir ler o que já existe, não encerra: salvar por cima apagaria as cidades anteriores
+    let entries, ownEntries;
+    try { [entries, ownEntries] = await Promise.all([getHallOfFame(codeShift, true), getOwnHallOfFame(codeShift, true)]); }
+    catch { setHallMsg("❌ Sem conexão agora. A cidade não foi encerrada; tente de novo."); setTimeout(()=>setHallMsg(""), 9000); return; }
     // cal.classDays é uma lista que só CRESCE desde sempre (nunca reseta de cidade pra cidade) —
     // "aulas dadas NESTA cidade" precisa ser a diferença desde a última cidade encerrada, senão toda
     // cidade nova soma o histórico inteiro da viagem e o total infla sem parar
     const cumulativeClassDays = cal.classDays.length;
     const previousCumulative = entries.length ? (entries[entries.length-1].classDaysSnapshot || 0) : 0;
     const totalClasses = Math.max(0, cumulativeClassDays - previousCumulative);
-    const ownEntries = await getOwnHallOfFame(codeShift);
     const next = [...ownEntries, { city: cal.city, students: podio, closedAt: Date.now(), totalStudents: active.length, totalClasses, avgScore, classDaysSnapshot: cumulativeClassDays }];
-    await saveHallOfFame(codeShift, next, teacherAuth);
+    if (!(await saveHallOfFame(codeShift, next, teacherAuth))) { setHallMsg("❌ Não consegui salvar no Hall da Fama. A cidade não foi encerrada; tente de novo."); setTimeout(()=>setHallMsg(""), 9000); return; }
     // 🚦 encerrar a cidade NÃO define a próxima sozinho — fica marcada como "fechada" até o
     // professor digitar o nome da cidade seguinte (ver saveCity), pra parar de contar dia de aula
     // e mostrar o pino "você está aqui" numa cidade que já foi encerrada — só nesta turma
@@ -5660,8 +5719,8 @@ function TeacherView({ onLogout, teacherAuth }) {
   const saveSchedule = async () => {
     const nm = { ...metaRef.current, schedule };
     metaRef.current = nm; setMeta(nm);
-    await saveTeacherMeta(nm, teacherAuth);
-    setScheduleMsg("✅ Horário salvo!");
+    const ok = await saveTeacherMeta(nm, teacherAuth);
+    setScheduleMsg(ok ? "✅ Horário salvo!" : "⚠ Não consegui salvar o horário. Tente de novo.");
     setTimeout(()=>setScheduleMsg(""), 4000);
   };
   const toggleClassDay = async (k) => {
@@ -5923,7 +5982,8 @@ function TeacherView({ onLogout, teacherAuth }) {
   const enviarResumoParaAluno = async (s) => {
     if (!s) return;
     const turmaId = s.shift || "sem-turno";
-    const history = turmaId === codeShift ? teacherResumoHistory : await getTeacherResumoHistory(turmaId);
+    const history = turmaId === codeShift ? teacherResumoHistory : await getTeacherResumoHistory(turmaId, true).catch(() => null);
+    if (!history) { flashMgmt("❌ Sem conexão agora. Tente de novo."); return; }
     const resumo = history[todayKey()];
     if (!resumo) { flashMgmt("❌ Ainda não tem resumo gerado hoje pra essa turma."); return; }
     const sent = await setScoreFix(s.shift, s.name, { kind: "resumo-broadcast", dateKey: todayKey(), resumo }, teacherAuth);
@@ -6961,7 +7021,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     let alive = true;
     if (sel) getAccessMode(sel.shift, sel.name).then(v => { if (alive) setSelAccessMode(v); });
     else setSelAccessMode(false);
-    if (sel) getSupport(sel.shift, sel.name).then(v => { if (alive) setSelSupport(v || {}); });
+    if (sel) getSupport(sel.shift, sel.name, { insistir:true }).then(v => { if (alive) setSelSupport(v || {}); });
     else setSelSupport({});
     if (sel) getInspection(sel.shift, sel.name).then(v => { if (alive) setSelInspection(v); });
     else setSelInspection(false);
@@ -6969,14 +7029,14 @@ function TeacherView({ onLogout, teacherAuth }) {
   }, [sel?.shift, sel?.name]);
   const doToggleAccessMode = async (s) => {
     const next = !selAccessMode;
-    await setAccessMode(s.shift, s.name, next, teacherAuth);
+    if (!(await setAccessMode(s.shift, s.name, next, teacherAuth))) { flashMgmt("❌ Não consegui salvar agora. Tente de novo."); return; }
     setSelAccessMode(next);
     flashMgmt(next ? `✅ Modo Guiado ativado para ${s.name}.` : `✅ Modo Guiado desativado para ${s.name}.`);
   };
   // perfis de apoio: liga/desliga uma marcação e atualiza o mapa geral (indicador nos tiles)
   const doToggleSupport = async (s, flag, label) => {
     const next = { ...selSupport, [flag]: !selSupport[flag] };
-    await setSupport(s.shift, s.name, next, teacherAuth);
+    if (!(await setSupport(s.shift, s.name, next, teacherAuth))) { flashMgmt("❌ Não consegui salvar agora. Tente de novo."); return; }
     setSelSupport(next);
     setSupportMap(m => ({ ...m, [`${s.shift||"sem-turno"}:${s.name}`]: next }));
     flashMgmt(next[flag] ? `💙 ${label} ativado para ${s.name}.` : `✅ ${label} desativado para ${s.name}.`);
@@ -7042,7 +7102,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     flashMgmt(`Parceria de ${helped.name} desfeita.`);
   };
   // 📚 aulas salvas pelo professor (o código DELE vira a biblioteca)
-  useEffect(() => { getTeacherLessons().then(ls => setMyLessons(Array.isArray(ls) ? ls : [])); }, []);
+  useEffect(() => { getTeacherLessons({ insistir:true }).then(ls => setMyLessons(Array.isArray(ls) ? ls : [])); }, []);
   const saveCurrentLesson = async () => {
     const files = (proFiles || []).filter(f => (f.code || "").trim());
     if (!files.length) { setNameMsg(`⚠ Programe algo na turma ${shiftMeta(codeShift, turmas).label} primeiro — a aula salva é o código que está no editor.`); setTimeout(()=>setNameMsg(""), 6000); return; }
@@ -7454,7 +7514,7 @@ function TeacherView({ onLogout, teacherAuth }) {
 
       <Suspense fallback={<ModalLoading/>}>
       {showTelao && <TelaoModal students={students} shift={shiftFilter} turmas={activeTurmas} onClose={()=>setShowTelao(false)} teacherAuth={teacherAuth} />}
-      {showTeacherNotes && <TeacherNotesModal loadNotes={()=>getTeacherNotes(teacherAuth)} saveNotes={(notes)=>saveTeacherNotes(notes, teacherAuth)} onClose={()=>setShowTeacherNotes(false)} />}
+      {showTeacherNotes && <TeacherNotesModal loadNotes={()=>getTeacherNotes(teacherAuth, { insistir:true })} saveNotes={(notes)=>saveTeacherNotes(notes, teacherAuth)} onClose={()=>setShowTeacherNotes(false)} />}
       {showQuickStatus && <QuickStatusModal students={sorted} onClose={()=>setShowQuickStatus(false)} />}
       {showTripOverview && <TripOverviewModal entries={tripHallEntries} currentCity={turmaCalendar(meta, codeShift).cityClosed ? null : turmaCalendar(meta, codeShift).city} onClose={()=>setShowTripOverview(false)} />}
       {rankingRevealQueue.length > 0 && (
@@ -8563,8 +8623,8 @@ function TeacherView({ onLogout, teacherAuth }) {
           </div>
       )}
 
-      {tab==="sites" && <TeacherClassLinksPanel resourceLinks={meta.resourceLinks||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} onSave={async resourceLinks=>{const previous=metaRef.current;const nm={...previous,resourceLinks};const ok=await saveTeacherMeta(nm,teacherAuth);if(ok){metaRef.current=nm;setMeta(nm);}return ok;}} />}
-      {tab==="music" && <ClassMusicSettings allSettings={meta.musicSettings||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} teacherAuth={teacherAuth} onSave={async musicSettings=>{const previous=metaRef.current;const nm={...previous,musicSettings};const ok=await saveTeacherMeta(nm,teacherAuth);if(ok){metaRef.current=nm;setMeta(nm);}return ok;}} />}
+      {tab==="sites" && <TeacherClassLinksPanel resourceLinks={meta.resourceLinks||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} onSave={valor=>salvarParteDaMeta("resourceLinks",valor)} />}
+      {tab==="music" && <ClassMusicSettings allSettings={meta.musicSettings||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} teacherAuth={teacherAuth} onSave={valor=>salvarParteDaMeta("musicSettings",valor)} />}
 
       {/* ─────────── CALENDÁRIO ─────────── */}
       {tab==="calendar" && (
