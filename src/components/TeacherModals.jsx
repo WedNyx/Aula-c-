@@ -44,7 +44,7 @@ export function QuickStatusModal({ students, onClose }) {
         </div>
         {students.length === 0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
           <>
-            <Group title="⚠ Precisando de ajuda" color="#f87171" items={dif} />
+            <Group title="⚠ Com dificuldade" color="#f87171" items={dif} />
             <Group title="✍️ Escrevendo" color="#fbbf24" items={neutro} />
             <Group title="✅ Indo bem" color="#34d399" items={bem} />
           </>

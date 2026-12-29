@@ -51,6 +51,8 @@ import { ErrorHighlightRing, ErrorWalkthroughCard, FloatingErrorBubble, NyxFeedb
 import { AchievementToast, AchievementsModal, RankingModal, ClassGoalBar } from "./components/AchievementUI.jsx";
 import { CHECKIN_MOODS, nyxWelcomeForMood } from "./lib/checkinMoods.js";
 import { TeacherNyxAlertBubble } from "./components/TeacherNyxAlertBubble.jsx";
+import { TeacherNotices } from "./components/TeacherNotices.jsx";
+import { TeacherAttention, TeacherClassSummary } from "./components/TeacherAttention.jsx";
 import { MobileMonitorView } from "./components/MobileMonitor.jsx";
 import { Sparkles } from "./components/Sparkles.jsx";
 import { CollapsibleCard } from "./components/CollapsibleCard.jsx";
@@ -4856,6 +4858,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [nyxPointVal, setNyxPointVal] = useState("");
   const [restoreAchievementId, setRestoreAchievementId] = useState("");
   const [struggleNotice, setStruggleNotice] = useState(null);
+  const teacherHeaderRef = useRef(null); // os avisos rápidos se posicionam logo abaixo dele
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selAccessMode, setSelAccessMode] = useState(false);
   const [studentCodeDraft, setStudentCodeDraft] = useState(null);
@@ -5242,7 +5245,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       if (!status.inBreak && status.configured && nowMin() >= bStartMin + Number(sc.breakMin) && breakEndNotifiedTeacherRef.current[bKey] !== true) {
         breakEndNotifiedTeacherRef.current[bKey] = true;
         playSound("bell");
-        setBreakEndMsgTeacher(`🔔 Intervalo da turma ${label} acabou!`);
+        setBreakEndMsgTeacher(`Intervalo da turma ${label} acabou!`);
         setTimeout(() => setBreakEndMsgTeacher(""), 8000);
       }
       if (status.inBreak && breakStartNotifiedTeacherRef.current[bKey] !== true) {
@@ -5283,7 +5286,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       if (!allPastCoding) return;
       autoNameTriedRef.current[key] = true;
       computeContentName(sh.id)
-        .then(({ title }) => { setAutoNameMsg(`✨ Nome do conteúdo gerado sozinho (${shiftMeta(sh.id, turmas).label}): ${title}`); setTimeout(()=>setAutoNameMsg(""), 8000); })
+        .then(({ title }) => { setAutoNameMsg(`Nome do conteúdo gerado sozinho (${shiftMeta(sh.id, turmas).label}): ${title}`); setTimeout(()=>setAutoNameMsg(""), 8000); })
         .catch(() => {}); // sem exemplo do professor nem código de aluno ainda — tenta de novo quando alguém escrever
     });
   }, [students, meta.contentNames]);
@@ -5316,7 +5319,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         helpSeenRef.current[k] = s.helpAt;
         if (helpInitRef.current && Date.now() - s.helpAt < 20000) {
           playSound("enter");
-          setHelpNotice(`✋ ${s.name} pediu ajuda!`);
+          setHelpNotice(`${s.name} pediu ajuda!`);
           setTimeout(() => setHelpNotice(""), 8000);
         }
       } else if (!s.helpAt && prevSeen) {
@@ -5335,7 +5338,7 @@ function TeacherView({ onLogout, teacherAuth }) {
         errorSeenRef.current[k] = s.errorAt;
         if (errorInitRef.current && Date.now() - s.errorAt < 20000) {
           playSound("wrong");
-          setErrorNotice(`⚠️ A tela de ${s.name} deu um erro (${s.errorMsg || "sem detalhes"})`);
+          setErrorNotice(`A tela de ${s.name} deu um erro (${s.errorMsg || "sem detalhes"})`);
           setTimeout(() => setErrorNotice(""), 10000);
         }
       } else if (!s.errorAt && prevSeen) {
@@ -6843,7 +6846,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   const mesaEstado = s => (s.helpAt && Date.now() - s.helpAt < 15 * 60 * 1000) ? "ajuda" : difficultyOf(s).level;
   const MESA_ESTADOS = [
     { id:"ajuda", label:"Pediu ajuda", cor:"var(--ouro)" },
-    { id:"dif", label:"Precisa de ajuda", cor:"var(--perigo)" },
+    { id:"dif", label:"Com dificuldade", cor:"var(--perigo)" },
     { id:"bem", label:"Indo bem", cor:"var(--ok)" },
     { id:"neutro", label:"Começando", cor:"var(--texto-3)" },
   ];
@@ -7313,48 +7316,24 @@ function TeacherView({ onLogout, teacherAuth }) {
           funcionando igual). As ações (Situação/Telão/Resetar/Tour/Sair) continuam na barra de
           cima, não é navegação entre telas. Some no celular (o modo simples já cobre isso). */}
       {!isMobileScreen && <DashboardSidebar ariaLabel="Navegação do professor" groups={teacherSidebarGroups} />}
-      <Toaster theme="dark" position="top-right" richColors closeButton />
-      {struggleNotice && (
-        <div style={{ position:"fixed", top:12, right:12, zIndex:1300, background:"linear-gradient(135deg,#f87171,#dc2626)", color:"#fff", borderRadius:14, padding:"12px 16px", boxShadow:"0 14px 40px rgba(0,0,0,.45)", display:"flex", alignItems:"center", gap:10, maxWidth:320 }}>
-          <span style={{ fontSize:22 }}>⚠️</span>
-          <div>
-            <div style={{ fontWeight:900, fontSize:13 }}>Precisando de ajuda</div>
-            <div style={{ fontSize:12, marginTop:2, lineHeight:1.4 }}>{struggleNotice}</div>
-          </div>
-        </div>
-      )}
+      <TeacherNotices headerRef={teacherHeaderRef} notices={[
+        helpNotice && { id:"ajuda", tipo:"ajuda", titulo:helpNotice },
+        struggleNotice && { id:"dificuldade", tipo:"dificuldade", titulo:"Com dificuldade agora", texto:struggleNotice },
+        errorNotice && { id:"erro", tipo:"erro", titulo:errorNotice },
+        ...shiftBreakStatuses.filter(s => s.status.inBreak).map(s => ({ id:`intervalo-${s.id}`, tipo:"intervalo", titulo:`Intervalo ${s.label} · volta em ${s.status.minutesToBreakEnd}min` })),
+        breakEndMsgTeacher && { id:"fim-intervalo", tipo:"sino", titulo:breakEndMsgTeacher },
+        autoNameMsg && { id:"nome", tipo:"conteudo", titulo:autoNameMsg },
+      ].filter(Boolean)} />
       {aiDown && (
         <div style={{ position:"fixed", top:12, left:12, zIndex:1200, background:"var(--superficie-3)", border:"1px solid #fbbf24", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
           <span style={{ display:"inline-block", width:9, height:9, borderRadius:"50%", background:"#fbbf24", animation:"nyx-antenna 1s ease-in-out infinite" }} />
           <span style={{ color:"#fbbf24", fontSize:12.5, fontWeight:700 }}>🔄 Reconectando Nyx...</span>
         </div>
       )}
-      {shiftBreakStatuses.filter(s => s.status.inBreak).map(s => (
-        <div key={s.id} style={{ position:"fixed", top: aiDown ? 54 : 12, right:12, zIndex:1200, background:"#0e1f2e", border:"1px solid #22d3ee", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
-          <span style={{ fontSize:15 }}>🍎</span>
-          <span style={{ color:"#a5f3fc", fontSize:12.5, fontWeight:700 }}>Intervalo {s.label} · volta em {s.status.minutesToBreakEnd}min</span>
-        </div>
-      ))}
-      {breakEndMsgTeacher && (
-        <div style={{ position:"fixed", top:12, right:12, zIndex:1200, background:"#0e1f2e", border:"1px solid #22d3ee", borderRadius:10, padding:"7px 12px", boxShadow:"0 8px 24px rgba(0,0,0,.4)" }}>
-          <span style={{ color:"#a5f3fc", fontSize:12.5, fontWeight:700 }}>{breakEndMsgTeacher}</span>
-        </div>
-      )}
-      {autoNameMsg && (
-        <div style={{ position:"fixed", top: breakEndMsgTeacher ? 54 : 12, right:12, zIndex:1200, background:"#1e1b4b", border:"1px solid #a855f7", borderRadius:10, padding:"7px 12px", boxShadow:"0 8px 24px rgba(0,0,0,.4)", maxWidth:340 }}>
-          <span style={{ color:"#ddd6fe", fontSize:12.5, fontWeight:700 }}>{autoNameMsg}</span>
-        </div>
-      )}
       <TeacherNyxAlertBubble students={students} checkins={checkinMap} helpNotice={helpNotice}
         onViewStudent={(student) => { setTab("monitor"); setSelected(studentKey(student)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({behavior:"smooth",block:"start"}),0); }}
       />
-      {errorNotice && (
-        <div style={{ position:"fixed", top: (breakEndMsgTeacher?42:0) + (autoNameMsg?42:0) + (helpNotice?42:0) + 12, right:12, zIndex:1200, background:"#2a1010", border:"1px solid #f87171", borderRadius:10, padding:"7px 12px", display:"flex", alignItems:"center", gap:8, boxShadow:"0 8px 24px rgba(0,0,0,.4)", maxWidth:340 }}>
-          <span style={{ fontSize:15 }}>⚠️</span>
-          <span style={{ color:"#fca5a5", fontSize:12.5, fontWeight:700 }}>{errorNotice}</span>
-        </div>
-      )}
-      <div className="mobile-app-header" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
+      <div ref={teacherHeaderRef} className="mobile-app-header" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
         <div>
           <span className="shine" style={{ fontWeight:900, fontSize: tab==="code" ? 14 : 18, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>👨‍🏫 Painel do Professor</span>
           <span style={{ color:"var(--texto-3)", marginLeft:12, fontSize:12 }}>
@@ -7442,27 +7421,6 @@ function TeacherView({ onLogout, teacherAuth }) {
         if (ok) await load();
         return ok;
       }} />}
-
-      {/* urgências primeiro — pedidos de ajuda e alunos parados resumidos logo no topo do
-          Monitoramento, antes de qualquer gráfico ou card secundário. Não substitui o resto do
-          painel (Situação, cards por aluno etc. continuam do mesmo jeito), só antecipa o que
-          precisa de atenção agora. */}
-      {tab==="monitor" && (needHelp.length > 0 || idleList.length > 0) && (
-        <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px", display:"flex", gap:8, flexWrap:"wrap" }}>
-          {needHelp.length > 0 && (
-            <div style={{ flex:"1 1 260px", background:"#f8717118", border:"1px solid #f87171", borderRadius:12, padding:"10px 14px", display:"flex", alignItems:"center", gap:10 }}>
-              <span style={{ fontSize:18 }}>🙋</span>
-              <span style={{ fontSize:13, color:"#fca5a5" }}><b style={{ color:"#f87171" }}>{needHelp.length} pedido{needHelp.length!==1?"s":""} de ajuda:</b> {needHelp.slice(0,3).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>3?` e mais ${needHelp.length-3}`:""}</span>
-            </div>
-          )}
-          {idleList.length > 0 && (
-            <div style={{ flex:"1 1 260px", background:"#fbbf2418", border:"1px solid #fbbf24", borderRadius:12, padding:"10px 14px", display:"flex", alignItems:"center", gap:10 }}>
-              <span style={{ fontSize:18 }}>💤</span>
-              <span style={{ fontSize:13, color:"#fcd9a0" }}><b style={{ color:"#fbbf24" }}>{idleList.length} parado{idleList.length!==1?"s":""}:</b> {idleList.slice(0,3).map(s=>String(s.name).split(" ")[0]).join(", ")}{idleList.length>3?` e mais ${idleList.length-3}`:""}</span>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* aviso de resultado do reset */}
       {resetMsg && (
@@ -7637,19 +7595,17 @@ function TeacherView({ onLogout, teacherAuth }) {
 
       {/* ─────────── MONITORAMENTO ─────────── */}
       {tab==="monitor" && (
-        <div style={{ display:"flex", gap:14, padding:14, maxWidth:1180, margin:"0 auto", alignItems:"flex-start", flexWrap:"wrap" }}>
+        <div className="painel-monitor">
           {/* esquerda */}
-          <div className="side-col" style={{ width:300, flex:"0 0 300px" }}>
+          <div className="side-col painel-monitor-lado">
             {/* Nyx de olho na turma */}
-            <div className="cardfx" style={{ ...styles.card, textAlign:"center", borderColor: needHelp.length>0 ? "#f87171" : "var(--borda)" }}>
-              <NyxRobot state={needHelp.length>0 ? "error" : shown.length>0 ? "ok" : "idle"} size={64} showName={false} />
-              <div style={{ fontWeight:900, letterSpacing:2, fontSize:12, color:"#fbbf24", marginTop:2 }}>NYX DE OLHO</div>
-              {lastUpdate && <div style={{ color:"var(--texto-4)", fontSize:11, marginTop:2 }}>Atualizado às {lastUpdate}</div>}
-              <p style={{ color: needHelp.length>0 ? "#fca5a5" : "var(--texto-3)", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>
-                {needHelp.length > 0
-                  ? <>⚠ Atenção com: <b style={{color:"var(--texto)"}}>{needHelp.slice(0,4).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>4 ? ` e mais ${needHelp.length-4}` : ""}</b> — clique no aluno para ver o que houve.</>
-                  : shown.length > 0 ? "Turma indo bem! Ninguém travado no momento. 👍" : "Aguardando alunos entrarem..."}
-              </p>
+            <div className="cardfx nyx-de-olho" style={styles.card}>
+              <NyxRobot state={needHelp.length>0 ? "error" : shown.length>0 ? "ok" : "idle"} size={52} showName={false} />
+              <div>
+                <b>Nyx de olho</b>
+                <p>{needHelp.length>0 || filaAjuda.length>0 ? "Tem aluno precisando de você." : shown.length > 0 ? "Turma indo bem! Ninguém travado no momento." : "Aguardando alunos entrarem..."}</p>
+                {lastUpdate && <small>Atualizado às {lastUpdate}</small>}
+              </div>
             </div>
 
             {/* Chamada — separada por turno */}
@@ -7743,15 +7699,70 @@ function TeacherView({ onLogout, teacherAuth }) {
                   <button key={sh.id} onClick={()=>setPdfScope(sh.id)} style={{ background: pdfScope===sh.id ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)", color: pdfScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${pdfScope===sh.id?"var(--roxo)":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
                 ))}
               </div>
-              <button onClick={()=>exportPDF(pdfScope)} disabled={pdfGenerating} style={{ ...styles.btn("#c084fc"), width:"100%", marginTop:6, padding:"7px 0", fontSize:12.5, opacity: pdfGenerating ? 0.7 : 1 }} title="Gera um material de estudo em PDF: o código do professor (aba Meu código) com as explicações do Nyx — sem nome de aluno, pronto pra enviar pro turno escolhido">
+              <button onClick={()=>exportPDF(pdfScope)} disabled={pdfGenerating} style={{ ...styles.btnGhost, width:"100%", marginTop:6, padding:"7px 0", fontSize:12.5, opacity: pdfGenerating ? 0.7 : 1 }} title="Gera um material de estudo em PDF: o código do professor (aba Meu código) com as explicações do Nyx — sem nome de aluno, pronto pra enviar pro turno escolhido">
                 {pdfGenerating ? "⏳ Gerando PDF..." : "📄 Exportar PDF (códigos + explicações)"}
               </button>
               {pdfMsg && <p style={{ color: pdfMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:11.5, marginTop:6 }}>{pdfMsg}</p>}
-              <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btn("#34d399"), width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:backupBusy?0.7:1 }} title="Baixa um arquivo com TUDO (alunos, notas, presenças, códigos, configurações) — guarde antes de resetar ou trocar de cidade">
+              <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btnGhost, width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:backupBusy?0.7:1 }} title="Baixa um arquivo com TUDO (alunos, notas, presenças, códigos, configurações) — guarde antes de resetar ou trocar de cidade">
                 {backupBusy ? "⏳ Gerando backup..." : "📦 Baixar backup completo"}
               </button>
             </div>
 
+            <CollapsibleCard title="📖 Conteúdo de hoje" dataTourProf="conteudo-auto">
+              {activeTurmas.map((t, i) => {
+                const content = contentFor(t.id);
+                return content
+                  ? <p key={t.id} style={{ color:"#34d399", fontSize:13, fontWeight:600, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: {content}</p>
+                  : <p key={t.id} style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
+              })}
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
+              <button style={{ ...styles.btn("#c084fc"), padding:"6px 12px", fontSize:13, marginTop:8, width:"100%", opacity:genName?0.6:1 }} onClick={generateContentNameFiltered} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo"}</button>
+              {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{nameMsg}</p>}
+            </CollapsibleCard>
+
+            <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim">
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
+              <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginBottom:8 }}>
+                <span style={{ color:"var(--texto-4)", fontSize:11 }}>Boletim de:</span>
+                {[{ id:"all", emoji:"🏫", label:"Todos" }, ...activeTurmas].map(sh => (
+                  <button key={sh.id} onClick={()=>setBoletimScope(sh.id)} style={{ background: boletimScope===sh.id ? "linear-gradient(135deg,#ec4899,#be185d)" : "var(--superficie)", color: boletimScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${boletimScope===sh.id?"#ec4899":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
+                ))}
+              </div>
+              <button onClick={()=>exportBoletins(boletimScope)} disabled={boletimBusy}
+                style={{ ...styles.btn("#ec4899"), padding:"6px 12px", fontSize:12.5, width:"100%", opacity: boletimBusy ? 0.6 : 1 }}>
+                {boletimBusy ? "Gerando..." : "💌 Gerar boletins"}
+              </button>
+              {boletimMsg && <p style={{ color: boletimMsg.startsWith("✅") ? "#34d399" : boletimMsg.startsWith("❌") ? "#f87171" : "#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{boletimMsg}</p>}
+            </CollapsibleCard>
+
+            <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro">
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
+              {activeTurmas.map(sh => {
+                const on = !!(meta.retro || {})[sh.id];
+                return (
+                  <button key={sh.id} onClick={()=>toggleRetro(sh.id)}
+                    style={{ ...styles.btn(on ? "#34d399" : "#c084fc"), padding:"6px 12px", fontSize:12.5, width:"100%", marginTop:6 }}>
+                    {on ? `✅ Liberada pra turma ${sh.label} — clique pra recolher` : `🎁 Liberar pra turma ${sh.label}`}
+                  </button>
+                );
+              })}
+            </CollapsibleCard>
+
+            {commonErrorsToday.length > 0 && (
+              <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
+                <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
+                <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
+                <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+                  {commonErrorsToday.slice(0, 6).map(c => (
+                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
+                      <span style={{ color:"var(--texto)", fontSize:12 }}>{c.label}</span>
+                      <span style={{ background:"#f8717122", border:"1px solid #f87171", color:"#f87171", borderRadius:20, padding:"1px 9px", fontSize:11, fontWeight:800 }}>{c.count} aluno{c.count>1?"s":""}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <h4 className="painel-monitor-grupo">Manutenção</h4>
             <CollapsibleCard title="🔧 Conexão" alertOpen={!!diag && (diag.hasStorage === false || diag.hasAI === false || (diag.storageHealth?.activeBackend === "firebase" ? diag.storageHealth?.firebase?.available === false : Number(diag.storageHealth?.supabase?.percent) >= 85))}>
               {diag ? (
                 <div style={{ color:"var(--texto-2)", lineHeight:1.7 }}>
@@ -7962,82 +7973,13 @@ function TeacherView({ onLogout, teacherAuth }) {
                 </div>
               )}
             </CollapsibleCard>
-
-            <CollapsibleCard title="📖 Conteúdo de hoje" dataTourProf="conteudo-auto">
-              {activeTurmas.map((t, i) => {
-                const content = contentFor(t.id);
-                return content
-                  ? <p key={t.id} style={{ color:"#34d399", fontSize:13, fontWeight:600, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: {content}</p>
-                  : <p key={t.id} style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
-              })}
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
-              <button style={{ ...styles.btn("#c084fc"), padding:"6px 12px", fontSize:13, marginTop:8, width:"100%", opacity:genName?0.6:1 }} onClick={generateContentNameFiltered} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo"}</button>
-              {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{nameMsg}</p>}
-            </CollapsibleCard>
-
-            <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim">
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
-              <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginBottom:8 }}>
-                <span style={{ color:"var(--texto-4)", fontSize:11 }}>Boletim de:</span>
-                {[{ id:"all", emoji:"🏫", label:"Todos" }, ...activeTurmas].map(sh => (
-                  <button key={sh.id} onClick={()=>setBoletimScope(sh.id)} style={{ background: boletimScope===sh.id ? "linear-gradient(135deg,#ec4899,#be185d)" : "var(--superficie)", color: boletimScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${boletimScope===sh.id?"#ec4899":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
-                ))}
-              </div>
-              <button onClick={()=>exportBoletins(boletimScope)} disabled={boletimBusy}
-                style={{ ...styles.btn("#ec4899"), padding:"6px 12px", fontSize:12.5, width:"100%", opacity: boletimBusy ? 0.6 : 1 }}>
-                {boletimBusy ? "Gerando..." : "💌 Gerar boletins"}
-              </button>
-              {boletimMsg && <p style={{ color: boletimMsg.startsWith("✅") ? "#34d399" : boletimMsg.startsWith("❌") ? "#f87171" : "#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{boletimMsg}</p>}
-            </CollapsibleCard>
-
-            <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro">
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
-              {activeTurmas.map(sh => {
-                const on = !!(meta.retro || {})[sh.id];
-                return (
-                  <button key={sh.id} onClick={()=>toggleRetro(sh.id)}
-                    style={{ ...styles.btn(on ? "#34d399" : "#c084fc"), padding:"6px 12px", fontSize:12.5, width:"100%", marginTop:6 }}>
-                    {on ? `✅ Liberada pra turma ${sh.label} — clique pra recolher` : `🎁 Liberar pra turma ${sh.label}`}
-                  </button>
-                );
-              })}
-            </CollapsibleCard>
-
-            {commonErrorsToday.length > 0 && (
-              <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
-                <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
-                <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
-                <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-                  {commonErrorsToday.slice(0, 6).map(c => (
-                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
-                      <span style={{ color:"var(--texto)", fontSize:12 }}>{c.label}</span>
-                      <span style={{ background:"#f8717122", border:"1px solid #f87171", color:"#f87171", borderRadius:20, padding:"1px 9px", fontSize:11, fontWeight:800 }}>{c.count} aluno{c.count>1?"s":""}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* direita */}
-          <div className="code-main-col" style={{ flex:"1 1 420px", minWidth:300 }}>
-            {/* ✋ fila de ajuda (como na mesa do professor do protótipo): quem levantou a mão, por ordem */}
-            {filaAjuda.length > 0 && (
-              <section className="vidro fila-ajuda-app" aria-label="Fila de ajuda">
-                <p className="etiqueta ouro">✋ Fila de ajuda · {filaAjuda.length}</p>
-                {filaAjuda.map((s, i) => (
-                  <div key={studentKey(s)} className="fila-ajuda-linha">
-                    <b className="fila-ajuda-pos">{i + 1}º</b>
-                    <span className="fila-ajuda-avatar"><Avatar cfg={s.avatar} size={36} /></span>
-                    <div style={{ flex:1, minWidth:0 }}>
-                      <b style={{ fontSize:14 }}>{s.name}</b><br />
-                      <small style={{ color:"var(--texto-3)" }}>{shiftMeta(s.shift, activeTurmas)?.label || ""} · pediu às {hhmmss(s.helpAt)}</small>
-                    </div>
-                    <button type="button" className="botao pequeno" onClick={()=>{ setSelected(studentKey(s)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({ behavior:"smooth", block:"start" }), 0); }}>Atender</button>
-                  </div>
-                ))}
-              </section>
-            )}
+          <div className="code-main-col painel-monitor-meio">
+            <TeacherAttention fila={filaAjuda} dificuldade={needHelp} keyOf={studentKey} hora={hhmmss}
+              turmaLabel={s => shiftMeta(s.shift, activeTurmas)?.label || ""}
+              onOpen={s => { setSelected(studentKey(s)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({ behavior:"smooth", block:"start" }), 0); }} />
             <div data-tour-prof="monitor-grid" className="cardfx" style={styles.card}>
               <h3 style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
                 <span>👥 Monitoramento ({shown.length})</span>
@@ -8110,7 +8052,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                         <strong title={s.name}>{s.name}</strong>
                         <span className="teacher-student-level">Nível {studentLevel} · {s.nyxPoints || 0} pts</span>
                         <span className="teacher-student-phase" style={{ color:phaseColor(effectivePhase(s)) }}>{phaseLabel(effectivePhase(s))}</span>
-                        <span className={`teacher-student-state ${d.level}`}>{d.level==="dif"?"⚠ Precisa de ajuda":d.level==="bem"?"✓ Indo bem":"• Começando"}</span>
+                        <span className={`teacher-student-state ${d.level}`}>{d.level==="dif"?"⚠ Com dificuldade":d.level==="bem"?"✓ Indo bem":"• Começando"}</span>
                         <small>Visto {hhmmss(s.lastSeen)}{s.score!=null&&isSameDayTs(s.doneAt)?` · Nota ${s.score}`:""}</small>
                       </div>
                     </article>
@@ -8121,49 +8063,9 @@ function TeacherView({ onLogout, teacherAuth }) {
               )}
             </div>
 
-            {/* Resumo automático (sem clicar em nada — só agregação dos dados) */}
-            <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
-              <h3 style={{ color:"var(--roxo)", marginBottom:10 }}>📋 Resumo automático</h3>
-              <div style={{ display:"flex", flexDirection:"column", gap:8, fontSize:13 }}>
-                <div style={{ color: absentList.length ? "#f87171" : "var(--texto-4)" }}>
-                  {absentList.length > 0
-                    ? <>🚫 <b>{absentList.length}</b> ausente{absentList.length>1?"s":""} hoje: {absentList.slice(0,5).map(s=>String(s.name).split(" ")[0]).join(", ")}{absentList.length>5?` e mais ${absentList.length-5}`:""}</>
-                    : "✅ Ninguém ausente hoje nessa turma"}
-                </div>
-                <div style={{ color: needHelp.length ? "#fbbf24" : "var(--texto-4)" }}>
-                  {needHelp.length > 0
-                    ? <>⚠ <b>{needHelp.length}</b> com dificuldade agora: {needHelp.slice(0,5).map(s=>String(s.name).split(" ")[0]).join(", ")}{needHelp.length>5?` e mais ${needHelp.length-5}`:""}</>
-                    : "✅ Ninguém com dificuldade agora"}
-                </div>
-                {wantsPartnerList.length > 0 && (
-                  <div style={{ color:"#a855f7" }}>
-                    🙋 <b>{wantsPartnerList.length}</b> pediu{wantsPartnerList.length>1?"ram":""} um parceiro: {wantsPartnerList.slice(0,5).map(s=>String(s.name).split(" ")[0]).join(", ")}{wantsPartnerList.length>5?` e mais ${wantsPartnerList.length-5}`:""} — clique no aluno pra parear
-                  </div>
-                )}
-                {topToday && (
-                  <div style={{ color:"#34d399" }}>🌟 Destaque de hoje: <b>{topToday.name}</b> ({topToday.todayScore} pts)</div>
-                )}
-              </div>
-            </div>
-
-            {/* Situação da turma */}
-            <div className="cardfx" style={styles.card}>
-              <h3 style={{ color:"var(--ouro-claro)", marginBottom:10 }}>📈 Situação da turma</h3>
-              <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
-                <div style={{ flex:"1 1 200px" }}>
-                  <p style={{ color:"#34d399", fontWeight:700, marginBottom:6 }}>✅ Indo bem ({goingWell.length})</p>
-                  {goingWell.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>—</p> : goingWell.map(s=>(
-                    <div key={s.name} style={{ fontSize:13, color:"var(--texto-2)", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
-                  ))}
-                </div>
-                <div style={{ flex:"1 1 200px" }}>
-                  <p style={{ color:"#f87171", fontWeight:700, marginBottom:6 }}>⚠ Precisam de ajuda ({needHelp.length})</p>
-                  {needHelp.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>—</p> : needHelp.map(s=>(
-                    <div key={s.name} style={{ fontSize:13, color:"var(--texto-2)", marginBottom:4 }}>• <b>{s.name}</b>: {difficultyOf(s).text}</div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            {/* Resumo (sem clicar em nada — só agregação dos dados) */}
+            <TeacherClassSummary ausentes={absentList} parados={idleList} pedidosDeParceiro={wantsPartnerList} indoBem={goingWell}
+              comDificuldade={needHelp.length} destaque={topToday} onSituacao={()=>setShowQuickStatus(true)} />
 
             {/* Evolução da turma ao longo das aulas — média das notas de atividade por dia, juntando todo mundo */}
             {(() => {
@@ -8526,9 +8428,8 @@ function TeacherView({ onLogout, teacherAuth }) {
                 })()}
               </>
             ) : (
-              <div className="cardfx" style={{ ...styles.card, textAlign:"center", padding:40 }}>
-                <div style={{ fontSize:36 }}>👆</div>
-                <p style={{ color:"var(--texto-4)" }}>Clique em um aluno no monitoramento para ver o código, a atividade e os detalhes.</p>
+              <div className="cardfx" style={{ ...styles.card, textAlign:"center" }}>
+                <p style={{ color:"var(--texto-3)", fontSize:13.5, margin:0 }}>Para ver o código e a atividade de um aluno, abra o menu ••• no cartão dele e escolha "Ver detalhes".</p>
               </div>
             )}
           </div>

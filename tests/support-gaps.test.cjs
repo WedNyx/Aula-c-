@@ -67,9 +67,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
 
   check('Resumo mostra que alguém pediu parceiro', (await p.locator('text=/pediu um parceiro/').count()) > 0);
   // ficar online muito tempo sem escrever nada não é mais tratado como "dificuldade" — vira só um
-  // aviso neutro de inatividade, então AlunoTravado NÃO deve entrar no resumo "com dificuldade agora"
+  // aviso neutro de inatividade, então AlunoTravado NÃO deve entrar em "Quem precisa de você"
   check('Resumo NÃO trata AlunoTravado como "com dificuldade"',
-    (await p.locator('text=/com dificuldade agora.*AlunoTravado/').count()) === 0);
+    (await p.locator('.fila-ajuda-app').locator('text=AlunoTravado').count()) === 0);
 
   const monitorCard = p.locator('h3:has-text("Monitoramento")').locator('xpath=..');
   await monitorCard.hover();

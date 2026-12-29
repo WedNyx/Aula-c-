@@ -1,6 +1,6 @@
 // Um aluno online há muito tempo sem escrever nada não é mais tratado como "com dificuldade"
-// (nível "dif", badge vermelho, entra na lista "Precisam de ajuda" e dispara o aviso de
-// "Precisando de ajuda") — vira só um aviso neutro de inatividade.
+// (nível "dif", badge vermelho, entra na lista "Quem precisa de você" e dispara o aviso de
+// "Com dificuldade agora") — vira só um aviso neutro de inatividade.
 const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
 
 (async () => {
@@ -26,8 +26,8 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   check('SEM erro de JS', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
   check('Aluno parado NÃO aparece com o rótulo "Com dificuldade"', (await tile.locator('text=Com dificuldade').count()) === 0);
   check('Aluno parado aparece com o rótulo neutro "Começando"', (await tile.locator('text=Começando').count()) > 0);
-  check('Aluno parado NÃO entra na lista "Precisam de ajuda"',
-    !(await page.locator('text=Precisam de ajuda').locator('xpath=ancestor::div[1]').locator('text=AlunoParado').count()));
+  check('Aluno parado NÃO entra em "Quem precisa de você"',
+    (await page.locator('.fila-ajuda-app').locator('text=AlunoParado').count()) === 0);
 
   await ctx.close();
   await browser.close();
