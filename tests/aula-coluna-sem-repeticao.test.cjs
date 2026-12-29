@@ -73,21 +73,25 @@ async function entrar(browser, viewport, selfSupport) {
   check('Estudo no celular: "Jornada" está em Explorar', (await estudoCel.page.locator('.bloco:visible:has-text("Jornada")').count()) === 1);
   await estudoCel.ctx.close();
 
-  // página do grupo: todas as linhas de blocos terminam na mesma borda direita
-  for (const grupo of Object.keys(GRUPOS)) for (const width of [390, 900, 1366]) {
-    await cel.page.setViewportSize({ width, height: 860 });
-    await cel.page.waitForTimeout(300);
-    await cel.page.click(`${width <= 700 ? '.nav-aluno-celular button' : '.dashboard-sidebar-open'}:has-text("${grupo}")`);
-    await cel.page.waitForTimeout(300);
-    const falhas = await cel.page.evaluate(() => [...document.querySelectorAll('.grade-blocos')].flatMap(g => {
-      const borda = g.getBoundingClientRect().right;
-      const linhas = {};
-      for (const b of g.children) { const r = b.getBoundingClientRect(); const k = Math.round(r.top); linhas[k] = Math.max(linhas[k] || 0, r.right); }
-      return Object.values(linhas).filter(d => Math.abs(d - borda) > 2);
-    }).length);
-    check(`${grupo} em ${width}px: nenhuma linha de blocos fica incompleta`, falhas === 0 && (await cel.page.locator('.bloco').count()) > 0, `${falhas} linhas`);
-  }
   await cel.ctx.close();
+
+  // página do grupo: todas as linhas de blocos terminam na mesma borda direita. Uma janela nova por
+  // tamanho: o site entra em tela cheia no login, e o Chrome não deixa redimensionar em tela cheia
+  for (const width of [390, 900, 1366]) {
+    const { ctx, page } = await entrar(browser, { width, height: 860 }, {});
+    for (const grupo of Object.keys(GRUPOS)) {
+      await page.click(`${width <= 700 ? '.nav-aluno-celular button' : '.dashboard-sidebar-open'}:has-text("${grupo}")`);
+      await page.waitForTimeout(300);
+      const falhas = await page.evaluate(() => [...document.querySelectorAll('.grade-blocos')].flatMap(g => {
+        const borda = g.getBoundingClientRect().right;
+        const linhas = {};
+        for (const b of g.children) { const r = b.getBoundingClientRect(); const k = Math.round(r.top); linhas[k] = Math.max(linhas[k] || 0, r.right); }
+        return Object.values(linhas).filter(d => Math.abs(d - borda) > 2);
+      }).length);
+      check(`${grupo} em ${width}px: nenhuma linha de blocos fica incompleta`, falhas === 0 && (await page.locator('.bloco').count()) > 0, `${falhas} linhas`);
+    }
+    await ctx.close();
+  }
 
   await browser.close();
   process.exit(summary('COLUNA DA AULA SEM REPETIÇÃO E PÁGINAS DO MENU') ? 0 : 1);
