@@ -58,19 +58,27 @@ const abrir = async (browser, kv, viewport) => {
   // dois avisos ao mesmo tempo, nas duas telas
   aluno(kv, 'Iris Melo', { helpAt: Date.now() });
   aluno(kv, 'Joca Reis', comErro('Falta aspas'));
-  for (const [nome, p] of [['computador', page], ['tablet', tablet.page]]) {
-    await p.waitForSelector('.aviso-professor.ajuda:has-text("Iris Melo pediu ajuda!")', { timeout: 20000 });
-    await p.waitForSelector('.aviso-professor.dificuldade:has-text("Joca Reis")', { timeout: 5000 });
-    await p.waitForTimeout(300);
+  // (as duas telas em paralelo: cada aviso some sozinho em 7 ou 8 segundos)
+  await Promise.all([['computador', page], ['tablet', tablet.page]].map(async ([nome, p]) => {
+    await p.waitForFunction(() => /Iris Melo pediu ajuda!/.test(document.querySelector('.aviso-professor.ajuda')?.textContent)
+      && /Joca Reis/.test(document.querySelector('.aviso-professor.dificuldade')?.textContent), null, { timeout: 20000 });
     const r = await p.evaluate(() => {
       const caixa = el => el.getBoundingClientRect();
-      const avisos = [...document.querySelectorAll('.aviso-professor')].map(caixa);
+      const els = [...document.querySelectorAll('.aviso-professor')];
+      const avisos = els.map(caixa);
       const botoes = [...document.querySelectorAll('.teacher-command-actions button')].map(caixa);
       const bate = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      return { cobre: avisos.some(a => botoes.some(b => bate(a, b))), sobrepoe: avisos.some((a, i) => avisos.some((b, j) => j > i && bate(a, b))), n: avisos.length };
+      return {
+        n: avisos.length, cobre: avisos.some(a => botoes.some(b => bate(a, b))),
+        sobrepoe: avisos.some((a, i) => avisos.some((b, j) => j > i && bate(a, b))),
+        seguraClique: els.every((el, i) => el.contains(document.elementFromPoint(avisos[i].left + 30, avisos[i].top + avisos[i].height / 2))),
+      };
     });
-    check(`Avisos não cobrem os botões do topo nem uns aos outros (${nome})`, r.n >= 2 && !r.cobre && !r.sobrepoe, JSON.stringify(r));
-  }
+    check(`Avisos não cobrem os botões do topo nem uns aos outros (${nome})`, r.n === 2 && !r.cobre && !r.sobrepoe, JSON.stringify(r));
+    check(`Clicar no aviso não aciona um botão escondido atrás (${nome})`, r.seguraClique);
+    await p.click('.aviso-professor.ajuda button[aria-label="Fechar aviso"]', { timeout: 3000 });
+    check(`O X fecha só aquele aviso (${nome})`, (await p.locator('.aviso-professor.ajuda').count()) === 0 && (await p.locator('.aviso-professor.dificuldade').count()) === 1);
+  }));
   check('SEM erro de JS (professor)', pc.erros.length + tablet.erros.length === 0, [...pc.erros, ...tablet.erros].slice(0, 3).join(' | '));
 
   // tour do aluno: com o grupo Perfil recolhido, o passo da Loja aponta para o próprio grupo

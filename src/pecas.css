@@ -189,12 +189,16 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .resumo-turma li.ouro svg, .resumo-turma li.ouro b { color: var(--ouro-claro); }
 .resumo-turma li.roxo svg, .resumo-turma li.roxo b { color: var(--primaria-clara); }
 .resumo-turma li.ok svg, .resumo-turma li.ok b { color: var(--ok); }
-/* não recebem clique: o que estiver atrás do aviso continua funcionando */
+/* só o aviso segura o clique (o vão da pilha não): clicar nele nunca aciona um botão escondido atrás */
 .avisos-professor { position: fixed; right: 14px; z-index: 1300; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   width: min(340px, calc(100vw - 28px)); pointer-events: none; }
-.aviso-professor { display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 10px 14px; border: 1px solid var(--borda-forte); border-radius: 12px;
+.aviso-professor { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 10px 14px; border: 1px solid var(--borda-forte); border-radius: 12px;
   background: linear-gradient(var(--superficie-3), var(--superficie-3)), var(--fundo); color: var(--texto); font-size: 13px; line-height: 1.4; box-shadow: 0 10px 28px rgba(3,5,16,.5); overflow-wrap: anywhere; animation: rise .25s ease both; }
 .aviso-professor > div { min-width: 0; }
+.aviso-professor button { display: grid; place-items: center; width: 28px; height: 28px; margin: -5px -8px -5px 0; padding: 0; flex: none; border: 0; border-radius: 8px; background: none; color: var(--texto-3); cursor: pointer; }
+.aviso-professor button svg { color: inherit !important; }
+.aviso-professor button:hover { color: var(--texto); background: var(--cartao-forte); }
+.aviso-professor button:focus-visible { outline: 2px solid var(--ciano); outline-offset: 1px; }
 .aviso-professor b, .aviso-professor span { display: block; }
 .aviso-professor span { color: var(--texto-2); }
 .aviso-professor svg { flex: none; color: var(--ciano); }
