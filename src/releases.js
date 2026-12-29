@@ -6,13 +6,13 @@ export const RELEASES = [
     'Os avisos rápidos ficam empilhados abaixo do cabeçalho e não cobrem mais os botões "Situação" e "Mais".',
     'Quando um aluno pede ajuda, o nome dele aparece no aviso.',
     'Resumo automático e Situação da turma viraram um cartão só, com botão para ver aluno por aluno.',
-    'Conexão, Erros recentes e Ações administrativas ficam juntos em "Manutenção", no fim da coluna.',
+    'O menu ganhou "Relatórios" (planilha, PDF, boletim e retrospectiva) e "Manutenção" (conexão, erros, ações administrativas e backup). O Monitoramento ficou só com a aula.',
     'Em telas menores, os alunos aparecem antes dos cartões de apoio.',
     'O tour do aluno mostra onde ficam Loja e Hall mesmo com o grupo Perfil recolhido.',
   ], highlights: [
     'Quem precisa de ajuda aparece num lugar só.',
     'Os avisos não cobrem mais os botões do topo.',
-    'Ferramentas técnicas ficam em "Manutenção".',
+    'Relatórios e Manutenção agora têm página própria no menu.',
   ] },
   { version: '1.15.0', title: 'Tudo no lugar', date: '2026-12-29', changes: [
     'A coluna da direita da aula ficou só com o que ajuda na aula: Nyx, pedir ajuda, próximos passos, desempenho e tutorial de teclado. O resto continua no menu.',

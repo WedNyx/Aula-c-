@@ -168,8 +168,14 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .painel-monitor { display: flex; align-items: flex-start; gap: 14px; max-width: 1180px; margin: 0 auto; padding: 4px 14px 14px; }
 .painel-monitor-lado { width: 300px; flex: 0 0 300px; }
 .painel-monitor-meio { flex: 1 1 420px; min-width: 0; }
-.painel-monitor .cardfx > :is(h3, h4) { margin-top: 0; }
-.painel-monitor-grupo { margin: 22px 4px 0; font-size: 13px; font-weight: 600; color: var(--texto-3); }
+:is(.painel-monitor, .painel-pagina) .cardfx > :is(h3, h4) { margin-top: 0; }
+.painel-pagina { max-width: 1180px; margin: 0 auto; padding: 18px 14px 90px; }
+.painel-pagina > header h2 { margin: 0; font-family: var(--titulo); font-size: 24px; color: var(--ouro-claro); }
+.painel-pagina > header p { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; color: var(--texto-3); max-width: 70ch; }
+.painel-pagina-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 14px; align-items: start; }
+.conexao-problema { border-color: var(--perigo) !important; font-size: 13px; }
+.conexao-problema b { color: var(--perigo); }
+.conexao-problema p { margin: 4px 0 10px; line-height: 1.45; color: var(--texto-2); }
 /* sem largura para as duas colunas, os alunos vêm primeiro e os cartões de apoio descem */
 @media (max-width: 985px) {
   .painel-monitor { flex-direction: column; align-items: stretch; }

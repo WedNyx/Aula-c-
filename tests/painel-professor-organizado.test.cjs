@@ -1,5 +1,5 @@
 // Painel do professor (v1.16.0): avisos empilhados abaixo do cabeçalho sem cobrir botões, pedido de
-// ajuda separado de dificuldade, lista única "Quem precisa de você" e Manutenção agrupada.
+// ajuda separado de dificuldade, lista única "Quem precisa de você", Relatórios e Manutenção em página própria.
 const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginTeacher, loginNewStudent } = require('./helpers.cjs');
 
 const aluno = (kv, name, extra) => {
@@ -44,10 +44,20 @@ const abrir = async (browser, kv, viewport) => {
   check('O motivo de cada aluno continua na janela Situação', (await page.locator('text=Código sem erros até agora.').count()) > 0);
   await page.locator('h2:has-text("Situação da turma") + button').click();
 
-  const ordem = await page.evaluate(() => [...document.querySelectorAll('.painel-monitor-lado h4')].map(h => h.textContent));
-  const m = ordem.indexOf('Manutenção');
-  check('Manutenção reúne Conexão, Erros recentes e Ações administrativas no fim',
-    m > 0 && ['Conexão', 'Erros recentes', 'Ações administrativas'].every((n, i) => ordem[m + 1 + i]?.includes(n)) && ordem.length === m + 4, ordem.join(' | '));
+  // cada assunto na sua página: o Monitoramento só tem a aula
+  const titulos = () => page.evaluate(() => [...document.querySelectorAll('.painel-monitor-lado h4, .painel-pagina h4')].map(h => h.textContent).join(' | '));
+  const noMonitor = await titulos();
+  check('Monitoramento sem relatórios nem manutenção', noMonitor.includes('Lista de Chamada') && !/Boletim|Retrospectiva|Conexão|Erros recentes|administrativas|Backup/.test(noMonitor), noMonitor);
+  await page.click('.dashboard-sidebar-item:has-text("Relatórios")');
+  await page.waitForSelector('.painel-pagina h2:has-text("Relatórios")');
+  const relatorios = await titulos();
+  check('Relatórios reúne planilha/PDF, boletim e retrospectiva', ['Planilha', 'Boletim', 'Retrospectiva'].every(n => relatorios.includes(n)), relatorios);
+  await page.click('.dashboard-sidebar-item:has-text("Manutenção")');
+  await page.waitForSelector('.painel-pagina h2:has-text("Manutenção")');
+  const manutencao = await titulos();
+  check('Manutenção reúne conexão, erros, ações e backup', ['Conexão', 'Erros recentes', 'Ações administrativas', 'Backup completo'].every(n => manutencao.includes(n)), manutencao);
+  await page.click('.dashboard-sidebar-item:has-text("Monitoramento")');
+  await page.waitForSelector('.fila-ajuda-app');
   const largura = await page.evaluate(() => ['.teacher-lobby', '.fila-ajuda-app'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().right)));
   check('Portões alinhado com os outros cartões', Math.abs(largura[0] - largura[1]) <= 1, largura.join(' / '));
 

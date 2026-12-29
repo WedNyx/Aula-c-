@@ -7271,6 +7271,8 @@ function TeacherView({ onLogout, teacherAuth }) {
   };
   const dot = (on) => (<span style={{ width:9, height:9, borderRadius:"50%", background:on?"#34d399":"var(--texto-4)", display:"inline-block", marginRight:6, boxShadow:on?"0 0 6px #34d399":"none", ...(on?{animation:"live-dot 2s ease-in-out infinite"}:{}) }}/>);
 
+  // banco ou IA com problema de verdade: avisa no Monitoramento e no menu, porque o cartão Conexão mora em Manutenção
+  const conexaoComProblema = !!diag && (diag.hasStorage === false || diag.hasAI === false || (diag.storageHealth?.activeBackend === "firebase" ? diag.storageHealth?.firebase?.available === false : Number(diag.storageHealth?.supabase?.percent) >= 85));
   const teacherSidebarGroups = [
     { id:"overview", label:"Visão geral", items:[
       { id:"monitor", label:"Monitoramento", icon:<ItemIcon id="monitor" />, active:tab==="monitor", onClick:()=>setTab("monitor"), teacherTour:"monitor" },
@@ -7289,6 +7291,10 @@ function TeacherView({ onLogout, teacherAuth }) {
       { id:"music", label:"Música da turma", icon:<ItemIcon id="music" />, active:tab==="music", onClick:()=>setTab("music"), teacherTour:"music" },
       { id:"reminders", label:"Avisos programados", icon:<ItemIcon id="reminders" />, active:tab==="reminders", onClick:()=>setTab("reminders"), teacherTour:"reminders" },
       { id:"notes", label:"Anotações", icon:<ItemIcon id="notes" />, onClick:()=>setShowTeacherNotes(true), teacherTour:"notes" },
+    ]},
+    { id:"admin", label:"Administração", items:[
+      { id:"reports", label:"Relatórios", icon:<ItemIcon id="reports" />, active:tab==="reports", onClick:()=>setTab("reports"), teacherTour:"reports" },
+      { id:"maintenance", label:"Manutenção", icon:<ItemIcon id="maintenance" />, badge:conexaoComProblema ? "!" : null, active:tab==="maintenance", onClick:()=>setTab("maintenance"), teacherTour:"maintenance" },
     ]},
   ];
 
@@ -7390,7 +7396,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       )}
 
       {/* filtro de turno (vale para monitoramento, chamada, situação e feedback) */}
-      {tab!=="code" && tab!=="materials" && (
+      {!["code","materials","reports","maintenance"].includes(tab) && (
         <div data-tour-prof="turma" style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px", display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
           <span style={{ color:"var(--texto-3)", fontSize:13 }}>Turma:</span>
           <button onClick={()=>setShiftFilter("all")} style={styles.tab(shiftFilter==="all")}>Todas ({students.length})</button>
@@ -7593,108 +7599,18 @@ function TeacherView({ onLogout, teacherAuth }) {
         </div>
       )}
 
-      {/* ─────────── MONITORAMENTO ─────────── */}
-      {tab==="monitor" && (
-        <div className="painel-monitor">
-          {/* esquerda */}
-          <div className="side-col painel-monitor-lado">
-            {/* Nyx de olho na turma */}
-            <div className="cardfx nyx-de-olho" style={styles.card}>
-              <NyxRobot state={needHelp.length>0 ? "error" : shown.length>0 ? "ok" : "idle"} size={52} showName={false} />
-              <div>
-                <b>Nyx de olho</b>
-                <p>{needHelp.length>0 || filaAjuda.length>0 ? "Tem aluno precisando de você." : shown.length > 0 ? "Turma indo bem! Ninguém travado no momento." : "Aguardando alunos entrarem..."}</p>
-                {lastUpdate && <small>Atualizado às {lastUpdate}</small>}
-              </div>
-            </div>
-
-            {/* Chamada — separada por turno */}
-            <CollapsibleCard title="📋 Lista de Chamada" dataTourProf="chamada" headerRight={<>
-              <span style={styles.badge("#34d399")}>{present} online / {shown.length}</span>
-              <button onClick={async ()=>{ await Promise.all(shown.map(s=>setKeyboardLaunch(s.shift, s.name, teacherAuth))); flashMgmt(`⌨️ Tutorial de teclado aberto pra ${shown.length} aluno(s).`); }} style={{ ...styles.btn("#22d3ee"), padding:"5px 10px", fontSize:12 }} title="Abre o tutorial de teclado na tela de todos os alunos filtrados">⌨️ Abrir teclado pra todos</button>
-            </>}>
-              {shown.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno na chamada ainda.</p> : (
-                chamadaGroups.map((g, gi) => (
-                  <div key={g.shift.id} style={{ marginTop: gi>0 ? 18 : 0, paddingTop: gi>0 ? 16 : 0, borderTop: gi>0 ? "1px solid var(--borda)" : "none" }}>
-                    <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, flexWrap:"wrap" }}>
-                      <b style={{ color:"var(--texto)", fontSize:14 }}>{g.shift.emoji} {g.shift.label}</b>
-                      <span style={styles.badge("#34d399")}>{g.online} online / {g.list.length}</span>
-                      <button onClick={()=>toggleKeyboardLock(g.shift.id)}
-                        title={keyboardLocks[g.shift.id] ? "Libera o editor de código dos alunos dessa turma" : "Congela o editor de código dos alunos dessa turma (ex: pra pedir atenção)"}
-                        style={{ ...styles.btn(keyboardLocks[g.shift.id] ? "#f87171" : "#3b2a58"), padding:"3px 9px", fontSize:11.5 }}>
-                        {keyboardLocks[g.shift.id] ? "🔒 Teclado travado" : "🔓 Travar teclado"}
-                      </button>
-                    </div>
-                    {g.list.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
-                      <>
-                        <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:10 }}>
-                          <span style={styles.badge("#34d399")}>✅ {g.present.length} presente{g.present.length!==1?"s":""}</span>
-                          <span style={styles.badge("#fbbf24")}>⚠ {g.idle.length} sem atividade</span>
-                          <span style={styles.badge("#f87171")}>❌ {g.absent.length} falta{g.absent.length!==1?"s":""}</span>
-                        </div>
-                        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(210px,1fr))", gap:8 }}>
-                          {g.list.map((s, tileIdx)=>{
-                            const st = attStatus(s);
-                            const late = (st==="present"||st==="idle") && isLate(s);
-                            const stColor = late?"#fb923c":st==="present"?"#34d399":st==="idle"?"#fbbf24":"#f87171";
-                            const stLabel = late?"⏰ Atrasado":st==="present"?"✅ Presente":st==="idle"?"⚠ Sem atividade":"❌ Falta";
-                            return (
-                              <div key={s.name} className="tilefx" style={{ background:"var(--superficie)", border:`1px solid ${st==="absent"?"#3f2530":"var(--borda)"}`, borderRadius:8, padding:"8px 10px", opacity:st==="absent"?0.7:1, animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
-                                <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                                  <Avatar cfg={s.avatar} size={28} />
-                                  <span style={{ fontSize:14, flex:1 }}>{dot(isOnline(s))}{s.name}</span>
-                                  <span style={{ color:"var(--texto-4)", fontSize:11 }}>{hhmm(s.joinedAt)}</span>
-                                </div>
-                                <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, flexWrap:"wrap" }}>
-                                  <span style={styles.badge(stColor)}>{stLabel}</span>
-                                  {st==="idle" && (
-                                    nudged[s.name]
-                                      ? <span style={{ color:"#34d399", fontSize:11, fontWeight:600 }}>aviso enviado ✓</span>
-                                      : <button onClick={()=>nudgeStudent(s)} style={{ background:"transparent", color:"#fbbf24", border:"1px solid #fbbf24", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>👀 Enviar aviso</button>
-                                  )}
-                                  {st!=="present" && (
-                                    <button onClick={()=>markPresentToday(s)} title="Marca a presença de hoje na mão (dia de filme, passeio, atividade sem computador...) — conta como presente normal, sem atraso" style={{ background:"transparent", color:"#34d399", border:"1px solid #34d399", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>✅ Marcar presente</button>
-                                  )}
-                                  {st==="present" && (
-                                    <button onClick={()=>unmarkPresentToday(s)} title="Marcar falta, mesmo se houve acesso ao perfil. A correção manual tem prioridade." style={{ background:"transparent", color:"var(--texto-3)", border:"1px solid #56407e", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>Tirar presença</button>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ))
-              )}
-            </CollapsibleCard>
-
+      {/* ─────────── RELATÓRIOS: o que sai da plataforma para o professor, os alunos e as famílias ─────────── */}
+      {tab==="reports" && (
+        <div className="painel-pagina">
+          <header><h2>Relatórios</h2><p>Planilha, material de estudo, boletim para as famílias e a retrospectiva dos alunos.</p></header>
+          <div className="painel-pagina-grade">
             <div data-tour-prof="exportar" className="cardfx" style={styles.card}>
-              <h4 style={{ color:"#fbbf24", marginBottom:10, fontSize:14 }}>📊 Turma hoje</h4>
-              {/* conta só quem entrou HOJE — no dia seguinte, antes de alguém entrar, fica tudo no 0.
-                  "No Resumo"/"Na Atividade" saíram: o resumo/atividade agora chegam quietos pelo
-                  Caderno, sem tirar ninguém da fase "Codando" — só "Concluído" (doneAt de hoje)
-                  ainda muda, quando o aluno termina a atividade enviada. */}
-              {["coding","done"].map(p=>(
-                <div key={p} style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
-                  <span style={{ color:phaseColor(p), fontSize:13 }}>{phaseLabel(p)}</span>
-                  <span style={styles.badge(phaseColor(p))}>{todayStudents.filter(s=>dayPhase(s)===p).length}</span>
-                </div>
-              ))}
-              <hr style={{ borderColor:"var(--borda)", margin:"8px 0" }}/>
-              <div style={{ display:"flex", justifyContent:"space-between" }}>
-                <span style={{ color:"var(--texto-3)", fontSize:13 }}>Média de hoje</span>
-                <span style={{ color:"#34d399", fontWeight:700 }}>{(() => {
-                  const done = todayStudents.filter(s => s.score!=null && isSameDayTs(s.doneAt));
-                  return done.length > 0 ? Math.round(done.reduce((a,s)=>a+s.score,0)/done.length)+" pts" : "—";
-                })()}</span>
-              </div>
+              <h4 style={{ color:"#fbbf24", marginBottom:10, fontSize:14 }}>📊 Planilha e material de estudo</h4>
               <button onClick={exportCSV} style={{ ...styles.btnGhost, width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Baixa uma planilha colorida e organizada por turno (abre no Excel), com presenças, notas e situação de cada aluno (sem a turma de teste)">
                 ⬇️ Exportar planilha (Excel)
               </button>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginTop:8 }}>
-                <span style={{ color:"var(--texto-4)", fontSize:11 }}>PDF de:</span>
+                <span style={{ color:"var(--texto-3)", fontSize:11 }}>PDF de:</span>
                 {[{ id:"all", emoji:"🏫", label:"Todas" }, ...activeTurmas].map(sh => (
                   <button key={sh.id} onClick={()=>setPdfScope(sh.id)} style={{ background: pdfScope===sh.id ? "linear-gradient(135deg,var(--roxo),#9333ea)" : "var(--superficie)", color: pdfScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${pdfScope===sh.id?"var(--roxo)":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
                 ))}
@@ -7703,27 +7619,11 @@ function TeacherView({ onLogout, teacherAuth }) {
                 {pdfGenerating ? "⏳ Gerando PDF..." : "📄 Exportar PDF (códigos + explicações)"}
               </button>
               {pdfMsg && <p style={{ color: pdfMsg.startsWith("✅") ? "#34d399" : "#f87171", fontSize:11.5, marginTop:6 }}>{pdfMsg}</p>}
-              <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btnGhost, width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:backupBusy?0.7:1 }} title="Baixa um arquivo com TUDO (alunos, notas, presenças, códigos, configurações) — guarde antes de resetar ou trocar de cidade">
-                {backupBusy ? "⏳ Gerando backup..." : "📦 Baixar backup completo"}
-              </button>
             </div>
-
-            <CollapsibleCard title="📖 Conteúdo de hoje" dataTourProf="conteudo-auto">
-              {activeTurmas.map((t, i) => {
-                const content = contentFor(t.id);
-                return content
-                  ? <p key={t.id} style={{ color:"#34d399", fontSize:13, fontWeight:600, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: {content}</p>
-                  : <p key={t.id} style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
-              })}
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
-              <button style={{ ...styles.btn("#c084fc"), padding:"6px 12px", fontSize:13, marginTop:8, width:"100%", opacity:genName?0.6:1 }} onClick={generateContentNameFiltered} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo"}</button>
-              {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{nameMsg}</p>}
-            </CollapsibleCard>
-
-            <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim">
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
+            <CollapsibleCard title="💌 Boletim pros responsáveis" color="#f9a8d4" dataTourProf="boletim" defaultOpen>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:"0 0 8px" }}>Um PDF com uma página por aluno, em linguagem simples pra família: presenças, o que aprendeu, medalhas e um recado do Nyx. Bom pra mandar pra casa no fim do mês. Pra gerar de 1 aluno só, selecione ele no Monitoramento e use o botão no painel de Gerenciar aluno.</p>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", alignItems:"center", marginBottom:8 }}>
-                <span style={{ color:"var(--texto-4)", fontSize:11 }}>Boletim de:</span>
+                <span style={{ color:"var(--texto-3)", fontSize:11 }}>Boletim de:</span>
                 {[{ id:"all", emoji:"🏫", label:"Todos" }, ...activeTurmas].map(sh => (
                   <button key={sh.id} onClick={()=>setBoletimScope(sh.id)} style={{ background: boletimScope===sh.id ? "linear-gradient(135deg,#ec4899,#be185d)" : "var(--superficie)", color: boletimScope===sh.id ? "#fff" : "var(--texto-3)", border:`1px solid ${boletimScope===sh.id?"#ec4899":"var(--borda)"}`, borderRadius:8, padding:"3px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>{sh.emoji} {sh.label}</button>
                 ))}
@@ -7735,8 +7635,8 @@ function TeacherView({ onLogout, teacherAuth }) {
               {boletimMsg && <p style={{ color: boletimMsg.startsWith("✅") ? "#34d399" : boletimMsg.startsWith("❌") ? "#f87171" : "#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{boletimMsg}</p>}
             </CollapsibleCard>
 
-            <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro">
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
+            <CollapsibleCard title="🎁 Retrospectiva do mês" color="#c4b5fd" dataTourProf="retro" defaultOpen>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:"0 0 8px" }}>Libere no fim do mês: cada aluno vê uma tela especial com os números dele (linhas de código, presenças, conquistas...). Cada um vê a sua uma vez só.</p>
               {activeTurmas.map(sh => {
                 const on = !!(meta.retro || {})[sh.id];
                 return (
@@ -7747,23 +7647,16 @@ function TeacherView({ onLogout, teacherAuth }) {
                 );
               })}
             </CollapsibleCard>
+          </div>
+        </div>
+      )}
 
-            {commonErrorsToday.length > 0 && (
-              <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
-                <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
-                <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
-                <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-                  {commonErrorsToday.slice(0, 6).map(c => (
-                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
-                      <span style={{ color:"var(--texto)", fontSize:12 }}>{c.label}</span>
-                      <span style={{ background:"#f8717122", border:"1px solid #f87171", color:"#f87171", borderRadius:20, padding:"1px 9px", fontSize:11, fontWeight:800 }}>{c.count} aluno{c.count>1?"s":""}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            <h4 className="painel-monitor-grupo">Manutenção</h4>
-            <CollapsibleCard title="🔧 Conexão" alertOpen={!!diag && (diag.hasStorage === false || diag.hasAI === false || (diag.storageHealth?.activeBackend === "firebase" ? diag.storageHealth?.firebase?.available === false : Number(diag.storageHealth?.supabase?.percent) >= 85))}>
+      {/* ─────────── MANUTENÇÃO: saúde da plataforma, separada da aula ─────────── */}
+      {tab==="maintenance" && (
+        <div className="painel-pagina">
+          <header><h2>Manutenção</h2><p>Para conferir se a plataforma está funcionando bem. No dia a dia da aula você não precisa daqui.</p></header>
+          <div className="painel-pagina-grade">
+            <CollapsibleCard title="🔧 Conexão" defaultOpen>
               {diag ? (
                 <div style={{ color:"var(--texto-2)", lineHeight:1.7 }}>
                   <div>
@@ -7815,7 +7708,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                         {percent != null && percent >= 85 && <p role="alert" style={{ color:"#fca5a5", fontSize:11.5, margin:"7px 0 0" }}>🚨 Banco quase cheio. Faça um backup e libere espaço ou aumente o plano.</p>}
                         {percent != null && percent >= 70 && percent < 85 && <p style={{ color:"#fde68a", fontSize:11.5, margin:"7px 0 0" }}>⚠ O uso está aumentando. Vale revisar arquivos e dados antigos.</p>}
                         {!health.available && health.error && <p style={{ color:"#fbbf24", fontSize:11, margin:"7px 0 0" }}>{health.error}</p>}
-                        {!usingFirebase && health.limitSource === "free-plan-default" && <p style={{ color:"var(--texto-4)", fontSize:10.5, margin:"6px 0 0" }}>Referência atual do plano grátis: 500 MB. Em outro plano, configure SUPABASE_DATABASE_LIMIT_MB na Vercel.</p>}
+                        {!usingFirebase && health.limitSource === "free-plan-default" && <p style={{ color:"var(--texto-3)", fontSize:10.5, margin:"6px 0 0" }}>Referência atual do plano grátis: 500 MB. Em outro plano, configure SUPABASE_DATABASE_LIMIT_MB na Vercel.</p>}
                       </div>
                     );
                   })()}
@@ -7914,7 +7807,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                     </div>
                   )}
                 </div>
-              ) : <span style={{ color:"var(--texto-4)" }}>verificando...</span>}
+              ) : <span style={{ color:"var(--texto-3)" }}>verificando...</span>}
               <div style={{display:"flex",gap:6,marginTop:8,flexWrap:"wrap",alignItems:"center"}}>
                 <button style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:12 }} onClick={()=>{ setDbSetupSQL(null); setDbSetupMsg(""); diagnose(teacherAuth).then(setDiag); load(); }}>↻ Verificar agora</button>
                 <button style={{...styles.btn("#34d399"),padding:"4px 10px",fontSize:12,opacity:dbSetupLoading?0.6:1}} onClick={setupDb} disabled={dbSetupLoading}>{dbSetupLoading?"...":"🔧 Inicializar banco"}</button>
@@ -7924,21 +7817,21 @@ function TeacherView({ onLogout, teacherAuth }) {
               )}
             </CollapsibleCard>
 
-            <CollapsibleCard title="🚨 Erros recentes" color="#f87171" headerRight={
+            <CollapsibleCard defaultOpen title="🚨 Erros recentes" color="#f87171" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadRecentErrors} disabled={errorsLoading}>{errorsLoading ? "..." : "↻ Verificar"}</button>
             }>
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.6, margin:"0 0 8px" }}>
                 Erros de JS que quebraram sozinhos na tela de algum aluno ou sua, e avisos do sistema (como uma questão de prova/atividade gerada sem gabarito válido), sem precisar que ninguém perceba e avise. Não mostra código nem dado pessoal — só a mensagem, de onde veio e quando.
               </p>
               {recentErrors === null ? (
-                <p style={{ color:"var(--texto-4)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
+                <p style={{ color:"var(--texto-3)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
               ) : recentErrors.length === 0 ? (
                 <p style={{ color:"#34d399", fontSize:12.5 }}>✅ Nenhum erro registrado.</p>
               ) : (
                 <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:260, overflowY:"auto" }}>
                   {recentErrors.map((e, i) => (
                     <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"8px 10px" }}>
-                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-4)", marginBottom:3 }}>
+                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-3)", marginBottom:3 }}>
                         <span>{e.role === "student" ? "🧑‍🎓 aluno" : e.role === "teacher" ? "🧑‍🏫 professor" : e.role === "sistema" ? "⚠️ aviso do sistema" : "❔ anônimo"} · {e.url || "?"}</span>
                         <span>{e.at ? new Date(e.at).toLocaleString("pt-BR") : "?"}</span>
                       </div>
@@ -7949,21 +7842,21 @@ function TeacherView({ onLogout, teacherAuth }) {
               )}
             </CollapsibleCard>
 
-            <CollapsibleCard title="🔐 Ações administrativas" color="#c084fc" headerRight={
+            <CollapsibleCard defaultOpen title="🔐 Ações administrativas" color="#c084fc" headerRight={
               <button style={{ ...styles.btnGhost, padding:"3px 10px", fontSize:11.5 }} onClick={loadAdminLog} disabled={adminLogLoading}>{adminLogLoading ? "..." : "↻ Verificar"}</button>
             }>
-              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.6, margin:"0 0 8px" }}>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.6, margin:"0 0 8px" }}>
                 Toda ação que exigiu a senha do professor (apagar, travar teclado, mudar configuração de turma etc.) — pra você saber quando a senha foi usada e pra quê, mesmo que não tenha sido você.
               </p>
               {adminLog === null ? (
-                <p style={{ color:"var(--texto-4)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
+                <p style={{ color:"var(--texto-3)", fontSize:12 }}>Clique em "↻ Verificar" pra carregar.</p>
               ) : adminLog.length === 0 ? (
                 <p style={{ color:"#34d399", fontSize:12.5 }}>✅ Nenhuma ação registrada ainda.</p>
               ) : (
                 <div style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:260, overflowY:"auto" }}>
                   {adminLog.map((a, i) => (
                     <div key={i} style={{ background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"8px 10px" }}>
-                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-4)", marginBottom:3 }}>
+                      <div style={{ display:"flex", justifyContent:"space-between", gap:8, fontSize:10.5, color:"var(--texto-3)", marginBottom:3 }}>
                         <span>{a.action} · {a.ip || "?"}</span>
                         <span>{a.at ? new Date(a.at).toLocaleString("pt-BR") : "?"}</span>
                       </div>
@@ -7973,6 +7866,151 @@ function TeacherView({ onLogout, teacherAuth }) {
                 </div>
               )}
             </CollapsibleCard>
+
+            <div className="cardfx" style={styles.card}>
+              <h4 style={{ color:"#34d399", marginBottom:6, fontSize:14 }}>📦 Backup completo</h4>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:0 }}>Um arquivo com tudo: alunos, notas, presenças, códigos e configurações. Guarde antes de resetar ou trocar de cidade.</p>
+              <button onClick={exportBackup} disabled={backupBusy} style={{ ...styles.btnGhost, width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:backupBusy?0.7:1 }} title="Baixa um arquivo com TUDO (alunos, notas, presenças, códigos, configurações) — guarde antes de resetar ou trocar de cidade">
+                {backupBusy ? "⏳ Gerando backup..." : "📦 Baixar backup completo"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────── MONITORAMENTO ─────────── */}
+      {tab==="monitor" && (
+        <div className="painel-monitor">
+          {/* esquerda */}
+          <div className="side-col painel-monitor-lado">
+            {/* Nyx de olho na turma */}
+            <div className="cardfx nyx-de-olho" style={styles.card}>
+              <NyxRobot state={needHelp.length>0 ? "error" : shown.length>0 ? "ok" : "idle"} size={52} showName={false} />
+              <div>
+                <b>Nyx de olho</b>
+                <p>{needHelp.length>0 || filaAjuda.length>0 ? "Tem aluno precisando de você." : shown.length > 0 ? "Turma indo bem! Ninguém travado no momento." : "Aguardando alunos entrarem..."}</p>
+                {lastUpdate && <small>Atualizado às {lastUpdate}</small>}
+              </div>
+            </div>
+
+            {conexaoComProblema && (
+              <div className="cardfx conexao-problema" style={styles.card} role="alert">
+                <b>A conexão precisa de atenção</b>
+                <p>O banco de dados ou a IA do Nyx não está respondendo como deveria.</p>
+                <button type="button" className="botao pequeno" onClick={()=>setTab("maintenance")}>Ver em Manutenção</button>
+              </div>
+            )}
+
+            {/* Chamada — separada por turno */}
+            <CollapsibleCard title="📋 Lista de Chamada" dataTourProf="chamada" headerRight={<>
+              <span style={styles.badge("#34d399")}>{present} online / {shown.length}</span>
+              <button onClick={async ()=>{ await Promise.all(shown.map(s=>setKeyboardLaunch(s.shift, s.name, teacherAuth))); flashMgmt(`⌨️ Tutorial de teclado aberto pra ${shown.length} aluno(s).`); }} style={{ ...styles.btn("#22d3ee"), padding:"5px 10px", fontSize:12 }} title="Abre o tutorial de teclado na tela de todos os alunos filtrados">⌨️ Abrir teclado pra todos</button>
+            </>}>
+              {shown.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno na chamada ainda.</p> : (
+                chamadaGroups.map((g, gi) => (
+                  <div key={g.shift.id} style={{ marginTop: gi>0 ? 18 : 0, paddingTop: gi>0 ? 16 : 0, borderTop: gi>0 ? "1px solid var(--borda)" : "none" }}>
+                    <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, flexWrap:"wrap" }}>
+                      <b style={{ color:"var(--texto)", fontSize:14 }}>{g.shift.emoji} {g.shift.label}</b>
+                      <span style={styles.badge("#34d399")}>{g.online} online / {g.list.length}</span>
+                      <button onClick={()=>toggleKeyboardLock(g.shift.id)}
+                        title={keyboardLocks[g.shift.id] ? "Libera o editor de código dos alunos dessa turma" : "Congela o editor de código dos alunos dessa turma (ex: pra pedir atenção)"}
+                        style={{ ...styles.btn(keyboardLocks[g.shift.id] ? "#f87171" : "#3b2a58"), padding:"3px 9px", fontSize:11.5 }}>
+                        {keyboardLocks[g.shift.id] ? "🔒 Teclado travado" : "🔓 Travar teclado"}
+                      </button>
+                    </div>
+                    {g.list.length===0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
+                      <>
+                        <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:10 }}>
+                          <span style={styles.badge("#34d399")}>✅ {g.present.length} presente{g.present.length!==1?"s":""}</span>
+                          <span style={styles.badge("#fbbf24")}>⚠ {g.idle.length} sem atividade</span>
+                          <span style={styles.badge("#f87171")}>❌ {g.absent.length} falta{g.absent.length!==1?"s":""}</span>
+                        </div>
+                        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(210px,1fr))", gap:8 }}>
+                          {g.list.map((s, tileIdx)=>{
+                            const st = attStatus(s);
+                            const late = (st==="present"||st==="idle") && isLate(s);
+                            const stColor = late?"#fb923c":st==="present"?"#34d399":st==="idle"?"#fbbf24":"#f87171";
+                            const stLabel = late?"⏰ Atrasado":st==="present"?"✅ Presente":st==="idle"?"⚠ Sem atividade":"❌ Falta";
+                            return (
+                              <div key={s.name} className="tilefx" style={{ background:"var(--superficie)", border:`1px solid ${st==="absent"?"#3f2530":"var(--borda)"}`, borderRadius:8, padding:"8px 10px", opacity:st==="absent"?0.7:1, animationDelay:`${Math.min(tileIdx*45, 500)}ms` }}>
+                                <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                                  <Avatar cfg={s.avatar} size={28} />
+                                  <span style={{ fontSize:14, flex:1 }}>{dot(isOnline(s))}{s.name}</span>
+                                  <span style={{ color:"var(--texto-4)", fontSize:11 }}>{hhmm(s.joinedAt)}</span>
+                                </div>
+                                <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, flexWrap:"wrap" }}>
+                                  <span style={styles.badge(stColor)}>{stLabel}</span>
+                                  {st==="idle" && (
+                                    nudged[s.name]
+                                      ? <span style={{ color:"#34d399", fontSize:11, fontWeight:600 }}>aviso enviado ✓</span>
+                                      : <button onClick={()=>nudgeStudent(s)} style={{ background:"transparent", color:"#fbbf24", border:"1px solid #fbbf24", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>👀 Enviar aviso</button>
+                                  )}
+                                  {st!=="present" && (
+                                    <button onClick={()=>markPresentToday(s)} title="Marca a presença de hoje na mão (dia de filme, passeio, atividade sem computador...) — conta como presente normal, sem atraso" style={{ background:"transparent", color:"#34d399", border:"1px solid #34d399", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>✅ Marcar presente</button>
+                                  )}
+                                  {st==="present" && (
+                                    <button onClick={()=>unmarkPresentToday(s)} title="Marcar falta, mesmo se houve acesso ao perfil. A correção manual tem prioridade." style={{ background:"transparent", color:"var(--texto-3)", border:"1px solid #56407e", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:600, cursor:"pointer" }}>Tirar presença</button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+            </CollapsibleCard>
+
+            <div className="cardfx" style={styles.card}>
+              <h4 style={{ color:"#fbbf24", marginBottom:10, fontSize:14 }}>📊 Turma hoje</h4>
+              {/* conta só quem entrou HOJE — no dia seguinte, antes de alguém entrar, fica tudo no 0.
+                  "No Resumo"/"Na Atividade" saíram: o resumo/atividade agora chegam quietos pelo
+                  Caderno, sem tirar ninguém da fase "Codando" — só "Concluído" (doneAt de hoje)
+                  ainda muda, quando o aluno termina a atividade enviada. */}
+              {["coding","done"].map(p=>(
+                <div key={p} style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                  <span style={{ color:phaseColor(p), fontSize:13 }}>{phaseLabel(p)}</span>
+                  <span style={styles.badge(phaseColor(p))}>{todayStudents.filter(s=>dayPhase(s)===p).length}</span>
+                </div>
+              ))}
+              <hr style={{ borderColor:"var(--borda)", margin:"8px 0" }}/>
+              <div style={{ display:"flex", justifyContent:"space-between" }}>
+                <span style={{ color:"var(--texto-3)", fontSize:13 }}>Média de hoje</span>
+                <span style={{ color:"#34d399", fontWeight:700 }}>{(() => {
+                  const done = todayStudents.filter(s => s.score!=null && isSameDayTs(s.doneAt));
+                  return done.length > 0 ? Math.round(done.reduce((a,s)=>a+s.score,0)/done.length)+" pts" : "—";
+                })()}</span>
+              </div>
+            </div>
+
+            <CollapsibleCard title="📖 Conteúdo de hoje" dataTourProf="conteudo-auto">
+              {activeTurmas.map((t, i) => {
+                const content = contentFor(t.id);
+                return content
+                  ? <p key={t.id} style={{ color:"#34d399", fontSize:13, fontWeight:600, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: {content}</p>
+                  : <p key={t.id} style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin: i===0?0:"4px 0 0" }}>{t.emoji} {t.label}: ainda não definido</p>;
+              })}
+              <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"8px 0 0" }}>Programe o exemplo na aba <b>Meu código</b> e gere um nome automático. (Se ainda não programou, uso o código dos alunos.)</p>
+              <button style={{ ...styles.btn("#c084fc"), padding:"6px 12px", fontSize:13, marginTop:8, width:"100%", opacity:genName?0.6:1 }} onClick={generateContentNameFiltered} disabled={genName}>{genName?"Gerando...":"✨ Gerar nome do conteúdo"}</button>
+              {nameMsg && <p style={{ color:nameMsg.startsWith("✅")?"#34d399":"#fbbf24", fontSize:12, marginTop:8, lineHeight:1.5 }}>{nameMsg}</p>}
+            </CollapsibleCard>
+
+            {commonErrorsToday.length > 0 && (
+              <div className="cardfx" style={{ ...styles.card, fontSize:12 }}>
+                <h4 style={{ color:"#f87171", fontSize:13, marginBottom:6 }}>🩹 Erros mais comuns agora</h4>
+                <p style={{ color:"var(--texto-4)", fontSize:11.5, lineHeight:1.5, margin:"0 0 8px" }}>Baseado na última verificação do Nyx em cada aluno — bom pra saber o que reforçar no fechamento da aula.</p>
+                <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+                  {commonErrorsToday.slice(0, 6).map(c => (
+                    <div key={c.label} title={c.names.join(", ")} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--superficie)", border:"1px solid var(--borda)", borderRadius:8, padding:"6px 10px" }}>
+                      <span style={{ color:"var(--texto)", fontSize:12 }}>{c.label}</span>
+                      <span style={{ background:"#f8717122", border:"1px solid #f87171", color:"#f87171", borderRadius:20, padding:"1px 9px", fontSize:11, fontWeight:800 }}>{c.count} aluno{c.count>1?"s":""}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* direita */}
