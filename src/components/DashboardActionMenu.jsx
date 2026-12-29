@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function DashboardActionMenu({label="Mais",icon="•••",ariaLabel="Abrir menu",align="right",children}) {
+export function DashboardActionMenu({label="Mais",icon="•••",ariaLabel="Abrir menu",align="right",tourMenu,children}) {
   const [open,setOpen]=useState(false);
   const rootRef=useRef(null);
   useEffect(()=>{
@@ -10,7 +10,7 @@ export function DashboardActionMenu({label="Mais",icon="•••",ariaLabel="Ab
     return()=>{document.removeEventListener("keydown",close);document.removeEventListener("pointerdown",close);};
   },[open]);
   return <div ref={rootRef} className="dashboard-action-menu">
-    <button type="button" className="dashboard-action-menu-trigger" aria-expanded={open} aria-haspopup="menu" aria-label={ariaLabel} onClick={()=>setOpen(value=>!value)}><span aria-hidden="true">{icon}</span><span>{label}</span></button>
+    <button type="button" className="dashboard-action-menu-trigger" aria-expanded={open} aria-haspopup="menu" aria-label={ariaLabel} data-tour-menu={tourMenu} data-tour-dica={tourMenu?`Fica no menu "${label}".`:undefined} onClick={()=>setOpen(value=>!value)}><span aria-hidden="true">{icon}</span><span>{label}</span></button>
     {open&&<div role="menu" className={`dashboard-action-menu-panel dashboard-action-menu-panel--${align}`} onClick={event=>{if(event.target.closest("button"))setOpen(false);}}>{children}</div>}
   </div>;
 }

@@ -8,6 +8,8 @@ import { CeuNoturno } from './components/CeuNoturno.jsx'
 import { PlatformStatusBar } from './components/PlatformStatusBar.jsx'
 import './sentry.js'
 import { AppErrorBoundary } from './components/AppErrorBoundary.jsx'
+// por último: ajusta para o celular o que os outros estilos definem
+import './celular.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

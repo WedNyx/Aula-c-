@@ -8,7 +8,7 @@ const app = fs.readFileSync(path.join(root, "src/App.jsx"), "utf8");
 const css = fs.readFileSync(path.join(root, "src/theme.css"), "utf8");
 const codeLab = fs.readFileSync(path.join(root, "src/components/CodeLab.jsx"), "utf8");
 // a navegação móvel do professor foi extraída pro componente compartilhado DashboardMobileNav
-// (usado tanto pelo professor quanto pelo aluno) — a classe "teacher-mobile-tabs" continua
+// (usado tanto pelo professor quanto pelo aluno) — a lista "menu-celular-lista"
 // existindo, só que agora é renderizada lá, não mais direto em App.jsx
 const dashboardSidebar = fs.readFileSync(path.join(root, "src/components/DashboardSidebar.jsx"), "utf8");
 
@@ -18,13 +18,13 @@ const check = (name, condition) => {
   else { fail++; console.log(`❌ ${name}`); }
 };
 
-check("painel completo do professor tem navegação própria no celular", dashboardSidebar.includes("teacher-mobile-tabs") && app.includes("DashboardMobileNav"));
+check("painel completo do professor tem navegação própria no celular", dashboardSidebar.includes("menu-celular-lista") && app.includes("DashboardMobileNav"));
 for (const area of ["Monitoramento", "Meu código", "Calendário", "Feedback", "Prova", "Quiz"]) {
   check(`menu móvel mantém acesso a ${area}`, app.includes(`>${area}`) || app.includes(` ${area}`));
 }
 // O cabeçalho redesenhado mantém a classe móvel e acrescenta sua classe visual própria.
 check("cabeçalho do aluno usa layout móvel", /className="[^"]*mobile-app-header[^"]*" style=\{styles\.header\}/.test(app));
-check("cabeçalho do professor usa layout móvel", app.includes('className="mobile-app-header" style={{ ...styles.header'));
+check("cabeçalho do professor usa layout móvel", app.includes('className="mobile-app-header cabecalho-professor" style={{ ...styles.header'));
 check("editor do aluno pode encolher abaixo da largura fixa de desktop", app.includes('className="code-main-col" style={{ flex:"1 1 560px"'));
 check("editor do professor pode encolher no celular", codeLab.includes('className="code-main-col"'));
 check("grades de duas colunas têm variante móvel", (app.match(/className="mobile-grid-2"/g) || []).length >= 6);

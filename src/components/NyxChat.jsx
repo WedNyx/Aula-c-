@@ -55,13 +55,13 @@ Se o professor perguntar como chamar a atenção da turma ou controlar os duelos
 
   return (
     <>
-      <button data-tour={dataTour} onClick={()=>setOpen(o=>!o)} title="Conversar com o Nyx"
+      <button className="bolha-nyx" data-tour={dataTour} onClick={()=>setOpen(o=>!o)} title="Conversar com o Nyx"
         style={{ position:"fixed", right:18, bottom:18, zIndex:900, width:46, height:46, borderRadius:"50%", border:"none", cursor:"pointer", background:`linear-gradient(135deg, ${accent}, ${shade(accent,-0.25)})`, boxShadow:`0 6px 22px ${accent}66`, display:"flex", alignItems:"center", justifyContent:"center" }}>
         {open ? <span style={{ fontSize:20, lineHeight:1, color:"#fff" }}>✕</span> : <NyxRobot state="idle" size={34} showName={false} gear={gear} />}
         {!open && <span style={{ position:"absolute", top:-4, right:-2, background:"#34d399", borderRadius:10, fontSize:9, fontWeight:900, color:"#03301f", padding:"2px 6px" }}>NYX</span>}
       </button>
       {open && (
-        <div className="pop" style={{ position:"fixed", right:18, bottom:88, zIndex:900, width:"min(370px, calc(100vw - 36px))", height:"min(460px, calc(100vh - 120px))", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:18, boxShadow:"0 24px 60px rgba(0,0,0,.55)", display:"flex", flexDirection:"column", overflow:"hidden" }}>
+        <div className="pop janela-nyx" style={{ position:"fixed", right:18, bottom:88, zIndex:900, width:"min(370px, calc(100vw - 36px))", height:"min(460px, calc(100vh - 120px))", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:18, boxShadow:"0 24px 60px rgba(0,0,0,.55)", display:"flex", flexDirection:"column", overflow:"hidden" }}>
           <div style={{ padding:"8px 14px", borderBottom:"1px solid var(--borda)", display:"flex", alignItems:"center", gap:10, background:"var(--superficie)" }}>
             <NyxRobot state="idle" size={30} showName={false} gear={gear} />
             <div>
