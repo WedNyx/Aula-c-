@@ -42,6 +42,23 @@
 [data-tema="algodao"] { --giro: 38; --sat: 1.1; --cartao-giro: 20; }
 [data-tema="carmesim"] { --giro: 62; --sat: 1.15; --cartao-giro: 50; --cartao-sat: .9; }
 [data-tema="prisma"] { --sat: .55; --cartao-sat: .2; --cartao-alfa: .78; }
+[data-tema="sonhos"] { --giro: 0; --cartao-giro: -6; }
+[data-tema="lua"] { --giro: -48; --sat: 1.05; --cartao-giro: -48; }
+[data-tema="taverna"] { --giro: 120; --cartao-giro: 118; --cartao-sat: .9; }
+[data-tema="sombrio"] { --giro: 60; --sat: 1.1; --cartao-giro: 0; --cartao-sat: .55; }
+/* fundo claro: os cartões continuam escuros, então precisam ser cheios para o texto não sumir */
+[data-tema="claro"] { --cartao-alfa: .97; }
 [data-tema="classico"] { --cartao-alfa: 1; --vidro: 0px; }
+/* imagem de fundo: tela deitada (pc) e em pé (cel); o véu escurece para o texto ler bem */
+[data-tema="sonhos"] { --tema-pc: url(/temas/sonhos-pc.webp); --tema-cel: url(/temas/sonhos-cel.webp); --tema-veu: rgb(18 12 50 / .58); }
+[data-tema="algodao"] { --tema-pc: url(/temas/algodao-pc.webp); --tema-cel: url(/temas/algodao-cel.webp); --tema-veu: rgb(24 12 48 / .62); }
+[data-tema="lua"] { --tema-pc: url(/temas/lua-pc.webp); --tema-cel: url(/temas/lua-cel.webp); --tema-veu: rgb(5 10 24 / .35); --tema-pos: center top; }
+[data-tema="carmesim"] { --tema-pc: url(/temas/carmesim-pc.webp); --tema-cel: url(/temas/carmesim-cel.webp); --tema-veu: rgb(12 4 16 / .55); }
+[data-tema="celestial"] { --tema-pc: url(/temas/celestial.svg); --tema-cel: url(/temas/celestial.svg); --tema-veu: transparent; --tema-tam: 520px auto; --tema-rep: repeat; }
+[data-tema="prisma"] { --tema-pc: url(/temas/prisma-pc.webp); --tema-cel: url(/temas/prisma-cel.webp); --tema-veu: rgb(4 4 10 / .6); }
+[data-tema="floresta"] { --tema-pc: url(/temas/floresta-pc.webp); --tema-cel: url(/temas/floresta-cel.webp); --tema-veu: rgb(3 14 10 / .66); }
+[data-tema="mar"] { --tema-pc: url(/temas/mar-pc.webp); --tema-cel: url(/temas/mar-cel.webp); --tema-veu: rgb(2 14 30 / .62); }
+[data-tema="taverna"] { --tema-pc: url(/temas/taverna-pc.webp); --tema-cel: url(/temas/taverna-cel.webp); --tema-veu: rgb(14 7 2 / .55); }
+[data-tema="sombrio"] { --tema-pc: url(/temas/sombrio-pc.webp); --tema-cel: url(/temas/sombrio-cel.webp); --tema-veu: rgb(8 4 10 / .55); }
 @media (prefers-reduced-transparency: reduce) { :root { --cartao-alfa: 1; --vidro: 0px; } }
 

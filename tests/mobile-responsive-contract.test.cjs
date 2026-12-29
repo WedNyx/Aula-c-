@@ -24,7 +24,7 @@ for (const area of ["Monitoramento", "Meu código", "Calendário", "Feedback", "
 }
 // O cabeçalho redesenhado mantém a classe móvel e acrescenta sua classe visual própria.
 check("cabeçalho do aluno usa layout móvel", /className="[^"]*mobile-app-header[^"]*" style=\{styles\.header\}/.test(app));
-check("cabeçalho do professor usa layout móvel", app.includes('className="mobile-app-header cabecalho-professor" style={{ ...styles.header'));
+check("cabeçalho do professor usa layout móvel", app.includes('className="mobile-app-header cabecalho-professor barra-topo" style={{ ...styles.header'));
 check("editor do aluno pode encolher abaixo da largura fixa de desktop", app.includes('className="code-main-col" style={{ flex:"1 1 560px"'));
 check("editor do professor pode encolher no celular", codeLab.includes('className="code-main-col"'));
 check("grades de duas colunas têm variante móvel", (app.match(/className="mobile-grid-2"/g) || []).length >= 6);

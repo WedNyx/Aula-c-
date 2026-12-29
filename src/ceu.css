@@ -13,3 +13,13 @@ body:has(.calm) .estrela-brilho { animation: none !important; }
 
 /* no celular a lua encolhe e sai de trás do cabeçalho */
 @media (max-width: 760px) { .ceu .lua { width: 96px; right: 4vw; top: 70px; opacity: .8; } }
+
+/* temas com imagem: a foto toma o lugar das estrelas, da lua e das colinas */
+[data-tema] .ceu > * { display: none; }
+[data-tema] .ceu::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--tema-veu, transparent), var(--tema-veu, transparent)), var(--tema-pc, none);
+  background-size: auto, var(--tema-tam, cover); background-repeat: no-repeat, var(--tema-rep, no-repeat); background-position: center, var(--tema-pos, center); }
+@media (max-aspect-ratio: 4/5) { [data-tema] .ceu::before { background-image: linear-gradient(var(--tema-veu, transparent), var(--tema-veu, transparent)), var(--tema-cel, none); } }
+@media (prefers-reduced-transparency: reduce) { [data-tema] .ceu::before { background-image: none; } }
+body:has(.high-contrast) .ceu::before { background-image: none !important; }
+/* nas telas de trabalho a lua fica mais apagada, para não disputar com o que está na frente */
+body:has(.dashboard-page-with-sidebar, .nav-aluno-celular) .ceu .lua { opacity: .45; }

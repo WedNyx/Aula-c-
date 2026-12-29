@@ -1,0 +1,41 @@
+/* ---------- Barra de cima conforme o clima de Brasília ----------
+   data-clima (dia/noite + céu) e data-temperatura ficam no <html>, ver src/lib/clima.ts.
+   --ceu-a → --ceu-b é o céu; a ponta direita esquenta ou esfria com a temperatura.
+   Tons sempre escuros (até .37 de luz) para o texto claro continuar fácil de ler. */
+.barra-topo { transition: background-color .6s ease; }
+[data-clima] .barra-topo { --texto-3: oklch(.86 .03 265); --texto-4: oklch(.82 .03 265); --nyx-muted: oklch(.86 .03 265);
+  background: var(--ceu-desenho, linear-gradient(transparent, transparent)), linear-gradient(100deg, var(--ceu-a), var(--ceu-b) 55%, var(--ceu-c, var(--ceu-b))) !important; }
+[data-clima="dia-limpo"] { --ceu-a: oklch(.33 .1 255); --ceu-b: oklch(.36 .09 235); }
+[data-clima="dia-nuvens"] { --ceu-a: oklch(.31 .035 255); --ceu-b: oklch(.36 .03 245); }
+[data-clima="dia-chuva"] { --ceu-a: oklch(.26 .05 250); --ceu-b: oklch(.31 .045 230); }
+[data-clima="noite-limpo"] { --ceu-a: oklch(.16 .06 285); --ceu-b: oklch(.21 .08 275);
+  --ceu-desenho: radial-gradient(1px 1px at 12% 30%, #fff9, transparent), radial-gradient(1.5px 1.5px at 31% 70%, #ffe9b0aa, transparent), radial-gradient(1px 1px at 47% 22%, #fff9, transparent), radial-gradient(1.5px 1.5px at 63% 62%, #fff8, transparent), radial-gradient(1px 1px at 82% 28%, #ffe9b0aa, transparent); }
+[data-clima="noite-nuvens"] { --ceu-a: oklch(.18 .025 275); --ceu-b: oklch(.23 .03 270); }
+[data-clima="noite-chuva"] { --ceu-a: oklch(.15 .04 255); --ceu-b: oklch(.2 .045 240); }
+[data-clima$="-chuva"] { --ceu-desenho: repeating-linear-gradient(105deg, rgb(200 225 255 / .09) 0 1px, transparent 1px 11px); }
+[data-clima][data-temperatura="quente"] { --ceu-c: oklch(.37 .11 50); }
+[data-clima][data-temperatura="frio"] { --ceu-c: oklch(.37 .07 205); }
+
+/* lembrete de água: pequeno, no canto, sem travar nada */
+.lembrete-agua { position: fixed; left: 14px; bottom: calc(var(--barra) + 12px); z-index: 60; width: min(320px, calc(100vw - 28px)); box-sizing: border-box; padding: 12px 14px;
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; color: var(--texto); background: oklch(.29 .06 235); border: 1px solid oklch(.6 .1 225); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+  animation: agua-chega .35s cubic-bezier(.2,.8,.2,1); }
+.lembrete-agua > svg { grid-row: 1 / 3; color: oklch(.84 .11 220); }
+.lembrete-agua strong { font-size: 14px; }
+.lembrete-agua p { margin: 0; font-size: 13px; line-height: 1.45; color: oklch(.9 .03 230); }
+.lembrete-agua div { grid-column: 2; display: flex; gap: 8px; margin-top: 8px; }
+.lembrete-agua button { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: oklch(.82 .11 220); color: oklch(.2 .05 240); }
+.lembrete-agua button + button { background: none; border-color: oklch(.6 .06 230); color: var(--texto); }
+.lembrete-agua button:focus-visible { outline: 2px solid var(--ouro-claro); outline-offset: 2px; }
+/* no computador ele cabe dentro da faixa de baixo e não cobre nada */
+@media (min-width: 1100px) {
+  .lembrete-agua { left: 8px; bottom: env(safe-area-inset-bottom, 0px); z-index: 7001; width: auto; height: 27px; padding: 0 4px 0 10px; display: flex; gap: 8px; border: 0; border-radius: 8px 8px 0 0; box-shadow: none; }
+  .lembrete-agua > svg { width: 17px; height: 17px; }
+  .lembrete-agua strong { font-size: 12.5px; }
+  .lembrete-agua p { display: none; }
+  .lembrete-agua div { margin: 0; gap: 4px; }
+  .lembrete-agua button { min-height: 21px; height: 21px; padding: 0 9px; border-radius: 6px; font-size: 12px; }
+}
+@keyframes agua-chega { from { opacity: 0; transform: translateY(10px); } }
+.calm .lembrete-agua { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lembrete-agua { animation: none; } .barra-topo { transition: none; } }

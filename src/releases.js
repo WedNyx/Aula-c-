@@ -1,5 +1,19 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.19.0', title: 'Temas, lua e clima', date: '2026-12-29', changes: [
+    'Nova janela "Tema e cores" com 12 temas, como Floresta encantada, Fundo do mar e Taverna. A página muda na hora, e o tema claro e as cores continuam lá.',
+    'Escolher uma cor agora pinta também cartões, botões e bordas, não só o fundo.',
+    'O professor também pode escolher um tema para o próprio painel, sem mudar o dos alunos.',
+    'Hora, clima e bateria ficam sempre à vista numa linha fina embaixo, mesmo com janelas e jogos abertos, sem cobrir nenhum botão.',
+    'Calendário lunar: a lua de hoje aparece na linha de baixo e no céu do site. Ao tocar nela, aparecem a fase e as próximas datas.',
+    'A barra de cima muda de cor com o clima de Brasília: sol, nuvens, chuva, dia, noite, calor e frio.',
+    'Em dias quentes, um lembrete pequeno convida o aluno a beber água. Ele não aparece durante a prova.',
+  ], highlights: [
+    '12 temas para escolher em Ajustes.',
+    'Calendário lunar na linha de baixo.',
+    'A barra de cima acompanha o clima de Brasília.',
+    'Lembrete de água em dias quentes.',
+  ] },
   { version: '1.18.0', title: 'Site arrumado no celular', date: '2026-12-29', changes: [
     'O menu do aluno fica preso embaixo no celular e continua à mão ao rolar a página.',
     'Hora, clima, bateria e versão dividem uma linha só. Antes a bateria aparecia cortada e a versão cobria botões.',

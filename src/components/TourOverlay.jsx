@@ -33,7 +33,7 @@ export const TOUR_STEPS = [
   { sel:'[data-tour="terminal"]', emoji:"⌨️", title:"Executar seu projeto", text:"Em C#, use dotnet run no terminal. Na Sala de Linguagens, esta área vira uma prévia própria para HTML, CSS e JavaScript, ou mostra a orientação de execução do PHP." },
   { sel:'[data-tour="salvar"]',   emoji:"📚", title:"Resumo da aula",        text:"Quando o professor enviar o material revisado, ele aparece no seu caderno com as seções e a atividade daquela aula." },
   { sel:'[data-tour="turma"]',    emoji:"📚", title:"Seu estudo",             text:"Aqui ficam os próximos passos, o seu desempenho e o tutorial de teclado. O caderno, a jornada, as conquistas e o ranking estão no menu da plataforma." },
-  { sel:'[data-tour="tema"]',     emoji:"🎨", title:"Tema do fundo",         text:"Prefere claro ou escuro? Troque aqui. E logo do lado tem o botão 🎨 Cores, pra pintar o fundo da cor que você quiser!" },
+  { sel:'[data-tour="tema"]',     emoji:"🎨", title:"Tema e cores",          text:"Escolha a cara do site: floresta, fundo do mar, taverna, noite lunar e outros. Também dá pra usar o tema claro ou pintar tudo com a cor que você quiser!" },
   { sel:'[data-tour="acessibilidade"]', emoji:"♿", title:"Deixe do seu jeito", text:"Letras maiores, eu lendo tudo em voz alta com a voz que você escolher, ou tela cheia — esses botões deixam a plataforma mais confortável pra você." },
 ];
 
@@ -90,6 +90,7 @@ export const TEACHER_TOUR_STEPS = [
   { tab:"monitor", sel:'[data-tour-prof="reset"]',        emoji:"🔄", title:"Resetar",               text:"Zera o dia da turma selecionada no filtro acima, pra começar uma aula nova do zero." },
   { tab:"monitor", sel:'[data-tour="saude-ia"]',          emoji:"📡", title:"Saúde da IA",           text:"O Gemini é a IA principal do Nyx. As bolinhas também mostram a saúde do Nemotron e do Laguna, usados como reservas — verde indica resposta normal e vermelho indica falha na última tentativa." },
   { tab:"monitor", sel:'[data-tour-prof="apoio-professor"]', emoji:"🧩", title:"Ajustes para você", text:"Em Meus apoios, você pode deixar o próprio painel mais calmo, facilitar a leitura, aumentar o contraste ou ampliar os controles. As escolhas ficam apenas no seu dispositivo." },
+  { tab:"monitor", sel:'[data-tour-prof="tema-professor"]', emoji:"🎨", title:"Tema e cores", text:"Escolha a cara do seu painel. O tema fica salvo neste aparelho e não muda o dos alunos." },
   { tab:"monitor", sel:'[data-tour="chat-prof"]',         emoji:"💬", title:"Fale comigo!",          text:"Dúvidas rápidas sobre a turma, ou comandos especiais como zek (chama atenção geral) e zeker (bloqueia duelos) — é só conversar comigo aqui." },
   { tab:"monitor", sel:'[data-tour-prof="sair"]',         emoji:"🚪", title:"Sair",                  text:"Esse tour eu mantenho sempre atualizado conforme novas funções chegam ao painel — pode chamar de novo quando quiser relembrar algo. Bom trabalho! 🚀" },
 ];
@@ -137,13 +138,14 @@ export function TourOverlay({ step, onNext, steps = TOUR_STEPS, canSpeak = false
     return () => { clearTimeout(t); clearTimeout(t2); cancelAnimationFrame(raf); };
   }, [step, s.sel]);
   const vw = typeof window !== "undefined" ? window.innerWidth : 1000;
-  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const faixa = typeof document !== "undefined" ? document.querySelector(".platform-status-bar")?.offsetHeight || 0 : 0;
+  const vh = (typeof window !== "undefined" ? window.innerHeight : 800) - faixa; // a faixa de baixo fica livre
   // embaixo do alvo se couber; senão em cima; se não couber em nenhum lado, encostada embaixo
   const below = rect ? rect.bottom + altura + 26 < vh : true;
   const tipTop = !rect ? vh/2 - altura/2 : below ? rect.bottom + 14 : rect.top - altura - 16 > 8 ? rect.top - altura - 16 : Math.max(8, vh - altura - 40);
   const tipLeft = rect ? Math.max(12, Math.min(rect.left + rect.width/2 - 170, vw - 356)) : 20;
   return (
-    <div style={{ position:"fixed", inset:0, zIndex:990 }}>
+    <div style={{ position:"fixed", inset:0, zIndex: rect && rect.top >= vh - 2 ? 7100 : 990 }}>
       {rect
         ? <div style={{ position:"fixed", top:rect.top-6, left:rect.left-6, width:rect.width+12, height:rect.height+12, borderRadius:14, border:"3px solid var(--roxo)", boxShadow:"0 0 0 9999px rgba(11,6,20,.78), 0 0 24px #c084fc88", transition: smooth ? "all .3s ease" : "none", pointerEvents:"none" }} />
         : <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.78)" }} />}

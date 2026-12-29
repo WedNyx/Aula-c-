@@ -12,6 +12,8 @@ import { codeBackupKey, saveCodeBackupLocal, loadCodeBackupLocal } from "./lib/c
 import { listPtVoices, bestPtVoice, useSpeech } from "./lib/speech.js";
 import { VoicePickerModal } from "./components/VoicePickerModal.jsx";
 import { ColorPickerModal } from "./components/ColorPickerModal.jsx";
+import { LembreteAgua } from "./components/LembreteAgua.jsx";
+import { aplicarTema } from "./lib/temas.ts";
 import { KEY_IMAGES, KeyVisual } from "./components/KeyVisual.jsx";
 import { NYX_ITEMS, DEFAULT_NYX_GEAR } from "./components/NyxRobot.jsx";
 import { NyxDisplay as NyxRobot } from "./components/NyxDisplay.jsx";
@@ -2236,6 +2238,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // theme ANTIGO em stateRef.current (o React ainda não re-renderizou) e salva por cima, apagando a
   // cor que acabou de ser escolhida — mesma classe de corrida já corrigida pro nyxPoints antes
   const setThemeAndSave = (t) => { setTheme(t); stateRef.current = { ...stateRef.current, theme: t }; persist({ theme: t }); };
+  useEffect(() => { aplicarTema(theme); return () => aplicarTema(null); }, [theme]);
   const handleNyxTheme = (t) => { setThemeAndSave(t); if (String(t).startsWith("#")) unlockAchievement("artista"); };
 
   // 🌟 portfólio público: só o próprio aluno liga (opt-in) — o professor pode desligar se precisar
@@ -3110,7 +3113,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     <div className={supportClass} style={styles.container}>
       <AchievementToast achievement={newAchievement} />
         {goalParty && !calmMode && <ConfettiParty level={goalParty} />}
-      <div style={styles.header}><span>🎉 Participação na Prova — {studentName}</span></div>
+      <div className="barra-topo" style={styles.header}><span>🎉 Participação na Prova — {studentName}</span></div>
       <div style={{ maxWidth:500, margin:"50px auto", textAlign:"center", padding:"0 16px" }}>
         <div style={{ background:"linear-gradient(135deg,#22d3ee,#0891b2)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #22d3ee44" }}>
           <div style={{ fontSize:52 }}>🎉</div>
@@ -3131,7 +3134,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     <div className={supportClass} style={styles.container}>
       <AchievementToast achievement={newAchievement} />
         {goalParty && !calmMode && <ConfettiParty level={goalParty} />}
-      <div style={styles.header}><span>🏆 Prova Concluída — {studentName}</span></div>
+      <div className="barra-topo" style={styles.header}><span>🏆 Prova Concluída — {studentName}</span></div>
       <div style={{ maxWidth:500, margin:"50px auto", textAlign:"center", padding:"0 16px" }}>
         <div style={{ background:"linear-gradient(135deg,#34d399,#16a34a)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #34d39944" }}>
           <div style={{ fontSize:52 }}>🏆</div>
@@ -3172,7 +3175,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // Modo Guiado normalmente — só perguntamos uma vez por prova (examOptIn começa null a cada nova)
   if (accessMode && examHappening && examOptIn == null && examEntered) return (
     <div className={supportClass} style={styles.container}>
-      <div style={styles.header}><span>📝 Prova da Turma — {studentName}</span></div>
+      <div className="barra-topo" style={styles.header}><span>📝 Prova da Turma — {studentName}</span></div>
       <div style={{ maxWidth:520, margin:"60px auto", textAlign:"center", padding:"0 16px" }}>
         <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #c084fc55" }}>
           <div style={{ fontSize:48 }}>🤔</div>
@@ -3196,7 +3199,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
   if (examInfo.status === 'review' && !(accessMode && examOptIn === false) && examEntered) return (
     <div className={supportClass} style={styles.container}>
-      <div style={styles.header}><span>📝 Revisão — {studentName}</span></div>
+      <div className="barra-topo" style={styles.header}><span>📝 Revisão — {studentName}</span></div>
       <div style={{ maxWidth:700, margin:"0 auto", padding:"22px 16px 36px" }}>
         <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:"24px 22px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
           <div style={{ fontSize:44 }}>📝</div>
@@ -3243,7 +3246,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const gQuestion = gq[examGuidedCurrentQ];
     return (
       <div className={supportClass} style={styles.container}>
-        <div style={styles.header}>
+        <div className="barra-topo" style={styles.header}>
           <span>🧩 Participação na Prova — {studentName}</span>
           <span style={{ color:"var(--texto-3)", fontSize:13 }}>Pergunta {examGuidedCurrentQ+1} de {gq.length}</span>
         </div>
@@ -3278,7 +3281,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const q = qs[examCurrentQ];
     return (
       <div className={supportClass} style={styles.container}>
-        <div style={styles.header}>
+        <div className="barra-topo" style={styles.header}>
           <span>🏆 Prova — {studentName}</span>
           <span style={{ color:"var(--texto-3)", fontSize:13 }}>Questão {examCurrentQ+1} de {qs.length}</span>
         </div>
@@ -3321,7 +3324,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   if (phase==="generating") return (
     <div className={supportClass} style={styles.container}>
       {routineBar}
-      <div style={styles.header}><span>⏳ Preparando — {studentName}</span></div>
+      <div className="barra-topo" style={styles.header}><span>⏳ Preparando — {studentName}</span></div>
       <div className="pop" style={{ maxWidth:440, margin:"70px auto", textAlign:"center", padding:24 }}>
         <NyxRobot state="thinking" size={116} showName={false} />
         <h2 style={{ color:"var(--roxo)", margin:"14px 0 6px" }}>Nyx está preparando seu conteúdo...</h2>
@@ -3345,7 +3348,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <div className={supportClass} style={styles.container}>
       {routineBar}
       {renderHiddenEggs()}
-        <div style={styles.header}><span>📚 Resumo da Aula — {studentName}</span></div>
+        <div className="barra-topo" style={styles.header}><span>📚 Resumo da Aula — {studentName}</span></div>
         <div style={{ maxWidth:740, margin:"0 auto", padding:`${scalePx(22)}px ${scalePx(16)}px ${scalePx(36)}px` }}>
           {/* topo em destaque */}
           <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:`${scalePx(24)}px ${scalePx(22)}px`, textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
@@ -3437,7 +3440,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {classFeedbackModal}
         <AchievementToast achievement={newAchievement} />
         {goalParty && !calmMode && <ConfettiParty level={goalParty} />}
-        <div style={styles.header}><span>📝 Atividade — {studentName}</span></div>
+        <div className="barra-topo" style={styles.header}><span>📝 Atividade — {studentName}</span></div>
         <div style={{ maxWidth:640, margin:"0 auto", padding:24 }}>
           <h2 style={{ color:"var(--roxo)", fontSize:scaleSize(20) }}>Atividade da Aula</h2>
           <p style={{ color:"var(--texto-3)", fontSize:scaleSize(13), marginBottom:16 }}>Baseada no código que você escreveu hoje! Marque a alternativa que você acha certa — o resultado só aparece depois de enviar.</p>
@@ -3506,7 +3509,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         {showErrorExplain && (
           <ErrorExplainModal sections={errorSections} encouragement={errorEncouragement} onClose={()=>setShowErrorExplain(false)} />
         )}
-        <div style={styles.header}>
+        <div className="barra-topo" style={styles.header}>
           <span>🎓 Aula Concluída — {studentName}</span>
           <button onClick={backToHome} style={{ background:"transparent", border:"1px solid var(--borda)", color:"var(--texto-3)", borderRadius:8, padding:"6px 12px", cursor:"pointer", fontSize:12.5, fontWeight:700 }}>← Voltar à tela inicial</button>
         </div>
@@ -3768,7 +3771,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <span style={{ color:"#fbbf24", fontSize:12.5, fontWeight:700 }}>{connected === false ? "📡 Nyx Eclipse · sem conexão" : "🔄 Nyx Eclipse · reconectando..."}</span>
         </div>
       )}
-      <div data-tour="perfil" className="mobile-app-header student-command-header" style={styles.header}>
+      <div data-tour="perfil" className="mobile-app-header student-command-header barra-topo" style={styles.header}>
         <div className="student-command-identity" style={{ display:"flex", alignItems:"center", gap:10 }}>
           <button onClick={()=>setShowAvatarEdit(true)} title="Editar meu boneco"
             style={{ background:"transparent", border:"none", padding:0, cursor:"pointer", position:"relative", lineHeight:0 }}>
@@ -3797,9 +3800,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 return <span key={key}><i className={recent&&h.ok?"online":recent?"offline":"waiting"}/>{label}</span>;
               })}
             </div>
-            <button type="button" onClick={()=>setThemeAndSave(theme==="light"?"dark":"light")}>{theme==="light"?"🌙 Usar tema escuro":"☀️ Usar tema claro"}</button>
-            <button type="button" onClick={()=>setShowColorPicker(true)}>🎨 Cores do painel</button>
-            {isSpartan && <button type="button" onClick={()=>setThemeAndSave(theme==="spartan"?(themeBeforeSpartan||"dark"):"spartan")}>{theme==="spartan"?"🎨 Tema normal":"🛡️ Tema Espartano"}</button>}
+            <button type="button" onClick={()=>setShowColorPicker(true)}>🎨 Tema e cores</button>
             <button type="button" onClick={toggleMuted}>{muted?"🔊 Ativar sons":"🔇 Silenciar sons"}</button>
             <button type="button" onClick={()=>{setLargeUiMode(!largeUiMode);try{localStorage.setItem("nyx_large_ui",!largeUiMode?"1":"0")}catch{}}}>♿ {largeUiMode?"Desativar letras maiores":"Ativar letras maiores"}</button>
             {ttsAllowed&&<button type="button" onClick={()=>setShowVoicePicker(true)}>🗣️ Escolher voz do Nyx</button>}
@@ -4754,7 +4755,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         {label:"Praticar digitação",help:"Faça uma Corrida de Digitação quando quiser.",done:typingRewardDay===todayKey()},
       ]} />}
       {showVoicePicker && <VoicePickerModal onClose={()=>setShowVoicePicker(false)} />}
-      {showColorPicker && <ColorPickerModal current={theme} onChoose={(t)=>{ handleNyxTheme(t); setShowColorPicker(false); }} onClose={()=>setShowColorPicker(false)} />}
+      {showColorPicker && <ColorPickerModal current={theme} espartano={isSpartan} onChoose={handleNyxTheme} onClose={()=>setShowColorPicker(false)} />}
+      <LembreteAgua pausado={examInfo.status === "active" || examInfo.status === "review"} />
       {showRace && <TypingRaceModal onClose={()=>setShowRace(false)} onFinish={finishTypingRace} />}
       {showLunarSanctuary && <LunarSanctuary studentName={studentName} shift={shift} nyxPoints={nyxPoints} nyxSpent={nyxSpent} achievements={achievements} gear={nyxGear} onClose={()=>setShowLunarSanctuary(false)} onAward={async(points)=>{ const s=stateRef.current; const np=(s.nyxPoints||0)+points; stateRef.current={...s,nyxPoints:np}; setNyxPoints(np); await persist({nyxPoints:np}); checkPointsAchievements(np); }} />}
       {showKnowledgeTest && (
@@ -4906,6 +4908,11 @@ function TeacherView({ onLogout, teacherAuth }) {
   // Em useLayoutEffect para rodar ANTES do passeio guiado rolar até o item que ele explica.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [tab]);
   const [showTeacherSupport, setShowTeacherSupport] = useState(false);
+  // tema do professor: fica neste aparelho e não mexe no dos alunos
+  const [temaProf, setTemaProf] = useState(() => { try { return localStorage.getItem("nyx_teacher_theme") || "dark"; } catch { return "dark"; } });
+  const [showTemas, setShowTemas] = useState(false);
+  useEffect(() => { aplicarTema(temaProf); return () => aplicarTema(null); }, [temaProf]);
+  const escolherTemaProf = t => { setTemaProf(t); try { localStorage.setItem("nyx_teacher_theme", t); } catch { /* sem armazenamento: vale só nesta visita */ } };
   const [teacherSupport, setTeacherSupport] = useState(() => {
     try { return JSON.parse(localStorage.getItem("nyx_teacher_self_support") || "{}"); }
     catch { return {}; }
@@ -7266,7 +7273,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     });
 
   const styles = {
-    container:{ minHeight:"100vh", background:PAGE_BG, color:"var(--texto)", fontFamily:FONT, paddingLeft: isMobileScreen ? 0 : 190 },
+    container:{ minHeight:"100vh", background:pageBgFor(temaProf), color:"var(--texto)", fontFamily:FONT, paddingLeft: isMobileScreen ? 0 : 190 },
     header:{ background:"oklch(.13 calc(.03 * var(--sat)) calc(288 + var(--giro)) / .8)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)", padding:"10px 18px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid var(--borda)", boxShadow:"0 1px 0 #fbbf2433, 0 8px 24px rgba(3,5,16,.35)", position:"sticky", top:0, zIndex:40, flexWrap:"wrap", gap:8 },
     card:{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", borderRadius:16, padding:16, margin:"10px 0", border:"1px solid var(--borda)", boxShadow:"0 8px 24px rgba(3,5,16,.35)", animation:"rise .35s ease both" },
     btn:(c)=>({ background:`linear-gradient(135deg, ${c}, ${shade(c,-0.18)})`, color:"#fff", border:"none", borderRadius:10, padding:"8px 16px", cursor:"pointer", fontWeight:800, boxShadow:`0 4px 14px ${c}44` }),
@@ -7344,7 +7351,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       <TeacherNyxAlertBubble students={students} checkins={checkinMap} helpNotice={helpNotice}
         onViewStudent={(student) => { setTab("monitor"); setSelected(studentKey(student)); window.setTimeout(()=>document.querySelector('[data-teacher-student-detail]')?.scrollIntoView({behavior:"smooth",block:"start"}),0); }}
       />
-      <div ref={teacherHeaderRef} className="mobile-app-header cabecalho-professor" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
+      <div ref={teacherHeaderRef} className="mobile-app-header cabecalho-professor barra-topo" style={{ ...styles.header, ...(tab==="code" ? { padding:"6px 14px" } : {}) }}>
         <div>
           <span className="shine" style={{ fontWeight:900, fontSize: tab==="code" ? 14 : 18, background:"linear-gradient(120deg,#fbbf24,#fb923c,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>👨‍🏫 Painel do Professor</span>
           <span style={{ color:"var(--texto-3)", marginLeft:12, fontSize:12 }}>
@@ -7371,9 +7378,10 @@ function TeacherView({ onLogout, teacherAuth }) {
         <div className="teacher-command-actions">
           <button data-tour-prof="situacao" className="teacher-command-primary" onClick={()=>setShowQuickStatus(true)} title="Veja rapidamente quem precisa de atenção">👀 Situação{needHelp.length>0?` (${needHelp.length})`:""}</button>
           {isMobileScreen&&<button className="teacher-command-mobile" onClick={()=>setForceFullMode(false)}>📱 Modo simples</button>}
-          <DashboardActionMenu label="Mais" icon="•••" ariaLabel="Abrir outras ações do professor" align="right" tourMenu="telao apoio-professor reset sair">
+          <DashboardActionMenu label="Mais" icon="•••" ariaLabel="Abrir outras ações do professor" align="right" tourMenu="telao apoio-professor tema-professor reset sair">
             {tab!=="code"&&<button type="button" data-tour-prof="telao" onClick={()=>setShowTelao(true)}>🖥️ Abrir Telão</button>}
             {tab!=="code"&&<button type="button" data-tour-prof="apoio-professor" onClick={()=>setShowTeacherSupport(true)}>🧩 Meus apoios</button>}
+            <button type="button" data-tour-prof="tema-professor" onClick={()=>setShowTemas(true)}>🎨 Tema e cores</button>
             {tab!=="code"&&<button type="button" onClick={()=>{const first=TEACHER_TOUR_STEPS[0];if(first.tab)setTab(first.tab);setProfTourStep(0);}}>🧭 Refazer tour</button>}
             {tab!=="code"&&<button type="button" className="danger" data-tour-prof="reset" onClick={()=>{setResetScope(shiftFilter);setConfirmReset(true);}} disabled={resetting}>{resetting?"Resetando...":"🔄 Resetar turma"}</button>}
             <button type="button" data-tour-prof="sair" onClick={onLogout}>↪ Sair da plataforma</button>
@@ -7385,6 +7393,7 @@ function TeacherView({ onLogout, teacherAuth }) {
           áreas do painel acessíveis sem obrigar o professor a voltar ao computador */}
       {isMobileScreen && <DashboardMobileNav ariaLabel="Áreas do painel do professor" groups={teacherSidebarGroups} />}
 
+      {showTemas && <ColorPickerModal current={temaProf} claro={false} onChoose={escolherTemaProf} onClose={()=>setShowTemas(false)} />}
       {showTeacherSupport && (
         <div role="dialog" aria-modal="true" aria-labelledby="teacher-support-title" onClick={()=>setShowTeacherSupport(false)} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(11,6,20,.82)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
           <div className="pop" onClick={event=>event.stopPropagation()} style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie))",border:"1px solid #4c356d",borderRadius:20,padding:20,width:"min(560px,100%)",boxShadow:"0 24px 70px rgba(0,0,0,.55)"}}>

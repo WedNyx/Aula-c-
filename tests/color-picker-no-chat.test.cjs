@@ -34,9 +34,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginNewStudent,
     // o seletor de cor agora fica dentro do menu "⚙️ Ajustes" do cabeçalho, não é mais um botão solto
     await page.click('button[aria-label="Abrir ajustes do painel do aluno"]');
     await page.waitForTimeout(300);
-    await page.click('button:has-text("🎨 Cores do painel")');
+    await page.click('button:has-text("Tema e cores")');
     await page.waitForTimeout(400);
-    check('O seletor de cor abre', (await page.locator('h2:has-text("Cor do fundo")').count()) > 0);
+    check('O seletor de cor abre', (await page.locator('h2:has-text("Tema e cores")').count()) > 0);
 
     // pega a contagem AQUI (não zero) — a "curiosidade do dia" automática, sem relação com cor,
     // pode ter chamado o Nyx sozinha no carregamento da página; o que importa é que ESCOLHER a cor
@@ -44,7 +44,8 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginNewStudent,
     const callsBeforeColor = claudePosts.length;
     await page.click('button[title="Verde"]');
     await page.waitForTimeout(1500);
-    check('O seletor fecha sozinho depois de escolher', (await page.locator('h2:has-text("Cor do fundo")').count()) === 0);
+    check('A janela fica aberta para experimentar outras cores', (await page.locator('h2:has-text("Tema e cores")').count()) > 0);
+    await page.click('.tema-janela .fechar-janela');
 
     // não fixa o turno: o app atribui o turno pela HORA REAL do relógio (loginNewStudent não
     // escolhe um turno explicitamente), então o aluno pode cair em matutino ou vespertino
