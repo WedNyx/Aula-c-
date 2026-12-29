@@ -3,7 +3,7 @@
    --ceu-a → --ceu-b é o céu; a ponta direita esquenta ou esfria com a temperatura.
    Tons sempre escuros (até .37 de luz) para o texto claro continuar fácil de ler. */
 .barra-topo { transition: background-color .6s ease; }
-[data-clima] .barra-topo { --texto-3: oklch(.86 .03 265); --texto-4: oklch(.82 .03 265);
+[data-clima] .barra-topo { --texto-3: oklch(.86 .03 265); --texto-4: oklch(.82 .03 265); --nyx-muted: oklch(.86 .03 265);
   background: var(--ceu-desenho, linear-gradient(transparent, transparent)), linear-gradient(100deg, var(--ceu-a), var(--ceu-b) 55%, var(--ceu-c, var(--ceu-b))) !important; }
 [data-clima="dia-limpo"] { --ceu-a: oklch(.33 .1 255); --ceu-b: oklch(.36 .09 235); }
 [data-clima="dia-nuvens"] { --ceu-a: oklch(.31 .035 255); --ceu-b: oklch(.36 .03 245); }
