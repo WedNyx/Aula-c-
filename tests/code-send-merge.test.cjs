@@ -85,7 +85,7 @@ class Program
   await loginTeacher(pageT);
   await pageT.click('text=Monitoramento');
   await pageT.waitForTimeout(500);
-  const monitorCard = pageT.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = pageT.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await pageT.waitForTimeout(700);
   // clicar no nome do aluno não seleciona mais — precisa abrir o menu "•••" do aluno e escolher

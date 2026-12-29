@@ -20,7 +20,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
 
   await page.click('text=Monitoramento');
   await page.waitForTimeout(500);
-  const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(900);
   check('Grade de alunos aparece com hover', (await page.locator('text=AlunoA').count()) > 0);

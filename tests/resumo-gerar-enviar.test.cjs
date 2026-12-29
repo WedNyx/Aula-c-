@@ -42,7 +42,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   // 2) abrir o caderno do professor e conferir que aparece lá
   await ritmoCard.locator('button:has-text("📖 Abrir histórico de resumos")').click();
   await pageT.waitForTimeout(600);
-  check('Modal do Caderno do professor abre e mostra o resumo', (await pageT.locator('text=📒 Meu caderno').count()) > 0);
+  check('Modal do Caderno do professor abre e mostra o resumo', (await pageT.locator('h2:has-text("Meu caderno")').count()) > 0);
   await pageT.click('text=✕');
   await pageT.waitForTimeout(300);
 

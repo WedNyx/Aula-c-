@@ -22,7 +22,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   const bgOf = async (locator) => locator.evaluate(el => getComputedStyle(el).background || getComputedStyle(el).backgroundColor);
 
   // painel "Gerenciar aluno"
-  const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(700);
   await page.click('button[aria-label="Abrir opções de AlunoPaleta"]');

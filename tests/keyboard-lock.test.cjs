@@ -36,7 +36,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   await loginTeacher(pageT);
   await pageT.click('text=Monitoramento');
   await pageT.waitForTimeout(500);
-  const monitorCard = pageT.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = pageT.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await pageT.waitForTimeout(500);
 
@@ -46,7 +46,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   // cartão no lugar da chamada (aí nunca abria a lista e o botão de travar não era encontrado)
   const matutinoGroup = pageT.locator('div:has(> b:has-text("☀️ Matutino")):has(> button:has-text("eclado"))').first();
   if ((await matutinoGroup.count()) === 0) {
-    await pageT.click('button:has-text("📋 Lista de Chamada")');
+    await pageT.click('.painel-monitor-lado button:has-text("Lista de Chamada")');
     await pageT.waitForTimeout(300);
   }
 

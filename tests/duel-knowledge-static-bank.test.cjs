@@ -60,8 +60,8 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, closeStudentOver
   const callsBeforeDuel = claudePrompts.length;
   await page.click('button[data-tour="games"]');
   await page.waitForTimeout(300);
-  // .first() pq "⚔️ Duelo" é substring de "🤝⚔️ Duelo em Dupla" também
-  await page.locator('button:has-text("⚔️ Duelo")').first().click();
+  // .first() pq "Duelo" é substring de "Duelo em Dupla" também
+  await page.locator('div.pop button:has-text("Duelo")').first().click();
   await page.waitForTimeout(500);
   check('Abrir o Duelo NÃO chamou o Nyx', claudePrompts.length === callsBeforeDuel, JSON.stringify(claudePrompts.slice(callsBeforeDuel)));
 

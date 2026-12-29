@@ -65,7 +65,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await loginTeacher(page2);
   await page2.click('text=Monitoramento');
   await page2.waitForTimeout(500);
-  const monitorCard = page2.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page2.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page2.waitForTimeout(900);
   check('Aluno formato BEM antigo aparece sem quebrar', (await page2.locator('text=AlunoAntigo').count()) > 0);

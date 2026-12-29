@@ -40,7 +40,7 @@ const abrir = async (browser, kv, viewport) => {
   check('Erro no código não é chamado de "pedido de ajuda"', (await page.locator('text=/pedidos? de ajuda:/').count()) === 0);
 
   await page.click('.resumo-turma button:has-text("Ver aluno por aluno")');
-  await page.waitForSelector('text=👀 Situação da turma');
+  await page.waitForSelector('h2:has-text("Situação da turma")');
   check('O motivo de cada aluno continua na janela Situação', (await page.locator('text=Código sem erros até agora.').count()) > 0);
   await page.locator('h2:has-text("Situação da turma") + button').click();
 
@@ -76,7 +76,7 @@ const abrir = async (browser, kv, viewport) => {
       const caixa = el => el.getBoundingClientRect();
       const els = [...document.querySelectorAll('.aviso-professor')];
       const avisos = els.map(caixa);
-      const botoes = [...document.querySelectorAll('.teacher-command-actions button')].map(caixa);
+      const botoes = [...document.querySelectorAll('.teacher-command-actions button, [data-tour-prof="turma"] button')].map(caixa);
       const bate = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       return {
         n: avisos.length, cobre: avisos.some(a => botoes.some(b => bate(a, b))),
@@ -84,7 +84,7 @@ const abrir = async (browser, kv, viewport) => {
         seguraClique: els.every((el, i) => el.contains(document.elementFromPoint(avisos[i].left + 30, avisos[i].top + avisos[i].height / 2))),
       };
     });
-    check(`Avisos não cobrem os botões do topo nem uns aos outros (${nome})`, r.n === 2 && !r.cobre && !r.sobrepoe, JSON.stringify(r));
+    check(`Avisos não cobrem os botões do topo, os de turma nem uns aos outros (${nome})`, r.n === 2 && !r.cobre && !r.sobrepoe, JSON.stringify(r));
     check(`Clicar no aviso não aciona um botão escondido atrás (${nome})`, r.seguraClique);
     await p.click('.aviso-professor.ajuda button[aria-label="Fechar aviso"]', { timeout: 3000 });
     check(`O X fecha só aquele aviso (${nome})`, (await p.locator('.aviso-professor.ajuda').count()) === 0 && (await p.locator('.aviso-professor.dificuldade').count()) === 1);

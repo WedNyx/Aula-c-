@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState } from "react";
 import { materialSelectionDefaults, materialSelectionSummary, selectMaterialParts } from "../lib/materialDelivery.js";
 
@@ -7,7 +8,7 @@ export function MaterialDeliveryModal({ material, turmaLabel, busy, onClose, onC
   const selected=selectMaterialParts(material,selection);
   const box={background:"var(--superficie)",border:"1px solid var(--borda)",borderRadius:11,padding:11,color:"var(--texto-2)",display:"flex",gap:9,alignItems:"flex-start"};
   return <div style={{position:"fixed",inset:0,zIndex:1300,background:"#0b0614dd",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}><div className="pop" role="dialog" aria-modal="true" aria-labelledby="delivery-title" style={{width:"min(680px,100%)",maxHeight:"90vh",overflowY:"auto",background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid #22d3ee66",borderRadius:20,padding:20}}>
-    <div style={{display:"flex",justifyContent:"space-between",gap:12}}><div><h2 id="delivery-title" style={{margin:0,color:"var(--texto)",fontSize:19}}>📤 Escolher o que enviar</h2><p style={{color:"var(--texto-3)",fontSize:12.5,margin:"4px 0 14px"}}>Turma: {turmaLabel}. O material original continuará completo.</p></div><button disabled={busy} onClick={onClose} style={{background:"none",border:0,color:"var(--texto-3)",fontSize:22,cursor:"pointer"}}>✕</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",gap:12}}><div><TituloJanela icone="enviar" id="delivery-title">Escolher o que enviar</TituloJanela><p style={{color:"var(--texto-3)",fontSize:12.5,margin:"4px 0 14px"}}>Turma: {turmaLabel}. O material original continuará completo.</p></div><button disabled={busy} onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button></div>
     <fieldset disabled={busy} style={{border:0,padding:0,margin:0,display:"grid",gap:8}}>
       {material.intro&&<label style={box}><input type="checkbox" checked={selection.intro} onChange={()=>setSelection(s=>({...s,intro:!s.intro}))}/><span><b>Introdução</b><small style={{display:"block",marginTop:3}}>{material.intro}</small></span></label>}
       {(material.secoes||[]).map((section,index)=><label key={`s-${index}`} style={box}><input type="checkbox" checked={selection.sections.includes(index)} onChange={()=>toggleIndex("sections",index)}/><span><b>Seção {index+1}: {section.titulo}</b><small style={{display:"block",marginTop:3}}>{section.explicacao}</small></span></label>)}

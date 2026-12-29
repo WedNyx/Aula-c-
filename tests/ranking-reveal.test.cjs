@@ -64,7 +64,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   // o badge 🏆 individual por tile CONTINUA existindo (coexiste com a revelação, não foi removido)
   await page.click('text=Monitoramento');
   await page.waitForTimeout(500);
-  const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(700);
   check('O badge 🏆 individual por tile continua aparecendo (coexiste com a revelação)', (await page.locator('text=/· Nota 100/').count()) > 0);

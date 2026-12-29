@@ -197,7 +197,7 @@ export function ErrorExplainModal({ sections, encouragement, onClose }) {
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:`1px solid ${accent}55`, borderRadius:22, padding:"26px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:`0 24px 70px rgba(0,0,0,.55), 0 0 50px ${accent}22` }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
           <span style={{ color:"var(--texto-4)", fontSize:12, fontWeight:700, letterSpacing:0.5 }}>{onFinal ? "Pronto!" : `Questão ${step+1} de ${total}`}</span>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:20, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
 
         <div style={{ textAlign:"center" }}>

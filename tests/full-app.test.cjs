@@ -82,7 +82,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, lo
   check('Tela de "Resumo da sua aula" NÃO aparece mais (entrega é silenciosa)', (await a.locator('text=Resumo da sua aula').count()) === 0);
   await a.click('button[data-tour="caderno"]');
   await a.waitForTimeout(600);
-  check('Resumo apareceu no Caderno do aluno depois do professor liberar', (await a.locator('text=📒 Meu caderno').count()) > 0);
+  check('Resumo apareceu no Caderno do aluno depois do professor liberar', (await a.locator('h2:has-text("Meu caderno")').count()) > 0);
 
   check('Sem erro de JS no fluxo completo do aluno', errA.length === 0, errA.slice(0, 3).join(' | '));
   await ctxA.close();

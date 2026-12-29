@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { listStudents, getTeacherMeta } from "../storage.js";
@@ -38,8 +39,8 @@ export function AchievementsModal({ unlocked, onClose, isLangRoom }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#f59e0b)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🎖️ Conquistas</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="achievements">Conquistas</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>{unlocked.filter(id=>list.some(a=>a.id===id)).length} de {list.length} desbloqueadas</p>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))", gap:10 }}>
@@ -157,8 +158,8 @@ export function RankingModal({ shift, myName, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:440, width:"100%", maxHeight:"85vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#22d3ee,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Ranking da Turma</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="ranking">Ranking da Turma</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Os 5 com melhor desempenho: notas das atividades, prova e poucos erros de código — não é sobre pontos do Nyx</p>
         {loading ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Carregando...</p> : top.length === 0 ? (

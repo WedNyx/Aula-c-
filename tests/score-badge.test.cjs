@@ -16,7 +16,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await loginTeacher(page);
   await page.click('text=Monitoramento');
   await page.waitForTimeout(500);
-  const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(900);
 

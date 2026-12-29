@@ -30,7 +30,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await loginTeacher(page);
   await page.waitForTimeout(1000);
   // "Lista de Chamada" é um card recolhido por padrão — precisa abrir pra ver os alunos
-  await page.click('text=📋 Lista de Chamada');
+  await page.click('.painel-monitor-lado button:has-text("Lista de Chamada")');
   await page.waitForTimeout(400);
   await page.waitForSelector('text=AlunoDentroTolerancia', { timeout: 10000 });
 

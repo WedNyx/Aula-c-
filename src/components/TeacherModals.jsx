@@ -1,3 +1,4 @@
+import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect, useRef } from "react";
 import { getBoss, setBoss, clearBoss, setScoreFix, getTourney, setTourney, clearTourney } from "../storage.js";
 import { TEST_SHIFT, SHIFTS } from "../lib/shifts.ts";
@@ -39,8 +40,8 @@ export function QuickStatusModal({ students, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1400, padding:16 }} onClick={onClose}>
       <div className="pop" onClick={e=>e.stopPropagation()} style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:20, padding:"20px 22px", maxWidth:420, width:"100%", maxHeight:"82vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-          <h2 style={{ margin:0, fontSize:17, fontWeight:900, color:"#fbbf24" }}>👀 Situação da turma</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="situacao">Situação da turma</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         {students.length === 0 ? <p style={{ color:"var(--texto-4)", fontSize:13 }}>Nenhum aluno nesta turma ainda.</p> : (
           <>
@@ -457,8 +458,8 @@ export function JustifyModal({ absences, onSubmit, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:520, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#f87171,#fbbf24)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>😔 Justificar falta</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="falta">Justificar falta</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Escreva o motivo — o professor vai ver e pode aprovar, virando "justificado" na chamada.</p>
         {frozenAbsences.slice(0, 5).map(d => {
@@ -504,8 +505,8 @@ export function RankingRevealModal({ turmaLabel, entries, onClose }) {
       {allRevealed && <ConfettiParty banner={false} />}
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:480, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:19, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏆 Turma {turmaLabel} terminou!</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="hall">Turma {turmaLabel} terminou!</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:12.5, margin:"0 0 14px" }}>Todo mundo terminou a atividade de hoje — confira o ranking!</p>
         <div style={{ display:"flex", flexDirection:"column-reverse", gap:8 }}>
@@ -540,8 +541,8 @@ export function HallOfFameModal({ entries, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:600, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#fbbf24,#fb923c)", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>🏆 Hall da Fama</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="hall">Hall da Fama</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>Quem se destacou nas cidades por onde a carreta já passou. 🚌✨</p>
         {entries.length === 0 ? (
@@ -582,8 +583,8 @@ export function TripOverviewModal({ entries, currentCity, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"22px 24px", maxWidth:680, width:"100%", maxHeight:"88vh", overflowY:"auto", boxShadow:"0 24px 70px rgba(0,0,0,.55)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:900, background:"linear-gradient(135deg,#06b6d4,var(--roxo))", WebkitBackgroundClip:"text", backgroundClip:"text", color:"transparent" }}>📊 Visão da Viagem</h2>
-          <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+          <TituloJanela icone="viagem">Visão da Viagem</TituloJanela>
+          <button onClick={onClose} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
         </div>
         <p style={{ color:"var(--texto-3)", fontSize:13, margin:"0 0 14px" }}>O que a carreta já fez somando todas as cidades encerradas. 🚌</p>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>

@@ -18,7 +18,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   const boletimCard = page.locator('[data-tour-prof="boletim"]');
   // pode estar fechado por padrão (CollapsibleCard) — abre se precisar
   if (!(await boletimCard.locator('button:has-text("🏫 Todos")').count())) {
-    await boletimCard.locator('button:has-text("💌 Boletim pros responsáveis")').click();
+    await boletimCard.locator('button:has-text("Boletim pros responsáveis")').click();
     await page.waitForTimeout(300);
   }
 
@@ -34,7 +34,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   await page.waitForTimeout(500);
 
   await page.click('text=Monitoramento');
-  const monitorCard = page.locator('h3:has-text("Monitoramento")').locator('xpath=..');
+  const monitorCard = page.locator('.monitor-topo').locator('xpath=..');
   await monitorCard.hover();
   await page.waitForTimeout(900);
   // clicar no nome do aluno não seleciona mais — precisa abrir o menu "•••" do aluno e escolher
