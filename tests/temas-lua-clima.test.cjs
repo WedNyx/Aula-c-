@@ -62,7 +62,19 @@ const topo = page => page.locator('.barra-topo').first().evaluate(e => getComput
     await loginNewStudent(ameno.page, 'Rui Lima'); await closeStudentOverlays(ameno.page);
     check('Com tempo ameno não há lembrete de água', (await ameno.page.locator('.lembrete-agua').count()) === 0 && (await html(ameno.page, 'temperatura')) === 'ameno');
   };
-  await Promise.all([quente(), frio(), semAgua()]);
+  const arSeco = async () => {
+    const { page, erros } = await preparar(browser, baseKvStore(), { temperature_2m: 23, apparent_temperature: 22, relative_humidity_2m: 18, weather_code: 0, is_day: 1 });
+    await loginNewStudent(page, 'Nina Reis'); await closeStudentOverlays(page);
+    const texto = await page.locator('.lembrete-agua').textContent({ timeout: 8000 }).catch(() => '');
+    check('Com ar seco e sem calor, o lembrete aparece e diz o motivo', /18% de umidade/.test(texto) && !/°C/.test(texto), texto);
+    check('Ar seco: sem erro de JS', erros.length === 0, erros.join(' | '));
+  };
+  const arUmido = async () => {
+    const { page } = await preparar(browser, baseKvStore(), { temperature_2m: 23, apparent_temperature: 22, relative_humidity_2m: 55, weather_code: 0, is_day: 1 });
+    await loginNewStudent(page, 'Caio Melo'); await closeStudentOverlays(page);
+    check('Com umidade normal não há lembrete', (await html(page, 'clima')) === 'dia-limpo' && (await page.locator('.lembrete-agua').count()) === 0);
+  };
+  await Promise.all([quente(), frio(), semAgua(), arSeco(), arUmido()]);
   await browser.close();
   process.exit(summary('TEMAS, LUA, CLIMA E ÁGUA') ? 0 : 1);
 })().catch(e => { console.log('FATAL', e.message); process.exit(1); });

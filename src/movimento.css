@@ -51,9 +51,11 @@
 .nav-aluno-celular button, .dashboard-sidebar-item { transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
 .numero-vivo { display: inline-block; }
 .numero-vivo.mudou { animation: numero-sobe .5s var(--entra); }
-/* troca de tema: a página nova aparece por cima da antiga */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease; }
+/* troca de tema: um véu escuro sobre o fundo se desfaz e a imagem nova aparece aos poucos */
+.veu-troca { position: absolute; inset: 0; background: #0a0716; opacity: 0; animation: desfaz .7s var(--entra); }
+[data-tema] .ceu > .veu-troca { display: block; }
 
+@keyframes desfaz { from { opacity: 1; } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes abre { from { opacity: 0; transform: scale(.95); } }
 @keyframes numero-sobe { from { transform: translateY(-9px) scale(1.25); color: var(--ouro-claro); } }
@@ -72,10 +74,10 @@
 /* ---------- quem prefere menos movimento ---------- */
 [data-motion="reduced"] :is(.ceu-barra, .ceu-barra *, .vida *, .ceu *) { animation: none !important; }
 :root:has(.calm) :is(.ceu-barra, .ceu-barra *, .vida *) { animation: none !important; }
-[data-motion="reduced"] .vida, :root:has(.calm) .vida, :root:has(.high-contrast) .vida { display: none !important; }
+[data-motion="reduced"] .veu-troca, :root:has(.calm) .veu-troca, [data-motion="reduced"] .vida, :root:has(.calm) .vida, :root:has(.high-contrast) .vida { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .ceu-barra *, .ceu-barra *::before, .vida * { animation: none !important; }
-  .vida { display: none !important; }
+  .vida, .veu-troca { display: none !important; }
   .pop, .lunar-hub, .release-dialog, .dashboard-action-menu-panel, .menu-celular-lista, .lua-painel { animation-name: aparece; }
   .numero-vivo.mudou { animation: none; }
 }

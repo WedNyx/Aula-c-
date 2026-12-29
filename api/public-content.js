@@ -36,7 +36,7 @@ export function buildProviderRequest(provider, query = {}) {
     const params = new URLSearchParams({
       latitude: String(latitude),
       longitude: String(longitude),
-      current: 'temperature_2m,apparent_temperature,weather_code,is_day',
+      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset',
       timezone: 'auto',
       forecast_days: String(Math.round(number(query.days, 1, 7, 3))),

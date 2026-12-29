@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { Check, Palette, Shield, Sun } from "lucide-react";
 import { TituloJanela } from "./TituloJanela.jsx";
 import { prepararTema, TEMAS } from "../lib/temas.ts";
@@ -22,16 +21,13 @@ const SINGLE_HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Janela de temas e cores, sem IA. A troca vale na hora e a janela fica aberta para experimentar. */
 export function ColorPickerModal({ current, onChoose, onClose, espartano = false, claro = true }) {
-  // a página nova aparece aos poucos por cima da antiga, onde o navegador permite
+  // espera a imagem do tema chegar; o fundo novo clareia aos poucos (.veu-troca, em VidaDoTema)
   const vez = useRef(0);
   const trocar = async id => {
     const minha = ++vez.current;
     clearTimeout(espera.current?.id); espera.current = null; // a última escolha vale: esquece a cor que ainda ia ser salva
     await prepararTema(id);
-    if (minha !== vez.current) return; // já escolheu outro enquanto a imagem baixava
-    const parado = document.documentElement.dataset.motion === "reduced" || document.querySelector(".calm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (parado || !document.startViewTransition) { onChoose(id); return; }
-    document.startViewTransition(() => flushSync(() => onChoose(id))).finished.catch(() => {});
+    if (minha === vez.current) onChoose(id); // senão, já escolheu outro enquanto a imagem baixava
   };
   const [cor, setCor] = useState(SINGLE_HEX.test(current || "") ? current : "#c084fc");
   // arrastar no seletor dispara dezenas de mudanças: só a última é salva

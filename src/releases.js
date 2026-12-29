@@ -4,8 +4,9 @@ export const RELEASES = [
     'Abertura nova: as estrelas se ligam e formam "C#" no céu, a lua de hoje nasce e a tela de entrada aparece. A antiga travava em computador simples.',
     'A barra de cima ganhou vida: o sol e a lua mudam de lugar conforme a hora, as nuvens passam, a chuva cai e as estrelas piscam.',
     'Cada tema tem um detalhe em movimento, como vaga-lumes na floresta, bolhas no mar e a lareira da taverna.',
-    'Ao trocar de tema, a página nova aparece aos poucos, sem piscar.',
+    'Ao trocar de tema, o fundo novo aparece aos poucos, sem piscar.',
     'Janelas e menus abrem com um movimento curto, e os pontos Nyx dão um pulinho quando mudam.',
+    'O lembrete de água aparece também quando o ar está seco, com 30% de umidade ou menos.',
     'No modo calmo, em aparelho fraco ou para quem prefere menos movimento, a barra e os temas ficam parados.',
   ], highlights: [
     'Abertura nova, mais leve.',
