@@ -104,7 +104,8 @@
 .inicio-aluno h1, .inicio-aluno h2 { text-wrap: balance; }
 .continuar .numero, .inicio-aluno .chip { font-variant-numeric: tabular-nums; }
 .inicio-aluno :is(.bloco, .botao):focus-visible { outline: 2px solid var(--ciano); outline-offset: 3px; }
-.inicio-aluno h3 { font-family: var(--corpo); font-weight: 650; letter-spacing: 0; }
+.inicio-aluno .bloco h2 { font-family: var(--corpo); font-size: 1.17em; font-weight: 650; letter-spacing: 0; }
+.inicio-aluno .titulo-grupo { margin: 18px 0 4px; font-size: clamp(26px, 3.2vw, 34px); outline: none; }
 .inicio-aluno .bloco { color: var(--texto); font: inherit; }
 .inicio-aluno .bloco:disabled { opacity: .5; cursor: not-allowed; }
 
@@ -168,3 +169,11 @@ body:has(.calm) :is(.ao-vivo i, .pulso) { animation: none !important; }
 .estudo-item:hover { border-color: var(--borda-forte); color: var(--texto); }
 .estudo-item:focus-visible, .atalhos-editor summary:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
 .atalhos-editor summary { cursor: pointer; font-weight: 600; color: var(--texto-2); }
+
+/* ---------- Navegação do aluno no celular ---------- */
+.nav-aluno-celular { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 14px 0; }
+.nav-aluno-celular button { position: relative; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 2px; border: 1px solid var(--borda); border-radius: 14px; background: var(--cartao); color: var(--texto-2); font: 600 12px/1.2 var(--corpo); cursor: pointer; }
+.nav-aluno-celular button.ativo { color: #fff; background: var(--primaria); border-color: var(--primaria-clara); }
+.nav-aluno-celular button:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
+.nav-aluno-celular .aviso-novo { position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--ouro-claro); }

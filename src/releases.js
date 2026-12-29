@@ -4,9 +4,11 @@ export const RELEASES = [
     'A coluna da direita da aula ficou só com o que ajuda na aula: Nyx, pedir ajuda, próximos passos, desempenho e tutorial de teclado. O resto continua no menu.',
     'O link do progresso para a família agora fica em "Meu perfil".',
     'Cada coisa tem um nome só: "Jornada" (antes também "Trilha de aprendizado") e "Jogos" (antes "Sala de desafios" e "Games").',
-    'Início com blocos alinhados em linhas completas e um único botão de destaque para entrar na aula.',
+    'O Início ficou só com o essencial. Clique em Aprender, Explorar ou Perfil no menu para abrir a página com as opções de cada um.',
+    'No celular, o menu do topo tem cinco botões: Início, Aula, Aprender, Explorar e Perfil.',
   ], highlights: [
     'Menos botões repetidos na tela da aula.',
+    'Aprender, Explorar e Perfil agora têm página própria.',
     'O link para a família está em "Meu perfil".',
   ] },
   { version: '1.14.0', title: 'decimal com 28 dígitos', date: '2026-12-06', changes: [

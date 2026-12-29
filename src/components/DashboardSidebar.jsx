@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LayoutGrid } from "lucide-react";
 
 export function DashboardSidebar({ ariaLabel, groups, footer, compact = false }) {
   const [closed, setClosed] = useState(() => new Set());
@@ -17,6 +18,30 @@ export function DashboardSidebar({ ariaLabel, groups, footer, compact = false })
           const isClosed = closed.has(group.id);
           return (
             <section className="dashboard-sidebar-group" key={group.id}>
+              {group.onOpen ? (
+                // o nome do grupo abre a página com os blocos dele; a setinha só recolhe a lista
+                <div className="dashboard-sidebar-heading-row">
+                  <button
+                    type="button"
+                    className={`dashboard-sidebar-open${group.active ? " active" : ""}`}
+                    aria-current={group.active ? "page" : undefined}
+                    title={`Ver tudo de ${group.label}`}
+                    onClick={group.onOpen}
+                  >
+                    <LayoutGrid size={14} aria-hidden="true" />
+                    <span>{group.label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="dashboard-sidebar-fold"
+                    aria-expanded={!isClosed}
+                    aria-label={`Lista de ${group.label}`}
+                    onClick={() => toggle(group.id)}
+                  >
+                    <span aria-hidden="true">{isClosed ? "⌄" : "⌃"}</span>
+                  </button>
+                </div>
+              ) : (
               <button
                 type="button"
                 className="dashboard-sidebar-heading"
@@ -26,6 +51,7 @@ export function DashboardSidebar({ ariaLabel, groups, footer, compact = false })
                 <span>{group.label}</span>
                 <span aria-hidden="true">{isClosed ? "⌄" : "⌃"}</span>
               </button>
+              )}
               {!isClosed && (
                 <div className="dashboard-sidebar-items">
                   {group.items.map(item => (

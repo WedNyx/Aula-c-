@@ -53,23 +53,42 @@ async function entrar(browser, viewport, selfSupport) {
   await estudo.ctx.close();
 
   const cel = await entrar(browser, { width: 390, height: 844 }, {});
-  for (const nome of ['Caderno', 'Santuário Lunar', 'Jornada', 'Conquistas', 'Ranking da turma', 'Hall da Fama', 'Loja do Nyx', 'Testar Conhecimento', 'Desafio Livre', ...DA_AULA]) check(`Celular: "${nome}" ao alcance`, await cel.naTela(nome));
+  for (const nome of ['Caderno', 'Santuário Lunar', ...DA_AULA]) check(`Celular: "${nome}" ao alcance`, await cel.naTela(nome));
+  check('Celular: o menu do topo tem cinco botões', (await cel.page.locator('.nav-aluno-celular button').count()) === 5);
+  const GRUPOS = {
+    Aprender: ['Caderno', 'Novidades', 'Feedback da aula', 'Sites da turma', 'Missões de hoje'],
+    Explorar: ['Jornada', 'Jogos', 'Santuário Lunar', 'Testar conhecimento', 'Desafio livre'],
+    Perfil: ['Meu perfil', 'Conquistas', 'Loja do Nyx', 'Ranking da turma', 'Hall da Fama', 'Repetir tour'],
+  };
+  for (const [grupo, itens] of Object.entries(GRUPOS)) {
+    await cel.page.click(`.nav-aluno-celular button:has-text("${grupo}")`);
+    await cel.page.waitForTimeout(300);
+    for (const nome of itens) check(`Celular: "${nome}" está em ${grupo}`, (await cel.page.locator(`.bloco:visible:has-text("${nome}")`).count()) === 1);
+  }
 
-  // Início: todas as linhas de blocos terminam na mesma borda direita
-  await cel.page.locator('button:visible:has-text("Início")').first().click();
-  for (const width of [390, 900, 1366]) {
+  const estudoCel = await entrar(browser, { width: 390, height: 844 }, { estudo: true });
+  for (const nome of ['Conquistas', 'Hall da Fama', 'Caderno', ...DA_AULA]) check(`Estudo no celular: "${nome}" ao alcance`, await estudoCel.naTela(nome));
+  await estudoCel.page.click('.nav-aluno-celular button:has-text("Explorar")');
+  await estudoCel.page.waitForTimeout(300);
+  check('Estudo no celular: "Jornada" está em Explorar', (await estudoCel.page.locator('.bloco:visible:has-text("Jornada")').count()) === 1);
+  await estudoCel.ctx.close();
+
+  // página do grupo: todas as linhas de blocos terminam na mesma borda direita
+  for (const grupo of Object.keys(GRUPOS)) for (const width of [390, 900, 1366]) {
     await cel.page.setViewportSize({ width, height: 860 });
-    await cel.page.waitForTimeout(400);
+    await cel.page.waitForTimeout(300);
+    await cel.page.click(`${width <= 700 ? '.nav-aluno-celular button' : '.dashboard-sidebar-open'}:has-text("${grupo}")`);
+    await cel.page.waitForTimeout(300);
     const falhas = await cel.page.evaluate(() => [...document.querySelectorAll('.grade-blocos')].flatMap(g => {
       const borda = g.getBoundingClientRect().right;
       const linhas = {};
       for (const b of g.children) { const r = b.getBoundingClientRect(); const k = Math.round(r.top); linhas[k] = Math.max(linhas[k] || 0, r.right); }
       return Object.values(linhas).filter(d => Math.abs(d - borda) > 2);
     }).length);
-    check(`Início em ${width}px: nenhuma linha de blocos fica incompleta`, falhas === 0, `${falhas} linhas`);
+    check(`${grupo} em ${width}px: nenhuma linha de blocos fica incompleta`, falhas === 0 && (await cel.page.locator('.bloco').count()) > 0, `${falhas} linhas`);
   }
   await cel.ctx.close();
 
   await browser.close();
-  process.exit(summary('COLUNA DA AULA SEM REPETIÇÃO E INÍCIO ALINHADO') ? 0 : 1);
+  process.exit(summary('COLUNA DA AULA SEM REPETIÇÃO E PÁGINAS DO MENU') ? 0 : 1);
 })().catch(e => { console.log('FATAL', e.message, e.stack); process.exit(1); });

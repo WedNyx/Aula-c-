@@ -169,6 +169,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     setStudentViewState(view);
     try { sessionStorage.setItem(STUDENT_VIEW_KEY, view); } catch { /* navegador sem armazenamento: vale só até recarregar */ }
   }, []);
+  // página de um grupo do menu ("learn", "explore", "profile") aberta no lugar do Início; null = o próprio Início
+  const [homeGroup, setHomeGroup] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [avatar, setAvatar] = useState(initialAvatar || DEFAULT_AVATAR);
@@ -3626,10 +3628,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
   const semMenuLateral = focusMode || vw <= 700;
   // no modo estudo o menu lateral esconde estes dois; continuam ao alcance pela aula
-  const premiosNaAula = focusMode || (studyMode && vw > 700);
+  const premiosNaAula = focusMode || studyMode;
   const goToClass = () => { setStudentView("aula"); window.scrollTo({ top: 0, behavior: calmMode ? "auto" : "smooth" }); };
+  const openHome = (group = null) => { setHomeGroup(group); setStudentView("inicio"); window.scrollTo({ top: 0 }); };
   const studentNavGroup = { id:"nav", label:"Painel", items:[
-    { id:"inicio", label:"Início", icon:<ItemIcon id="inicio" />, active:studentView==="inicio", onClick:()=>{ setStudentView("inicio"); window.scrollTo({ top: 0 }); } },
+    { id:"inicio", label:"Início", icon:<ItemIcon id="inicio" />, active:studentView==="inicio" && !homeGroup, onClick:()=>openHome() },
     { id:"aula", label:"Aula ao vivo", icon:<ItemIcon id="aula" style={{ color:"var(--ok)" }} />, active:studentView==="aula", onClick:goToClass },
   ]};
   const studentSidebarGroups = [
@@ -3652,7 +3655,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       ...(!studyMode ? [{ id:"achievements", label:"Conquistas", icon:<ItemIcon id="achievements" />, badge:`${achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/${visibleAchievements(isLangRoom).length}`, onClick:()=>setShowAchievements(true), tour:"conquistas" }, { id:"shop", label:"Loja do Nyx", icon:<ItemIcon id="shop" />, onClick:()=>setShowNyxShop(true), tour:"loja" }, { id:"ranking", label:"Ranking da turma", icon:<ItemIcon id="ranking" />, onClick:()=>setShowRanking(true), tour:"ranking" }, { id:"hall", label:"Hall da Fama", icon:<ItemIcon id="hall" />, onClick:()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }, tour:"hall" }] : []),
       { id:"tour", label:"Repetir tour", icon:<ItemIcon id="tour" />, onClick:()=>setTourStep(0), tour:"repetir-tour" },
     ]},
-  ];
+  ].map(group => ({ ...group, active:studentView==="inicio" && homeGroup===group.id, onOpen:()=>openHome(group.id) }));
   const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : studyMode ? TOUR_STEPS.filter(step=>!["games","santuario","conquistas","ranking","loja","hall"].some(target=>step.sel.includes(`\"${target}\"`))) : TOUR_STEPS;
 
   // ── CODING ──
@@ -3803,24 +3806,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         </div>
       </div>
 
-      {/* navegação rápida — versão horizontal só pra celular (vw<=700); em telas largas a mesma
-          gamificação (Jornada, Conquistas, Loja, Ranking, os jogos agrupados em "🎮 Jogos",
-          Testar Conhecimento, Desafio Livre, Hall da Fama) já está na sidebar fixa acima.
-          Continuam existindo nos dois lugares dependendo do tamanho de tela, não tira nada de
-          onde já estava. Some no modo foco. */}
+      {/* navegação do celular (vw<=700), onde a barra lateral não cabe: Início, Aula e um botão para
+          cada grupo do menu, que abre a página com os blocos dele. Some no modo foco. */}
       {!focusMode && vw <= 700 && (
-        <div style={{ maxWidth:1180, margin:"12px auto 0", padding:"0 14px", display:"flex", gap:8, flexWrap:"wrap" }}>
-          <button type="button" aria-pressed={studentView==="inicio"} onClick={()=>{ setStudentView("inicio"); window.scrollTo({ top:0 }); }} style={{ ...(studentView==="inicio" ? styles.btn("#8b5cf6") : styles.btnGhost), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}><ItemIcon id="inicio" size={15} /> Início</button>
-          <button type="button" aria-pressed={studentView==="aula"} onClick={goToClass} style={{ ...(studentView==="aula" ? styles.btn("#8b5cf6") : styles.btnGhost), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}><ItemIcon id="aula" size={15} /> Aula</button>
-          <button onClick={()=>{ setShowTrail(true); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🗺️ Jornada</button>
-          <button onClick={()=>setShowAchievements(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎖️ Conquistas · {achievements.filter(id=>visibleAchievements(isLangRoom).some(a=>a.id===id)).length}/{visibleAchievements(isLangRoom).length}</button>
-          <button data-tour="loja" onClick={()=>setShowNyxShop(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎁 Loja do Nyx</button>
-          <button onClick={()=>setShowRanking(true)} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>📊 Ranking da turma</button>
-          <button onClick={()=>setShowGamesMenu(true)} style={{ ...styles.btn("#c084fc"), display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🎮 Jogos</button>
-          <button onClick={()=>setShowKnowledgeTest(true)} title="Teste seu conhecimento da matéria, sem dicas" style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🧠 Testar Conhecimento</button>
-          <button onClick={()=>setShowFreeBuild(true)} title="Proponha algo que você quer construir e o Nyx te ajuda a planejar como chegar lá" style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>🏗️ Desafio Livre{weeklyChallenge && weeklyChallenge.weekKey===weekKey() && weeklyChallenge.status==="done" ? " ✅" : ""}</button>
-          <button data-tour="hall" onClick={()=>{ setShowHallOfFame(true); getHallOfFame(shift).then(setHallEntries); }} style={{ ...styles.btnGhost, display:"flex", alignItems:"center", gap:6, padding:"7px 14px", fontSize:12.5 }}>👑 Hall da Fama</button>
-        </div>
+        <nav className="nav-aluno-celular" aria-label="Navegação do aluno">
+          {[...studentNavGroup.items.map(item => ({ ...item, label:item.id==="aula" ? "Aula" : item.label, icone:item.id })),
+            ...studentSidebarGroups.map(g => ({ id:g.id, label:g.label, active:g.active, onClick:g.onOpen, icone:{ learn:"notebook", explore:"trail", profile:"profile" }[g.id],
+              aviso:g.items.some(item => ["prova","novo","nova"].includes(item.badge)) })),
+          ].map(b => (
+            <button key={b.id} type="button" className={b.active ? "ativo" : ""} aria-current={b.active ? "page" : undefined} data-tour-grupo={b.id} onClick={b.onClick}>
+              <ItemIcon id={b.icone} size={18} /> <span>{b.label}</span>
+              {b.aviso && <span className="aviso-novo" role="img" aria-label="tem novidade" />}
+            </button>
+          ))}
+        </nav>
       )}
 
       <AchievementToast achievement={newAchievement} />
@@ -3972,7 +3971,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         </div>
       )}
 
-      {/* 🏠 página inicial: os mesmos itens da barra lateral, em blocos. O editor continua montado
+      {/* 🏠 página inicial, ou a página de um grupo do menu (os mesmos itens, em blocos). O editor continua montado
           (só escondido) para não perder nada do que estava aberto. */}
       {studentView === "inicio" && !focusMode && (
         <StudentHome
@@ -3986,7 +3985,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           todayTopic={contentNameFor((myContentNames||{})[todayKey()], shift)}
           recap={recapText}
           turmaLabel={shiftMeta(shift, myTurmas)?.label}
-          groups={studentSidebarGroups}
+          group={studentSidebarGroups.find(g=>g.id===homeGroup) || null}
+          onBackHome={()=>openHome()}
           recentAchievements={achievements.slice(-3).reverse().map(id=>achievementInfo(id)).filter(a=>a && visibleAchievements(isLangRoom).some(v=>v.id===a.id))}
           releases={RELEASES.slice(0, 2)}
           onGoToClass={goToClass}
@@ -4004,7 +4004,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             points={nyxPoints - nyxSpent}
             language={studyLang?.label || "C#"}
             since={classSinceRef.current}
-            onBack={()=>{ setStudentView("inicio"); window.scrollTo({ top: 0 }); }}
+            onBack={()=>openHome()}
             calm={calmMode}
           />
         </div>

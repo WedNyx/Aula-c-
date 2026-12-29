@@ -28,12 +28,29 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginNewStudent,
 
   check('Aluno que volta cai na página inicial', (await page2.locator('.inicio-aluno').count()) > 0);
   check('Saudação com o primeiro nome', (await page2.locator('h1:has-text("Que bom te ver, Lia!")').count()) > 0);
-  check('Blocos de Aprender, Explorar e Perfil', (await page2.locator('.inicio-aluno h2:has-text("Aprender")').count()) > 0
-    && (await page2.locator('.inicio-aluno h2:has-text("Explorar")').count()) > 0
-    && (await page2.locator('.inicio-aluno h2:has-text("Perfil")').count()) > 0);
+  check('Início só com o essencial, sem os blocos dos grupos', (await page2.locator('.inicio-aluno .bloco').count()) === 0);
   check('Editor escondido (mas montado) na página inicial', !(await page2.locator('.code-main-col').first().isVisible()));
 
+  // o nome do grupo no menu abre a página dele, com os mesmos itens da barra lateral
+  const itensDoMenu = grupo => page2.locator('.dashboard-sidebar-group', { has: page2.locator(`.dashboard-sidebar-open:has-text("${grupo}")`) }).locator('.dashboard-sidebar-item').count();
+  for (const grupo of ['Aprender', 'Explorar', 'Perfil']) {
+    await page2.click(`.dashboard-sidebar-open:has-text("${grupo}")`);
+    await page2.waitForTimeout(300);
+    check(`"${grupo}" abre a página do grupo`, (await page2.locator(`.inicio-aluno h1:text-is("${grupo}")`).count()) === 1);
+    check(`"${grupo}" mostra todos os itens do menu`, (await page2.locator('.inicio-aluno .bloco').count()) === await itensDoMenu(grupo));
+    check(`"${grupo}" fica marcado no menu`, (await page2.locator('.dashboard-sidebar [aria-current="page"]').allInnerTexts()).join().toLowerCase() === grupo.toLowerCase());
+  }
+  await page2.click('.inicio-aluno button:has-text("Voltar ao Início")');
+  await page2.waitForTimeout(300);
+  check('"Voltar ao Início" mostra a saudação de novo', (await page2.locator('h1:has-text("Que bom te ver, Lia!")').count()) > 0);
+
+  // a setinha só recolhe a lista, sem trocar de página
+  await page2.click('[aria-label="Lista de Explorar"]');
+  check('A setinha recolhe a lista do grupo', (await page2.locator('.dashboard-sidebar-item:has-text("Jornada")').count()) === 0 && (await page2.locator('.heroi').count()) === 1);
+  await page2.click('[aria-label="Lista de Explorar"]');
+
   // um bloco abre a mesma janela da barra lateral
+  await page2.click('.dashboard-sidebar-open:has-text("Perfil")');
   await page2.click('.inicio-aluno .bloco:has-text("Conquistas")');
   await page2.waitForTimeout(700);
   check('Bloco "Conquistas" abre a janela de conquistas', (await page2.locator('text=/de \\d+ desbloqueadas/').count()) > 0);
@@ -43,6 +60,7 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginNewStudent,
   await page2.waitForTimeout(400);
 
   // "Ir para a aula" leva ao editor
+  await page2.click('.dashboard-sidebar-item:has-text("Início")');
   await page2.click('.inicio-aluno button:has-text("Ir para a aula")');
   await page2.waitForTimeout(700);
   check('"Ir para a aula" mostra o editor', await page2.locator('.code-main-col').first().isVisible());
