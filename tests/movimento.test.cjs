@@ -31,8 +31,7 @@ const rodando = (page, onde) => page.evaluate(s => document.getAnimations().filt
     await page.waitForSelector('.cinematic-intro');
     check('A abertura só mexe no que é leve', (await rodando(page, '.cinematic-intro')) > 10 && (await pesadas(page)).length === 0, JSON.stringify(await pesadas(page)));
     await page.waitForSelector('.cinematic-intro', { state: 'detached', timeout: 7000 });
-    await page.waitForTimeout(500);
-    check('Depois dela a tela de entrada aparece inteira', await page.locator('.login-card').evaluate(e => getComputedStyle(e).opacity === '1'));
+    check('Depois dela a tela de entrada aparece inteira', await page.waitForFunction(() => getComputedStyle(document.querySelector('.login-card')).opacity === '1', null, { timeout: 4000 }).then(() => true, () => false));
     await page.reload(); await page.waitForSelector('.login-card');
     check('Ela não repete na mesma sessão', (await page.locator('.cinematic-intro').count()) === 0);
     await page.evaluate(() => sessionStorage.clear()); await page.reload();
