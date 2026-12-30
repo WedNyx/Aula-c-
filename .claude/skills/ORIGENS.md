@@ -1,6 +1,6 @@
 # Skills instaladas
 
-Copiadas dos repositórios oficiais em 2026-12-29. A licença de cada uma está na própria pasta.
+Copiadas em 2026-12-29; as de vídeo, desenho e som (a partir de `bang-motion`), em 2026-12-30. A licença de cada uma está na própria pasta.
 
 | Skill | Origem | Versão (commit) |
 |---|---|---|
@@ -55,8 +55,26 @@ Copiadas dos repositórios oficiais em 2026-12-29. A licença de cada uma está 
 | `ui-animation` | mblode/agent-skills | `340e829` |
 | `hyperframes` | heygen-com/hyperframes | `ffe5b05` |
 | `gamedev` | gamedev-skills/awesome-gamedev-agent-skills | `07bce98` |
+| `bang-motion` | bangtutorial/bang-motion | `2383b22` |
+| `vox-explainer` | CK42BB/vox-explainer-skill | `7003225` |
+| `huashu-art-motion` | alchaincyf/huashu-art-motion | `c55891b` |
+| `claude-drawing` | cloveric/claude-drawing-skill | `6af36dc` |
+| `real-sfx` | Clipwing/skills | `edbefcb` |
+| `earshot` | Leonxlnx/earshot | `613c867` |
+| `real-sound` | Leonxlnx/earshot | `613c867` |
+| `director` | Loup08/github-slideshow (pull request 3) | `1ed66fa` |
 
 Mudanças feitas aqui:
 - `gamedev`: as especialistas de jogos ficam em `gamedev/library/` e são abertas pelo roteador, para não ocupar a memória de toda conversa.
 - `using-superpowers`: só entra quando chamada pelo nome.
 - `anatomy` e `last30days`: sem os exemplos prontos, imagens e áudios de demonstração.
+- `bang-motion`, `claude-drawing`, `huashu-art-motion`: descrição curta em português, para não ocupar a memória de toda conversa, e sem as imagens de demonstração.
+- `huashu-art-motion`: sem cinco fontes chinesas e japonesas pesadas, sem os testes e sem o filme de referência `rick_morty`; o `render.py` aceita o navegador indicado em `CHROME_PATH`.
+- `real-sfx`: cabeçalho reescrito só na forma, porque o original não era YAML válido.
+- Todas, menos `director` e `real-sound`, têm uma "Nota deste projeto" no começo do `SKILL.md`.
+
+Pontos de atenção:
+- `vox-explainer` depende de um serviço pago (Atlas Cloud).
+- `earshot` precisa ser instalado com `pip` em cada ambiente novo; o comando está na nota da skill.
+- `real-sfx`: o repositório não traz arquivo de licença para os scripts, mas o README orienta copiar a pasta para dentro de projetos. Os 78 sons são CC0.
+- `director`: a autoria original não foi confirmada; foi a cópia pública encontrada com o mesmo nome e conteúdo do vídeo.
