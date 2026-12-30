@@ -2,9 +2,10 @@ import { TituloJanela } from "./TituloJanela.jsx";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { setCheckin } from "../storage.js";
-import { todayKey } from "../lib/schedule.ts";
+import { todayKey, dateKeyOf } from "../lib/schedule.ts";
 import { PerformanceChart } from "./PerformanceChart.jsx";
 import { SummaryPretty } from "./SummaryPretty.jsx";
+import { PresenteDoDia } from "./PresenteDoDia.jsx";
 import { CHECKIN_MOODS } from "../lib/checkinMoods.js";
 
 // ── 👾 chefão: tela de estudo de 10min antes da batalha — mostra o código atual do aluno e os
@@ -160,7 +161,7 @@ export function NextStepsModal({ onClose }) {
   );
 }
 
-export function NotebookModal({ history, detailedHistory, notes = [], onSaveNotes, onClose, onDeleteSummary, activityResults, onSubmitActivity, examNotice = null, onOpenExam }) {
+export function NotebookModal({ history, detailedHistory, notes = [], onSaveNotes, onClose, onDeleteSummary, activityResults, onSubmitActivity, presente = null, examNotice = null, onOpenExam }) {
   const dates = Object.keys(history || {}).sort((a,b)=>b.localeCompare(a));
   const [sel, setSel] = useState(dates[0] || null);
   const [view, setView] = useState("simples");
@@ -253,7 +254,7 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
             )}
             {sel && <SummaryPretty sum={(view==="detalhado" && hasDetailed) ? detailedHistory[sel] : history[sel]} />}
             {sel && Array.isArray(history[sel]?.atividade) && history[sel].atividade.length > 0 && (
-              <NotebookActivity key={sel} questions={history[sel].atividade} dateKey={sel} result={activityResults?.[sel]} onSubmit={onSubmitActivity} />
+              <NotebookActivity key={sel} questions={history[sel].atividade} dateKey={sel} result={activityResults?.[sel]} onSubmit={onSubmitActivity} presente={presente} />
             )}
           </>
         ))}
@@ -334,7 +335,7 @@ function ActivityResultPopup({ result, total, onClose }) {
 // ele criou) — com os dois presentes, a atividade vale nota de verdade (nyxPoints, scoreHistory,
 // conquistas), gravada uma única vez em activityResults[dateKey]; "result" é o que já foi
 // respondido (se já respondeu, mostra o resultado travado — sem "tentar de novo", é a nota real).
-function NotebookActivity({ questions, dateKey, result, onSubmit }) {
+function NotebookActivity({ questions, dateKey, result, onSubmit, presente }) {
   const [answers, setAnswers] = useState({});
   const [sending, setSending] = useState(false);
   const [justResult, setJustResult] = useState(null); // popup só aparece na hora que termina agora
@@ -343,6 +344,8 @@ function NotebookActivity({ questions, dateKey, result, onSubmit }) {
   const allAnswered = questions.every((_,i)=>answers[i] != null);
   const score = graded ? result.correct : 0;
   const canSubmit = !!onSubmit && dateKey;
+  // o presente é de quem concluiu uma atividade HOJE: rever uma atividade antiga não dá presente novo
+  const enviadaHoje = graded && !!result.submittedAt && dateKeyOf(result.submittedAt) === todayKey();
   const submit = async () => {
     if (!canSubmit || sending) return;
     setSending(true);
@@ -377,6 +380,7 @@ function NotebookActivity({ questions, dateKey, result, onSubmit }) {
           </button>;
         })}
       </div>)}
+      {enviadaHoje && <PresenteDoDia presente={presente} style={{ marginTop:14 }} />}
       {!graded && (canSubmit
         ? <button onClick={submit} disabled={!allAnswered || sending} style={{ width:"100%", padding:10, border:0, borderRadius:10, background:"#22d3ee", color:"#082f49", fontWeight:900, cursor:(allAnswered&&!sending)?"pointer":"not-allowed", opacity:(allAnswered&&!sending)?1:.5 }}>{sending?"Enviando...":allAnswered?"Enviar respostas (vale nota)":"Responda todas as perguntas"}</button>
         : <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:0 }}>Prévia do Caderno do professor — não é respondida aqui.</p>)}

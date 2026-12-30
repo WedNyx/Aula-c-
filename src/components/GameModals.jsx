@@ -186,7 +186,7 @@ export function FreeBuildModal({ weeklyChallenge, onSave, onToggleStep, onFinish
                 );
               })}
             </div>
-            <p style={{ color:"var(--texto-4)", fontSize:11.5, marginTop:12 }}>Ficou com dúvida em algum passo? Pergunta pro Nyx no chat 💬 — ele te ajuda sem fazer por você.</p>
+            <p style={{ color:"var(--texto-4)", fontSize:11.5, marginTop:12 }}>Travou em algum passo? Na Aula ao vivo, toque em ✨ Analisar código: o Nyx mostra onde está o erro e deixa você tentar primeiro. Também dá pra pedir ajuda ao professor ou a um colega. 🙋</p>
             {allDone && (
               <button onClick={onFinish} style={{ background:"linear-gradient(135deg,var(--roxo),#9333ea)", color:"#fff", border:"none", borderRadius:10, padding:"11px 18px", cursor:"pointer", fontWeight:800, fontSize:14, width:"100%", marginTop:14 }}>
                 🎉 Concluí o desafio!

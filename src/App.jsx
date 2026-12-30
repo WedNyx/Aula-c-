@@ -35,6 +35,7 @@ import { applyAttendanceOverrides, lessonsForShift, petNameFor } from "./lib/cla
 import { VSEditor, CodeBlock, GUIDED_BLOCKS, GUIDED_PARTICIPATION_QUIZ } from "./components/CodeEditor.jsx";
 import { Terminal } from "./components/Terminal.jsx";
 import { NyxChat } from "./components/NyxChat.jsx";
+import { PresenteDoDia } from "./components/PresenteDoDia.jsx";
 import { TOUR_STEPS, GUIDED_TOUR_STEPS, TEACHER_TOUR_STEPS, TourOverlay } from "./components/TourOverlay.jsx";
 import { codeForSpeech, useViewportWidth, computeStreak, streakPointsFor, shuffleQuestions, filterValidQuestions, isDoneActive, gradeInfo, quickCheck, findMatchingLesson, codeDiffByFile } from "./lib/utils.js";
 import { ACHIEVEMENTS, ALL_EGG_ACHIEVEMENT_IDS, achievementInfo, visibleAchievements, CLASS_GOALS, classGoalProgress } from "./lib/achievements.ts";
@@ -480,7 +481,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const iv = setInterval(check, 10000);
     return () => { active = false; clearInterval(iv); };
   }, []);
-  // 🎁 presente misterioso do dia (na tela de atividade concluída)
+  // 🎁 presente misterioso do dia (no Caderno, depois de enviar a atividade)
   const [giftLastClaim, setGiftLastClaim] = useState(null);
   const [giftReveal, setGiftReveal] = useState(null);
   // loja do Nyx: nyxPoints = pontos GANHOS (ranking/meta usam este); nyxSpent = total gasto na loja
@@ -1364,6 +1365,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     await persist({ nyxPoints: np, giftLastClaim: todayKey() });
     checkPointsAchievements(np);
   };
+  const presenteDoDia = { sorteado: giftReveal, disponivel: giftLastClaim !== todayKey(), abrir: openGift };
 
   // carrega perfil salvo (nome + código + avatar + tudo)
   useEffect(() => {
@@ -3530,20 +3532,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <div ref={el => { if (el) gsap.fromTo(el, { scale:0.2, opacity:0, rotate:-15 }, { scale:1, opacity:1, rotate:0, duration:0.7, ease:"elastic.out(1,0.5)" }); }} style={{ fontSize:72 }}>{g.emoji}</div>
           <h2 ref={el => { if (el) gsap.fromTo(el, { y:16, opacity:0 }, { y:0, opacity:1, duration:0.5, delay:0.15, ease:"back.out(1.7)" }); }} style={{ color:g.color, fontSize:26, fontWeight:900 }}>{g.label} — Você fez {score} pontos!</h2>
 
-          {/* 🎁 presente misterioso do dia: recompensa por concluir a atividade, 1x por dia */}
-          {giftReveal ? (
-            <div className="pop" style={{ margin:"18px auto 0", maxWidth:340, background:`linear-gradient(135deg, ${giftReveal.color}22, ${giftReveal.color}0a)`, border:`2px solid ${giftReveal.color}`, borderRadius:18, padding:"18px 20px", boxShadow:`0 0 34px ${giftReveal.color}44` }}>
-              <div style={{ fontSize:46 }}>{giftReveal.emoji}</div>
-              <p style={{ color:giftReveal.color, fontWeight:900, fontSize:17, margin:"6px 0 2px" }}>{giftReveal.label}!</p>
-              <p style={{ color:"var(--texto)", fontWeight:800, fontSize:15, margin:0 }}>+{giftReveal.pts} pontos do Nyx ✨</p>
-            </div>
-          ) : giftLastClaim !== todayKey() ? (
-            <button onClick={openGift} className="pop" title="Um presente por dia pra quem conclui a atividade!"
-              style={{ margin:"18px auto 0", display:"block", background:"linear-gradient(135deg,#3b0764,#1e1b4b)", border:"2px dashed #a855f7", borderRadius:18, padding:"14px 26px", cursor:"pointer", boxShadow:"0 0 26px #a855f733" }}>
-              <span style={{ fontSize:42, display:"inline-block", animation:"gift-wiggle 1.6s ease-in-out infinite" }}>🎁</span>
-              <span style={{ display:"block", color:"#e9d5ff", fontWeight:900, fontSize:14, marginTop:4 }}>Presente misterioso do dia — toque pra abrir!</span>
-            </button>
-          ) : null}
+          <PresenteDoDia presente={presenteDoDia} />
 
           <div style={{ marginTop:18, textAlign:"left" }}>
             {/* topo em destaque, mesma estética do Resumo da Aula */}
@@ -4712,6 +4701,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         onSaveNotes={async next => { setPersonalNotes(next); await persist({ personalNotes: next }); }}
         activityResults={activityResults}
         onSubmitActivity={handleSubmitActivityFromNotebook}
+        presente={presenteDoDia}
         examNotice={examNoticeVisible ? { status: examInfo.status, summary: examInfo.summary } : null}
         onOpenExam={()=>{ setExamEntered(true); setShowNotebook(false); if (notebookUnseen) { setNotebookUnseen(false); persist({ notebookUnseen: false }); } }}
         onClose={()=>{ setShowNotebook(false); if (notebookUnseen) { setNotebookUnseen(false); persist({ notebookUnseen: false }); } }}

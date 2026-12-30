@@ -1,4 +1,4 @@
-// 🎁 presente misterioso do dia (aparece ao concluir a atividade, 1x por dia)
+// 🎁 presente misterioso do dia (aparece no Caderno ao enviar a atividade, 1x por dia)
 export const GIFT_TIERS = [
   { chance: 0.55, pts: 3,  label: "Presente comum",  emoji: "💝", color: "#34d399" },
   { chance: 0.30, pts: 6,  label: "Presente RARO",   emoji: "💎", color: "#22d3ee" },
