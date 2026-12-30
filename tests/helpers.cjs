@@ -106,9 +106,9 @@ function saveStudentPrivateMock(kvStore, key, value) {
   // ao banco vence autosave velho/envio concorrente, preservando nota e pontos já concedidos
   next.activityAttempts = { ...(incoming.activityAttempts || {}), ...(current?.activityAttempts || {}) };
   next.activityResults = { ...(incoming.activityResults || {}), ...(current?.activityResults || {}) };
-  const hasNewAttempt = current?.activityAttempts && Object.keys(incoming.activityAttempts || {}).some(date => current.activityAttempts[date]);
-  const hasNewResult = current?.activityResults && Object.keys(incoming.activityResults || {}).some(date => current.activityResults[date]);
-  if (hasNewAttempt || hasNewResult) {
+  const datas = campo => Object.keys(incoming[campo] || {}).map(date => Boolean(current?.[campo]?.[date]));
+  const jaGravadas = [...datas('activityAttempts'), ...datas('activityResults')];
+  if (jaGravadas.length && jaGravadas.every(Boolean)) {
     next.nyxPoints = current.nyxPoints;
     next.scoreHistory = { ...(incoming.scoreHistory || {}), ...(current.scoreHistory || {}) };
     next.score = current.score;
