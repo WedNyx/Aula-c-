@@ -39,7 +39,8 @@ const { build } = require('esbuild');
   assert.equal(quickCheck('for (int i = 0, i < 10, i++) { }'), null);
   assert.equal(quickCheck('int minha idade = 5;'), null);
   assert.equal(quickCheck('int a = 1 // idade').example, 'int a = 1; // idade');
-  assert.equal(quickCheck('void F() { x++ }').example, 'void F() { x++; }');
+  // tudo numa linha só: continua com o Nyx, que explica melhor
+  assert.equal(quickCheck('class P { static void Main() { Console.WriteLine("oi") } }'), null);
 
   console.log('Detector local explica linha, correção e exemplo sem depender de IA.');
 })().catch(error => { console.error(error); process.exitCode=1; });

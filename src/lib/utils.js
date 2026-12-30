@@ -202,7 +202,7 @@ export function quickCheck(code){
       // só avisa quando o “;” falta no fim da linha; no meio dela o problema costuma ser outro
       const noComments = src.replace(NOT_CODE, m => (m.startsWith("//") || m.startsWith("/*") ? m.replace(/[^\n]/g, " ") : m));
       const at = error.col-1, rest = (noComments.split("\n")[error.line-1] || "").slice(at).trim();
-      if (!rest || rest.startsWith("}")) {
+      if (!rest) {
         const raw = lines[error.line-1] || "";
         const fixed = `${raw.slice(0, at).trimEnd()};${raw.slice(at) && " " + raw.slice(at).trimStart()}`.trim();
         return result(error.line, `parece faltar ponto e vírgula`, `Instruções em C# terminam com “;”, mesmo quando ocupam várias linhas.`, fixed, [';']);
