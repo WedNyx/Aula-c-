@@ -23,9 +23,9 @@ export class ExitSignal extends Error { constructor(code) { super("exit"); this.
 
 const PRIMS = new Set(["bool", "byte", "sbyte", "char", "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort", "object", "string", "void"]);
 const ALIASES = { Int32: "int", Int64: "long", Int16: "short", Double: "double", Single: "float", Decimal: "decimal", Boolean: "bool", String: "string", Char: "char", Byte: "byte", Object: "object", UInt32: "uint", UInt64: "ulong", SByte: "sbyte", UInt16: "ushort" };
-const GENERIC_BUILTINS = new Set(["List", "Dictionary", "HashSet", "Queue", "Stack", "IEnumerable", "ICollection", "IList", "IReadOnlyList", "IReadOnlyCollection", "KeyValuePair", "SortedDictionary", "SortedSet", "SortedList", "IOrderedEnumerable", "Nullable", "IDictionary", "ISet"]);
+const GENERIC_BUILTINS = new Set(["List", "Dictionary", "HashSet", "Queue", "Stack", "IEnumerable", "ICollection", "IList", "IReadOnlyList", "IReadOnlyCollection", "KeyValuePair", "SortedDictionary", "SortedSet", "SortedList", "IOrderedEnumerable", "Nullable", "IDictionary", "ISet", "IGrouping"]);
 const SIMPLE_BUILTINS = new Set(["StringBuilder", "Type", "Random", "DateTime", "TimeSpan", "ConsoleKeyInfo", "Exception", ...EXC_TYPES]);
-const KNOWN_UNSUPPORTED_TYPES = new Set(["Task", "Thread", "Stopwatch", "File", "StreamReader", "StreamWriter", "StringReader", "StringWriter", "TextReader", "TextWriter", "Stream", "MemoryStream", "FileStream", "BinaryReader", "BinaryWriter", "FileInfo", "DirectoryInfo", "Regex", "Tuple", "ValueTuple", "LinkedList", "BigInteger", "Guid", "HttpClient", "Process", "CultureInfo", "Timer", "Func", "Action", "Predicate", "Comparison", "Lazy", "Span", "Memory", "IComparable", "IComparer", "IEquatable", "IDisposable", "Enum", "Type", "Attribute", "DateOnly", "TimeOnly", "Encoding", "Path", "Directory", "Environment", "Array", "Math", "Console", "Convert"]);
+const KNOWN_UNSUPPORTED_TYPES = new Set(["EventHandler", "EventArgs", "Task", "Thread", "Stopwatch", "File", "StreamReader", "StreamWriter", "StringReader", "StringWriter", "TextReader", "TextWriter", "Stream", "MemoryStream", "FileStream", "BinaryReader", "BinaryWriter", "FileInfo", "DirectoryInfo", "Regex", "Tuple", "ValueTuple", "LinkedList", "BigInteger", "Guid", "HttpClient", "Process", "CultureInfo", "Timer", "Func", "Action", "Predicate", "Comparison", "Lazy", "Span", "Memory", "IComparable", "IComparer", "IEquatable", "IDisposable", "Enum", "Type", "Attribute", "DateOnly", "TimeOnly", "Encoding", "Path", "Directory", "Environment", "Array", "Math", "Console", "Convert"]);
 
 const ZERO_CHAR = "\0";
 
@@ -100,6 +100,8 @@ export class Compiler {
     this.opts = opts;
     this.classes = new Map();
     this.enums = new Map();
+    this.delegates = new Map(); // delegate int Conta(int a);
+    this.hasOperators = false;
     this.file = "Program.cs";
     const rt = this.rt = {
       steps: 0, stepLimit: opts.stepLimit || 30_000_000, depth: 0, maxDepth: opts.maxDepth || 900,
@@ -127,6 +129,23 @@ export class Compiler {
     // 1) registra todos os tipos (classes e enums), inclusive aninhados
     const allTypes = [];
     const register = (decl, file, outer) => {
+      if (decl.k === "Delegate") {
+        if (this.classes.has(decl.name) || this.delegates.has(decl.name)) { this.file = file; this.err(decl, "CS0101", `O namespace global já contém uma definição para ${Q(decl.name)}`); }
+        this.delegates.set(decl.name, { decl, file, outer, type: null });
+        return;
+      }
+      // partial: as partes viram uma classe só
+      const dup = this.classes.get(decl.name);
+      if (decl.k === "Class" && dup && decl.isPartial && dup.decl.isPartial && (decl.ns || "") === (dup.decl.ns || "")) {
+        if (dup.file !== file || dup.kind !== decl.kind) { this.file = file; this.unsupported(decl, "classe partial dividida em vários arquivos"); }
+        const bases = [...dup.decl.bases];
+        for (const b of decl.bases) if (!bases.some(x => x.name === b.name)) bases.push(b);
+        dup.decl = { ...dup.decl, bases, members: [...dup.decl.members, ...decl.members] };
+        dup.isStatic ||= decl.isStatic;
+        dup.isAbstract ||= decl.isAbstract;
+        for (const m of decl.members) if (m.k === "Class" || m.k === "Enum" || m.k === "Delegate") register(m, file, dup);
+        return;
+      }
       if (this.classes.has(decl.name) || (this.enums.has(decl.name) && !this.enums.get(decl.name).builtin)) {
         this.file = file;
         const prev = this.classes.get(decl.name) || this.enums.get(decl.name);
@@ -148,9 +167,19 @@ export class Compiler {
       };
       this.classes.set(decl.name, cls);
       allTypes.push(cls);
-      for (const m of decl.members) if (m.k === "Class" || m.k === "Enum") register(m, file, cls);
+      for (const m of decl.members) if (m.k === "Class" || m.k === "Enum" || m.k === "Delegate") register(m, file, cls);
     };
     for (const u of units) for (const t of u.ast.types) register(t, u.file, null);
+    // using static System.Console;  ->  WriteLine(...) sem o "Console."
+    this.staticUsings = new Set();
+    for (const u of units) {
+      for (const d of u.ast.usings) {
+        if (!d.isStatic) continue;
+        const name = d.name.replace(/^System\./, "");
+        if (name !== "Console" && name !== "Math") { this.file = u.file; this.unsupported(d, `using static ${d.name}`); }
+        this.staticUsings.add(name);
+      }
+    }
 
     // 2) enums: valores
     for (const en of this.enums.values()) {
@@ -190,6 +219,7 @@ export class Compiler {
       for (let c = cls; c; c = c.base) { if (seen.has(c)) { this.file = cls.file; this.err(cls.decl, "CS0146", `Dependência circular de classe base envolvendo ${Q(cls.name)}`); } seen.add(c); }
     }
     for (const cls of this.classes.values()) this.declareMembers(cls);
+    for (const cls of this.classes.values()) { this.checkInterfaces(cls); this.checkOperators(cls); }
     // campo/propriedade com o mesmo nome de um da classe base ("new int X") fica com o servidor
     for (const cls of this.classes.values()) {
       for (const name of [...cls.fields.keys(), ...cls.props.keys()]) {
@@ -245,8 +275,79 @@ export class Compiler {
     return new Scope(null, fn);
   }
 
+  // a classe precisa ter, e como public, tudo o que a interface pede
+  checkInterfaces(cls) {
+    if (cls.kind === "interface") return;
+    this.file = cls.file;
+    const seen = new Set(), queue = [...cls.ifaceNames];
+    const fail = (sig, hidden) => {
+      if (!hidden) this.err(cls.decl, "CS0535", `${Q(cls.name)} não implementa membro de interface ${Q(sig)}`);
+      this.err(cls.decl, "CS0737", `${Q(cls.name)} não implementa membro de interface ${Q(sig)}. ${Q(hidden)} não pode implementar um membro de interface, pois não é público.`);
+    };
+    const isPublic = x => !x.access || x.access === "public";
+    while (queue.length) {
+      const name = queue.shift();
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const it = this.classes.get(name);
+      if (!it || it.kind !== "interface") continue;
+      queue.push(...it.ifaceNames);
+      const generic = (it.typeParams || []).length > 0;
+      for (const list of it.methods.values()) for (const m of list) {
+        if (!m.isAbstract || m.isStatic) continue;
+        const loose = generic || (m.decl.typeParams || []).length > 0; // genérico: compara só nome e quantidade
+        let found = null, hidden = null;
+        for (let c = cls; c && !found; c = c.base) {
+          for (const x of c.methods.get(m.name) || []) {
+            if (x.isStatic || (loose ? x.params.length !== m.params.length : x.key !== m.key)) continue;
+            if (isPublic(x)) { found = x; break; }
+            hidden ||= x;
+          }
+        }
+        const args = "(" + m.params.map(p => typeName(p.type)).join(", ") + ")";
+        if (!found) fail(`${name}.${m.name}${args}`, hidden && `${hidden.cls.name}.${m.name}${args}`);
+      }
+      for (const p of [...it.props.values(), ...[...it.fields.values()].filter(f => f.isEvent)]) {
+        if (p.isStatic) continue;
+        let impl = null;
+        // um campo não implementa uma propriedade da interface
+        for (let c = cls; c && !impl; c = c.base) impl = p.isEvent ? c.fields.get(p.name) : c.props.get(p.name);
+        if (!impl || !!impl.isEvent !== !!p.isEvent) fail(`${name}.${p.name}`);
+        if (!isPublic(impl)) fail(`${name}.${p.name}`, `${impl.cls.name}.${p.name}`);
+        if (!p.isEvent && p.hasSetter && !impl.hasSetter && !(impl.decl && impl.decl.recordParams)) fail(`${name}.${p.name}.set`);
+      }
+    }
+  }
+
+  checkOperators(cls) {
+    this.file = cls.file;
+    for (const [a, b] of [["==", "!="], ["<", ">"], ["<=", ">="]]) {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        if (cls.methods.has("op " + x) && !cls.methods.has("op " + y)) this.err(cls.methods.get("op " + x)[0].decl, "CS0216", `O operador ${Q(cls.name + ".operator " + x)} requer que um operador correspondente ${Q(y)} também seja definido`);
+      }
+    }
+  }
+
+  delegateType(d, node) {
+    if (d.type) return d.type;
+    if (d.resolving) this.unsupported(node, "delegate que usa a si mesmo");
+    if (d.decl.params.some(p => p.mod)) this.unsupported(node, "delegate com ref, out, in ou params");
+    d.resolving = true;
+    const prevFile = this.file;
+    this.file = d.file;
+    const sc = this.staticScope(d.outer);
+    d.type = { fn: true, params: d.decl.params.map(p => this.resolveType(p.type, sc)), ret: this.resolveType(d.decl.ret, sc) };
+    this.file = prevFile;
+    d.resolving = false;
+    return d.type;
+  }
+
   declareMembers(cls) {
     this.file = cls.file;
+    // sem nada escrito, membro de classe é private e de interface é public
+    const dflt = cls.kind === "interface" ? "public" : "private";
+    const accessOf = (mods, other = dflt) => (mods.has("protected") ? (mods.has("internal") ? "protected internal" : "protected")
+      : mods.has("public") ? "public" : mods.has("internal") ? "internal" : mods.has("private") ? "private" : other);
     const sc = this.staticScope(cls);
     const addMethod = m => {
       const list = cls.methods.get(m.name) || [];
@@ -257,7 +358,7 @@ export class Compiler {
     if (cls.decl.recordParams) {
       // record Pessoa(string Nome, int Idade): propriedades + construtor
       for (const p of cls.decl.recordParams) {
-        cls.props.set(p.name, { name: p.name, type: this.resolveType(p.type, sc), isStatic: false, auto: true, getter: null, setter: null, cls, decl: p, readonly: true });
+        cls.props.set(p.name, { name: p.name, type: this.resolveType(p.type, sc), isStatic: false, auto: true, getter: null, setter: null, cls, decl: p, readonly: true, initOnly: !cls.decl.recordStruct, hasSetter: true });
         cls.fieldOrder.push({ prop: p.name });
       }
       const params = cls.decl.recordParams.map(p => ({ name: p.name, type: this.resolveType(p.type, sc), def: p.def, mod: null, decl: p }));
@@ -268,7 +369,7 @@ export class Compiler {
         const type = this.resolveType(m.type, sc);
         for (const d of m.decls) {
           if (cls.fields.has(d.name) || cls.props.has(d.name)) this.err(d, "CS0102", `O tipo ${Q(cls.name)} já contém uma definição para ${Q(d.name)}`);
-          const f = { name: d.name, type, isStatic: m.isStatic, isConst: m.isConst, init: d.init, decl: d, cls, readonly: m.mods.has("readonly") };
+          const f = { name: d.name, type, isStatic: m.isStatic, isConst: m.isConst, init: d.init, decl: d, cls, readonly: m.mods.has("readonly"), access: accessOf(m.mods), isEvent: !!m.isEvent };
           cls.fields.set(d.name, f);
           cls.fieldOrder.push({ field: d.name });
         }
@@ -277,6 +378,11 @@ export class Compiler {
         const type = this.resolveType(m.type, sc);
         const auto = (m.getter === "auto" || !m.getter) && (m.setter === "auto" || !m.setter);
         const p = { name: m.name, type, isStatic: m.isStatic, auto, getterDecl: m.getter, setterDecl: m.setter, init: m.init, decl: m, cls, hasSetter: !!m.setter, isVirtual: m.mods.has("virtual") || m.mods.has("override") || m.mods.has("abstract") || cls.kind === "interface" };
+        p.access = accessOf(m.mods);
+        // { get; private set; }
+        p.getAccess = m.getterMods && m.getterMods.size ? accessOf(m.getterMods) : p.access;
+        p.setAccess = m.setterMods && m.setterMods.size ? accessOf(m.setterMods) : p.access;
+        p.initOnly = !!m.initOnly;
         cls.props.set(m.name, p);
         cls.fieldOrder.push({ prop: m.name });
       } else if (m.k === "Method") {
@@ -284,7 +390,7 @@ export class Compiler {
         const params = m.params.map(p => ({ name: p.name, type: this.resolveType(p.type, sc), def: p.def, mod: p.mod, decl: p }));
         if (m.isCtor) {
           if (m.isStatic) { cls.staticCtor = { name: ".cctor", cls, params: [], isStatic: true, ret: "void", decl: m, key: ".cctor()" }; continue; }
-          const ctor = { name: ".ctor", cls, params, isStatic: false, isCtor: true, decl: m, key: ".ctor(" + params.map(p => typeName(p.type)).join(",") + ")" };
+          const ctor = { name: ".ctor", cls, params, isStatic: false, isCtor: true, decl: m, key: ".ctor(" + params.map(p => typeName(p.type)).join(",") + ")", access: accessOf(m.mods, "private") };
           if (cls.ctors.some(c => c.key === ctor.key)) this.err(m, "CS0111", `O tipo ${Q(cls.name)} já define um construtor com os mesmos tipos de parâmetro`);
           cls.ctors.push(ctor);
           continue;
@@ -292,8 +398,9 @@ export class Compiler {
         if (m.name === cls.name) this.err(m, "CS0542", `${Q(m.name)}: nomes de membros não podem ser iguais ao tipo delimitador (construtores não têm tipo de retorno)`);
         const ret = this.resolveType(m.ret, sc);
         this.methodTypeParams = null;
+        if (m.isOperator) this.hasOperators = true;
         addMethod({
-          name: m.name, cls, params, ret, isStatic: m.isStatic, decl: m, isAbstract: !m.body,
+          name: m.name, cls, params, ret, isStatic: m.isStatic, decl: m, isAbstract: !m.body, access: accessOf(m.mods),
           isVirtual: m.mods.has("virtual") || m.mods.has("override") || m.mods.has("abstract") || cls.kind === "interface",
           key: m.name + "(" + params.map(p => typeName(p.type)).join(",") + ")",
         });
@@ -327,6 +434,13 @@ export class Compiler {
       } else if (f.isConst) this.err(f.decl, "CS0145", "Um campo const requer que um valor seja fornecido");
     }
     if (!cls.ctors.length && !cls.isStatic && cls.kind !== "interface") {
+      // sem construtor escrito, o da base é chamado sozinho: ele precisa existir sem argumentos e ser visível
+      const base = cls.base;
+      if (base && base.ctors.length && cls.kind === "class" && !cls.decl.recordParams) {
+        const bc = base.ctors.find(c => c.params.every(p => p.def));
+        if (!bc) this.err(cls.decl, "CS7036", `Não há nenhum argumento fornecido que corresponde ao parâmetro obrigatório ${Q(base.ctors[0].params[0].name)} de ${Q(base.name + "." + base.name + "(" + base.ctors[0].params.map(p => typeName(p.type)).join(", ") + ")")}`);
+        if (!this.canAccess(bc.access, base, this.staticScope(cls), null)) this.err(cls.decl, "CS0122", `${Q(base.name + "." + base.name + "()")} é inacessível devido ao seu nível de proteção`);
+      }
       cls.ctors.push({ name: ".ctor", cls, params: [], isStatic: false, isCtor: true, implicit: true, decl: cls.decl, key: ".ctor()", code: null });
     }
     // classe concreta precisa implementar métodos abstratos
@@ -348,7 +462,7 @@ export class Compiler {
   }
 
   compileAccessor(p, decl, isSetter) {
-    const fn = new FnCtx(null, { cls: p.cls, isStatic: p.isStatic, ret: isSetter ? "void" : p.type, method: { name: (isSetter ? "set_" : "get_") + p.name } });
+    const fn = new FnCtx(null, { cls: p.cls, isStatic: p.isStatic, ret: isSetter ? "void" : p.type, method: { name: (isSetter ? "set_" : "get_") + p.name, init: isSetter && p.initOnly } });
     const sc = new Scope(null, fn);
     if (isSetter) sc.vars.set("value", { slot: fn.alloc(), type: p.type, assigned: true });
     let body;
@@ -372,7 +486,9 @@ export class Compiler {
   // ---------------------------------------------------------------- métodos
   compileTopLevel(unit) {
     this.file = unit.file;
-    const fn = new FnCtx(null, { cls: null, isStatic: true, ret: "dynamic", method: { name: "<Main>$" } });
+    // o código principal fica dentro de "partial class Program": quando o aluno escreve essa classe, enxerga os membros dela
+    const program = this.classes.get("Program");
+    const fn = new FnCtx(null, { cls: program && program.decl.isPartial ? program : null, isStatic: true, ret: "dynamic", method: { name: "<Main>$" } });
     fn.topLevel = true;
     const sc = new Scope(null, fn);
     sc.vars.set("args", { slot: fn.alloc(), type: { arr: "string", dims: 1 }, assigned: true });
@@ -393,7 +509,7 @@ export class Compiler {
     const fn = new FnCtx(null, { cls: m.cls, isStatic: m.isStatic, ret: m.isCtor ? "void" : m.ret, method: m });
     const sc = new Scope(null, fn);
     const prevCtor = this.curCtorCls;
-    this.curCtorCls = m.isCtor ? m.cls : null;
+    this.curCtorCls = m.isCtor || m.name === ".cctor" ? m.cls : null;
     for (const p of m.params) {
       if (sc.vars.has(p.name)) this.err(p.decl, "CS0100", `O nome de parâmetro ${Q(p.name)} é uma duplicata`);
       sc.vars.set(p.name, { slot: fn.alloc(), type: p.type, assigned: p.mod !== "out", isRef: p.mod === "ref" || p.mod === "out", isOut: p.mod === "out" });
@@ -418,7 +534,9 @@ export class Compiler {
           }));
         } else {
           if (!target) this.err(bc, "CS0103", `${Q(m.cls.name)} não tem classe base para chamar base(...)`);
-          const call = this.resolveCall(target.ctors, bc.args, sc, bc, target.name);
+          const visible = target.ctors.filter(c => this.canAccess(c.access, target, sc, null));
+          if (target.ctors.length && !visible.length) this.err(bc, "CS0122", `${Q(target.name + "." + target.name + "(" + target.ctors[0].params.map(p => typeName(p.type)).join(", ") + ")")} é inacessível devido ao seu nível de proteção`);
+          const call = this.resolveCall(visible, bc.args, sc, bc, target.name);
           const self = this;
           if (bc.which === "this") m.fieldInit = false;
           parts.push(this.mkG(function* (fr) {
@@ -429,6 +547,7 @@ export class Compiler {
         }
       } else if (m.cls.base) {
         const ctor = m.cls.base.ctors.find(c => c.params.every(p => p.def)) || (m.cls.base.ctors.length ? null : { implicit: true });
+        if (ctor && !ctor.implicit && !this.canAccess(ctor.access, m.cls.base, sc, null)) this.err(m.decl, "CS0122", `${Q(m.cls.base.name + "." + m.cls.base.name + "()")} é inacessível devido ao seu nível de proteção`);
         if (!ctor) this.err(m.decl, "CS7036", `Não foi fornecido nenhum argumento que corresponde ao parâmetro formal obrigatório do construtor de ${Q(m.cls.base.name)}: chame base(...)`);
       }
     }
@@ -596,12 +715,14 @@ export class Compiler {
     else if (ALIASES[name]) t = ALIASES[name];
     else if (this.classes.has(name)) t = { cls: this.classes.get(name) };
     else if (this.enums.has(name)) t = { en: this.enums.get(name) };
+    else if (this.delegates.has(name)) t = this.delegateType(this.delegates.get(name), node);
     else if (sc && this.isTypeParam(name, sc)) t = { typeParam: name };
     else if (GENERIC_BUILTINS.has(name)) {
       const args = node.args.map(a => this.resolveType(a, sc));
-      const need = { Dictionary: 2, KeyValuePair: 2, SortedDictionary: 2, SortedList: 2, IDictionary: 2 }[name] || 1;
+      const need = { Dictionary: 2, KeyValuePair: 2, SortedDictionary: 2, SortedList: 2, IDictionary: 2, IGrouping: 2 }[name] || 1;
       if (args.length !== need) this.err(node, "CS0305", `O uso do tipo genérico ${Q(name + "<" + "T".repeat(need).split("").join(", ") + ">")} requer ${need} argumento${need > 1 ? "s" : ""} de tipo`);
       if (name === "Nullable") return { nullable: args[0] };
+      if (name === "IGrouping") return { gen: "IGrouping", args: [args[1], args[0]] };
       if (name === "SortedDictionary" || name === "SortedList") return { gen: "Dictionary", args, sorted: true };
       if (name === "SortedSet") return { gen: "HashSet", args, sorted: true };
       if (name === "IDictionary") return { gen: "Dictionary", args, iface: name };
@@ -1000,13 +1121,17 @@ export class Compiler {
 
   compileStmt(st, sc) {
     const c = this.compileStmtInner(st, sc);
-    if (["Block", "Empty", "If", "While", "For", "Foreach", "DoWhile", "Try", "Switch"].includes(st.k)) return c;
+    if (["Block", "Empty", "If", "While", "For", "Foreach", "DoWhile", "Try", "Switch", "Lock"].includes(st.k)) return c;
     return this.stmtWrap(st, c);
   }
 
   compileStmtInner(st, sc) {
     switch (st.k) {
-      case "Block": return this.compileBlock(st, sc);
+      case "Block": {
+        if (!st.unchecked) return this.compileBlock(st, sc);
+        this.inUnchecked = (this.inUnchecked || 0) + 1;
+        try { return this.compileBlock(st, sc); } finally { this.inUnchecked--; }
+      }
       case "Empty": return { s: () => 0 };
       case "Var": return this.compileVarDecl(st, sc);
       case "Expr": {
@@ -1059,6 +1184,11 @@ export class Compiler {
       case "Try": return this.compileTry(st, sc);
       case "Switch": return this.compileSwitch(st, sc);
       case "Using": return this.compileUsing(st, sc);
+      case "Lock": { // um programa só, sem tarefas paralelas: é o bloco em si
+        const c = this.compileExpr(st.e, sc);
+        if (isValueType(c.t)) this.err(st.e, "CS0185", `${tq(c.t)} não é um tipo de referência conforme exigido pela instrução lock`);
+        return this.compileStmt(st.body, new Scope(sc));
+      }
       case "UsingDecl": this.unsupported(st, "using var dentro de um case do switch");
       case "Deconstruct": return this.compileDeconstruct(st, sc);
       case "LocalFunc": return { s: () => 0 };
@@ -1736,7 +1866,7 @@ export class Compiler {
     switch (s.k) {
       case "Return": case "Throw": case "Break": case "Continue": return false;
       case "Block": return this.canCompleteList(s.body);
-      case "Using": return this.canComplete(s.body);
+      case "Using": case "Lock": return this.canComplete(s.body);
       case "If": return !s.els || this.canComplete(s.then) || this.canComplete(s.els);
       case "While": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body));
       case "DoWhile": return !(this.isTrueLit(s.cond) && !this.hasBreak(s.body)) && (this.canComplete(s.body) || this.hasContinue(s.body) || this.hasBreak(s.body) || !this.isTrueLit(s.cond));
@@ -1764,7 +1894,7 @@ export class Compiler {
     switch (s.k) {
       case "Break": return true;
       case "Block": return s.body.some(x => this.hasBreak(x, inSwitch));
-      case "Using": return this.hasBreak(s.body, inSwitch);
+      case "Using": case "Lock": return this.hasBreak(s.body, inSwitch);
       case "If": return this.hasBreak(s.then, inSwitch) || this.hasBreak(s.els, inSwitch);
       case "Try": return this.hasBreak(s.block, inSwitch) || s.catches.some(c => this.hasBreak(c.block, inSwitch)) || this.hasBreak(s.fin, inSwitch);
       case "Switch": return false; // break dentro do switch interno pertence a ele
@@ -1775,7 +1905,7 @@ export class Compiler {
     if (!s) return false;
     if (s.k === "Continue") return true;
     if (s.k === "Block") return s.body.some(x => this.hasContinue(x));
-    if (s.k === "Using") return this.hasContinue(s.body);
+    if (s.k === "Using" || s.k === "Lock") return this.hasContinue(s.body);
     if (s.k === "If") return this.hasContinue(s.then) || this.hasContinue(s.els);
     return false;
   }

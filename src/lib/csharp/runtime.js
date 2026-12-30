@@ -19,6 +19,8 @@ export function typeName(t) {
   if (t.tuple) return "(" + t.tuple.map((x, i) => typeName(x) + (t.names && t.names[i] ? " " + t.names[i] : "")).join(", ") + ")";
   if (typeof t === "string") return t === "dynamic" ? "object" : t;
   if (t.arr) return typeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
+  // o tipo do item vem primeiro por dentro; no C# a chave é que vem primeiro
+  if (t.gen === "IGrouping") return `IGrouping<${typeName(t.args[1])}, ${typeName(t.args[0])}>`;
   if (t.gen) return `${t.gen}<${t.args.map(typeName).join(", ")}>`;
   if (t.nullable) return typeName(t.nullable) + "?";
   if (t.cls) return t.cls.name;
@@ -104,6 +106,10 @@ export class CsQueue { constructor(elemType) { this.elemType = elemType; this.it
 export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; this.version = 0; } }
 export class CsSeq { // resultado de LINQ (IEnumerable<T>)
   constructor(elemType, items) { this.elemType = elemType; this.items = items; }
+}
+// um grupo do GroupBy: a chave e os itens
+export class CsGrouping extends CsSeq {
+  constructor(elemType, key) { super(elemType, []); this.key = key; }
 }
 // consulta LINQ adiada: só roda quando alguém percorre (e roda de novo a cada vez), como no .NET
 export class LazySeq extends CsSeq {

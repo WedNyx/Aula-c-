@@ -30,6 +30,11 @@ const COMPILE_HINTS = {
   CS8070: "O último case/default também precisa terminar com break;.",
   CS0201: "Essa linha calcula algo mas não faz nada com o resultado. Guarde numa variável ou mostre com Console.WriteLine.",
   CS0246: "Esse tipo não existe. Confira a escrita (string, int, double, bool...) ou se falta um using.",
+  CS0122: "Esse membro é private (ou protected): só pode ser usado dentro da própria classe. Em C#, quem não escreve public fica private.",
+  CS0272: "O set dessa propriedade é private: só a própria classe pode mudar o valor.",
+  CS0271: "O get dessa propriedade é private: só a própria classe pode ler o valor.",
+  CS0535: "A classe prometeu uma interface e falta escrever um dos membros dela.",
+  CS0737: "Os membros que cumprem uma interface precisam ser public.",
   CS5001: "O programa precisa de um ponto de entrada: static void Main() ou código direto no arquivo.",
 };
 

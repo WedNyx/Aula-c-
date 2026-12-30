@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { todayKey } from "./schedule.ts";
+import { parse } from "./csharp/parser.js";
+import { CompileError } from "./csharp/errors.js";
 
 // deixa um trecho de código C# falável: quebra por linha (o \n vira uma pausa) e tira espaços nas pontas
 export function codeForSpeech(codigo) {
@@ -151,13 +153,18 @@ export function codeDiffByFile(currentFiles, snapshotFiles) {
 }
 
 // verificação local instantânea (sem IA)
+// comentários, textos (normais, @"..." e com três aspas) e caracteres
+const NOT_CODE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|("{3,})[\s\S]*?\1|\$?@\$?"(?:[^"]|"")*"|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)+'/g;
+
 export function quickCheck(code){
-  const c = code
-    .replace(/\/\*[\s\S]*?\*\//g, "")      // comentários /* */
-    .replace(/"(?:[^"\\]|\\.)*"/g, '""')     // conteúdo de strings
-    .replace(/'(?:[^'\\]|\\.)'/g, "''")      // chars como '{'
-    .replace(/\/\/.*$/gm, "");               // comentários //
-  const lines = String(code || "").replace(/\r/g, "").split("\n");
+  // tira comentários e o conteúdo dos textos sem perder a numeração das linhas
+  const src = String(code || "").replace(/\r/g, "");
+  const c = src.replace(NOT_CODE, m => {
+    const breaks = "\n".repeat(m.split("\n").length - 1);
+    if (m.startsWith("//") || m.startsWith("/*")) return breaks;
+    return (m.startsWith("'") ? "''" : '""') + breaks;
+  });
+  const lines = src.split("\n"), codeLines = c.split("\n");
   const result = (line, title, explanation, example, missing=[]) => ({
     ok:false, line, trecho:line ? lines[line-1]?.trim() || "" : "", title, explanation, example, missing,
     message:`Linha ${line || "?"}: ${title}. ${explanation}${example ? ` Exemplo: ${example}` : ""}`,
@@ -178,17 +185,22 @@ export function quickCheck(code){
     const top = stack[stack.length-1], line = c.slice(0,top.index).split("\n").length, close = pairs[top.ch];
     return result(line, `você abriu “${top.ch}” e ainda não fechou`, `Coloque “${close}” ao final do bloco ou expressão correspondente.`, `${top.ch} ... ${close}`, [close]);
   }
-  if ((c.match(/"/g)||[]).length % 2 !== 0)
-    return result(lines.findIndex(line => (line.match(/"/g)||[]).length % 2 !== 0)+1, `há uma aspa aberta`, `Todo texto iniciado com aspas precisa terminar com outra aspa.`, `"seu texto"`, ['"']);
+  const openQuote = codeLines.findIndex(line => (line.match(/"/g)||[]).length % 2 !== 0);
+  if (openQuote >= 0)
+    return result(openQuote+1, `há uma aspa aberta`, `Todo texto iniciado com aspas precisa terminar com outra aspa na mesma linha. Para continuar na linha de baixo, feche as aspas e junte com “+”.`, `"começo " +\n"e fim"`, ['"']);
   for (let index=0; index<lines.length; index++) {
-    const raw = lines[index], line = raw.trim();
-    if (!line || line.startsWith("//")) continue;
-    if (/\bconsole\s*\.\s*(writeline|write|readline)\b/i.test(line) && !/\bConsole\s*\.\s*(WriteLine|Write|ReadLine)\b/.test(line)) {
+    const line = lines[index].trim(), clean = (codeLines[index] || "").trim();
+    if (/\bconsole\s*\.\s*(writeline|write|readline)\b/i.test(clean) && !/\bConsole\s*\.\s*(WriteLine|Write|ReadLine)\b/.test(clean)) {
       return result(index+1, `a escrita de Console está diferente`, `C# diferencia letras maiúsculas de minúsculas. Use exatamente “Console.WriteLine”, “Console.Write” ou “Console.ReadLine”.`, line.replace(/console\s*\.\s*writeline/i,"Console.WriteLine").replace(/console\s*\.\s*write/i,"Console.Write").replace(/console\s*\.\s*readline/i,"Console.ReadLine"));
     }
-    const clearStatement = /^(?:(?:string|int|float|double|decimal|bool|char|var)\s+[A-Za-z_]\w*\s*=|Console\.(?:WriteLine|Write|ReadLine)\s*\(|return\s+|(?:break|continue)\b|[A-Za-z_]\w*\s*(?:\+\+|--|[+\-*/]?=))/.test(line);
-    if (clearStatement && !/[;{}:,]$/.test(line) && !line.endsWith("(")) {
-      return result(index+1, `parece faltar ponto e vírgula`, `Instruções em C# normalmente terminam com “;”.`, `${line};`, [';']);
+  }
+  // ponto e vírgula: quem decide é o leitor de C# de verdade, porque uma instrução pode continuar na linha de baixo
+  try {
+    parse(src);
+  } catch (error) {
+    if (error instanceof CompileError && error.code === "CS1002") {
+      const line = lines[error.line-1]?.trim() || "";
+      return result(error.line, `parece faltar ponto e vírgula`, `Instruções em C# terminam com “;”, mesmo quando ocupam várias linhas.`, `${line};`, [';']);
     }
   }
   return null;

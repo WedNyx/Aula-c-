@@ -19,6 +19,36 @@ const frameAt = (fr, depth) => { while (depth-- > 0) fr = fr.p; return fr; };
 const BigIntWrap = r => (Number.isSafeInteger(r) ? r : Number(BigInt.asIntN(64, BigInt(Math.trunc(r)))));
 const codeOf = v => (typeof v === "string" ? v.charCodeAt(0) : v instanceof CsEnumVal ? v.value : v instanceof CsDecimal ? v.v : v);
 
+// Console.WriteLine, int.Parse... passados como valor (Action<string> d = Console.WriteLine)
+const METHOD_REFS = /^(Console\.(WriteLine|Write|ReadLine)|(int|long|double|float|decimal|bool|char)\.Parse|Math\.(?!PI$|E$|Tau$)\w+|Convert\.To\w+|string\.(IsNullOrEmpty|IsNullOrWhiteSpace)|char\.(IsDigit|IsLetter|IsLetterOrDigit|IsWhiteSpace|IsUpper|IsLower|IsPunctuation|IsNumber|ToUpper|ToLower))$/;
+
+const USING_STATIC = {
+  Console: /^(WriteLine|Write|ReadLine|ReadKey|Read|Clear|ResetColor|ForegroundColor|BackgroundColor|Title)$/,
+  Math: /^(Abs|Pow|Sqrt|Round|Floor|Ceiling|Max|Min|PI|E|Sin|Cos|Tan|Log|Log10|Exp|Sign|Truncate|Clamp|Cbrt)$/,
+};
+
+const OPERATORS = new Set(["+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="]);
+
+// delegates somados (+=): chama todos na ordem; vale o retorno do último
+const partsOf = f => f.list || [f];
+const sameDelegate = (a, b) => a === b || !!(a.key && b.key && a.key[0] === b.key[0] && a.key[1] === b.key[1]);
+function multicast(list) {
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const f = new CsFunc(function* (args) { let r; for (const x of list) r = yield* x.invoke(args); return r; }, list[0].arity, list[0].ret);
+  f.list = list;
+  return f;
+}
+const addDelegate = (a, b) => (!a ? b : !b ? a : multicast([...partsOf(a), ...partsOf(b)]));
+function removeDelegate(a, b) {
+  if (!a || !b) return a;
+  const list = partsOf(a), sub = partsOf(b);
+  for (let i = list.length - sub.length; i >= 0; i--) {
+    if (sub.every((x, j) => sameDelegate(list[i + j], x))) return multicast([...list.slice(0, i), ...list.slice(i + sub.length)]);
+  }
+  return a;
+}
+
 export function installExpressions(Compiler) {
   const P = Compiler.prototype;
 
@@ -32,10 +62,14 @@ export function installExpressions(Compiler) {
       case "Lit": return this.compileLit(e, expected);
       case "Interp": return this.compileInterp(e, sc);
       case "Name": return this.compileName(e, sc);
-      case "Member": return this.compileMember(e, sc);
+      case "Member": return expected && expected.fn && this.isBuiltinMethodRef(e, sc) ? this.methodRefLambda(e, sc, expected) : this.compileMember(e, sc);
       case "Call": return this.compileCall(e, sc, expected);
       case "Index": { const lv = this.compileLValue(e, sc); return this.readLV(lv); }
-      case "Paren": { const c = this.compileExpr(e.e, sc, expected); return { ...c, methodGroup: undefined }; }
+      case "Paren": {
+        if (e.unchecked) this.inUnchecked = (this.inUnchecked || 0) + 1;
+        try { const c = this.compileExpr(e.e, sc, expected); return { ...c, methodGroup: undefined }; }
+        finally { if (e.unchecked) this.inUnchecked--; }
+      }
       case "Unary": return this.compileUnary(e, sc);
       case "Update": return this.compileUpdate(e, sc);
       case "Bin": return this.compileBinary(e, sc);
@@ -43,6 +77,7 @@ export function installExpressions(Compiler) {
       case "Cond": return this.compileCondExpr(e, sc, expected);
       case "Cast": return this.compileCast(e, sc);
       case "New": return this.compileNew(e, sc, expected);
+      case "With": return this.compileWith(e, sc);
       case "NewArr": return this.compileNewArr(e, sc, expected);
       case "ArrLit":
         if (expected && expected.arr) return this.compileArrLit(e, expected, sc);
@@ -157,9 +192,70 @@ export function installExpressions(Compiler) {
     });
   };
 
+  // ============================================================ public / private / protected
+  const derives = (a, b) => { for (let c = a; c; c = c.base) if (c === b) return true; return false; };
+  // quem pede é a classe do código que está sendo compilado (no código principal, nenhuma)
+  P.canAccess = function (access, owner, sc, recvCls) {
+    if (!owner || !access || access === "public" || access === "internal" || access === "protected internal") return true;
+    for (let from = sc.fn.cls; from; from = from.outer) {
+      if (access === "private" ? from === owner : derives(from, owner) && (!recvCls || derives(recvCls, from))) return true;
+    }
+    return false;
+  };
+  P.accessError = function (node, access, owner, sc, what, recvCls) {
+    // protected usado por meio de um objeto da classe base: outra mensagem no C#
+    if (access === "protected" && recvCls && this.canAccess(access, owner, sc, null)) {
+      this.err(node, "CS1540", `Não é possível acessar o membro protegido ${Q(what)} por meio de um qualificador do tipo ${Q(recvCls.name)}; o qualificador deve ser do tipo ${Q(sc.fn.cls.name)} (ou derivado dele)`);
+    }
+    this.err(node, "CS0122", `${Q(what)} é inacessível devido ao seu nível de proteção`);
+  };
+  P.accessibleMethods = function (ms, node, sc, recvCls) {
+    const ok = ms.filter(m => this.canAccess(m.access, m.cls, sc, m.isStatic ? null : recvCls));
+    if (ok.length || !ms.length) return ok;
+    const m = ms[0];
+    this.accessError(node, m.access, m.cls, sc, `${m.cls.name}.${m.name}(${m.params.map(p => typeName(p.type)).join(", ")})`, recvCls);
+  };
+  // fora da classe que declarou, um evento só aceita += e -=
+  P.eventError = function (lv, node) {
+    const owner = lv.member.cls.name;
+    this.err(node, "CS0070", `O evento ${Q(owner + "." + lv.name)} só pode aparecer do lado esquerdo de += ou -= (exceto quando usado dentro do tipo ${Q(owner)})`);
+  };
+
+  // nome solto que vem de "using static": devolve o acesso completo (Console.WriteLine)
+  P.fromStaticUsing = function (e) {
+    for (const type of this.staticUsings || []) {
+      if (USING_STATIC[type].test(e.name)) return { k: "Member", obj: { k: "Name", name: type, line: e.line, col: e.col }, name: e.name, line: e.line, col: e.col };
+    }
+    return null;
+  };
+
+  P.isBuiltinMethodRef = function (e, sc) {
+    const o = e.obj;
+    if (e.k !== "Member" || !o || o.k !== "Name" || e.nullCond || !METHOD_REFS.test(`${o.name}.${e.name}`)) return false;
+    return !sc.lookup(o.name) && !this.classes.has(o.name) && !(sc.fn.cls && this.lookupMember(sc.fn.cls, o.name));
+  };
+  // vira uma lambda que chama o método: a escolha da sobrecarga fica igual à de uma chamada normal
+  P.methodRefLambda = function (e, sc, expected) {
+    const names = (expected.params || []).map((_, i) => `<a${i}>`);
+    const at = { line: e.line, col: e.col };
+    const call = { k: "Call", callee: e, args: names.map(name => ({ e: { k: "Name", name, ...at } })), ...at };
+    return this.compileLambda({ k: "Lambda", params: names.map(name => ({ name })), body: call, ...at }, sc, expected);
+  };
+
   // ============================================================ nomes
+  // onde procurar um membro: a classe e as bases; numa interface, também as interfaces que ela estende
+  P.memberOwners = function (cls) {
+    const out = [];
+    for (let c = cls; c; c = c.base) out.push(c);
+    if (cls.kind === "interface") {
+      for (let i = 0; i < out.length; i++) {
+        for (const name of out[i].ifaceNames) { const p = this.classes.get(name); if (p && !out.includes(p)) out.push(p); }
+      }
+    }
+    return out;
+  };
   P.findField = function (cls, name) {
-    for (let c = cls; c; c = c.base) {
+    for (const c of this.memberOwners(cls)) {
       if (c.fields.has(name)) return { kind: "field", m: c.fields.get(name) };
       if (c.props.has(name)) return { kind: "prop", m: c.props.get(name) };
     }
@@ -168,7 +264,7 @@ export function installExpressions(Compiler) {
   P.findMethods = function (cls, name) {
     const out = [];
     const keys = new Set();
-    for (let c = cls; c; c = c.base) {
+    for (const c of this.memberOwners(cls)) {
       for (const m of c.methods.get(name) || []) if (!keys.has(m.key)) { keys.add(m.key); out.push(m); }
     }
     return out;
@@ -213,6 +309,8 @@ export function installExpressions(Compiler) {
     const tr = this.typeRefOf(name);
     if (tr) return { t: tr, typeOnly: true };
     if (NAMESPACES.has(name)) return { t: { ns: name }, typeOnly: true };
+    const full = this.fromStaticUsing(e);
+    if (full) return this.compileMember(full, sc);
     // erro: nome não existe
     const opts = [];
     for (let s = sc; s; s = s.parent) { opts.push(...s.vars.keys(), ...s.funcs.keys()); }
@@ -232,12 +330,15 @@ export function installExpressions(Compiler) {
     const t = { fn: true, params: info.params.map(p => p.type), ret: info.ret };
     return this.E(t, fr => {
       const clo = frameAt(fr, depth).v[slot].closure;
-      return new CsFunc(function* (args) { return yield* self.invoke(info, clo.self, args, clo); }, info.params.length, info.ret);
+      const f = new CsFunc(function* (args) { return yield* self.invoke(info, clo.self, args, clo); }, info.params.length, info.ret);
+      f.key = [info, clo];
+      return f;
     }, null, { methodGroup: info.name });
   };
 
   P.methodGroupFromClass = function (ms, sc, e, recvC) {
     const self = this;
+    ms = this.accessibleMethods(ms, e, sc, recvC && recvC.t && e.obj && e.obj.k !== "This" && e.obj.k !== "Base" ? recvC.t.cls : null);
     if (ms.length > 1) {
       // várias sobrecargas: escolhe pelo tipo de delegate esperado quando possível (feito em coerce); liga ao objeto certo
       const m0 = ms[0];
@@ -266,11 +367,13 @@ export function installExpressions(Compiler) {
 
   P.makeDelegate = function (m, self_) {
     const self = this;
-    return new CsFunc(function* (args) {
+    const f = new CsFunc(function* (args) {
       let target = m;
       if (m.isVirtual && self_) target = self.dispatch(self_, m);
       return yield* self.invoke(target, self_, args);
     }, m.params.length, m.ret);
+    f.key = [m, self_]; // o mesmo método do mesmo objeto: -= consegue tirar
+    return f;
   };
 
   P.staticErr = function (e, m) {
@@ -312,7 +415,24 @@ export function installExpressions(Compiler) {
     const self = this;
     const isStatic = m.isStatic || m.isConst;
     if (!isStatic && !recvC && (sc.fn.isStatic || mem.outer)) this.staticErr(e, m);
+    const owner = m.cls;
+    const recvCls = !isStatic && recvC && !recvC.isBase && recvC.t ? recvC.t.cls : null;
+    if (!this.canAccess(m.access, owner, sc, recvCls)) this.accessError(e, m.access, owner, sc, `${owner.name}.${m.name}`, recvCls);
     const lv = { t: m.type, member: m, node: e, name: m.name };
+    if (kind === "prop") {
+      if (!this.canAccess(m.getAccess, owner, sc, recvCls)) lv.getBlocked = true;
+      if (!this.canAccess(m.setAccess, owner, sc, recvCls)) lv.setBlocked = true;
+      if (m.initOnly) { // init: só no inicializador { }, no construtor (this) ou em outro init
+        const viaThis = !e.obj || e.obj.k === "This" || e.obj.k === "Base";
+        const inside = this.curCtorCls || (sc.fn.method && sc.fn.method.init ? sc.fn.cls : null);
+        lv.initBlocked = !(viaThis && inside && derives(inside, owner));
+      }
+    }
+    if (m.isEvent) {
+      let inside = false;
+      for (let from = sc.fn.cls; from; from = from.outer) if (from === owner) inside = true;
+      if (!inside) lv.eventOutside = true;
+    }
     if (m.isConst) { this.ensureConst(m); lv.cv = m.constVal; lv.readonlyConst = true; }
     // como obter o "dono" do campo
     if (isStatic) {
@@ -389,6 +509,8 @@ export function installExpressions(Compiler) {
 
   P.readLV = function (lv) {
     const t = lv.t;
+    if (lv.getBlocked) this.err(lv.node, "CS0271", `A propriedade ou o indexador ${Q(lv.member.cls.name + "." + lv.name)} não pode ser usado neste contexto porque o acessador get é inacessível`);
+    if (lv.eventOutside) this.eventError(lv, lv.node);
     if (lv.noGetter) this.err(lv.node, "CS0154", `A propriedade ou o indexador ${Q(lv.name)} não pode ser usado neste contexto porque não tem o acessador get`);
     if (lv.cv !== undefined && lv.getS && !lv.prepG) { const cv = lv.cv; return this.E(t, () => cv, null, { cv }); }
     if (lv.fast && lv.fast.depth === 0) {
@@ -404,6 +526,9 @@ export function installExpressions(Compiler) {
   };
 
   P.checkWritable = function (lv, e) {
+    if (lv.setBlocked) this.err(e, "CS0272", `A propriedade ou o indexador ${Q(lv.member.cls.name + "." + lv.name)} não pode ser usado neste contexto porque o acessador set é inacessível`);
+    if (lv.initBlocked) this.err(e, "CS8852", `A propriedade somente de inicialização ou o indexador ${Q(lv.member.cls.name + "." + lv.name)} só pode ser atribuído em um inicializador de objeto, em 'this' ou 'base' em um construtor de instância ou em um acessador 'init'.`);
+    if (lv.eventOutside) this.eventError(lv, e);
     if (lv.local && lv.local.readonly === "foreach") this.err(e, "CS1656", `Não é possível atribuir a ${Q(lv.name)} porque ele é uma "variável de iteração foreach"`);
     if (lv.local && lv.local.isConst) this.err(e, "CS0131", `O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador (${Q(lv.name)} é uma constante)`);
     if (lv.readonlyConst) this.err(e, "CS0131", `O lado esquerdo de uma atribuição deve ser uma variável, propriedade ou indexador (${Q(lv.name)} é uma constante)`);
@@ -427,6 +552,8 @@ export function installExpressions(Compiler) {
           if (mem && mem.kind !== "methods") return this.memberLV(mem, null, sc, e);
           if (mem) this.err(e, "CS1656", `Não é possível atribuir a ${Q(e.name)} porque ele é um "grupo de métodos"`);
         }
+        const full = this.fromStaticUsing(e);
+        if (full) return this.memberAccessLV(full, sc);
         this.compileName(e, sc); // gera o erro CS0103 adequado
         break;
       }
@@ -860,6 +987,8 @@ export function installExpressions(Compiler) {
         const thisNode = { k: "This", line: callee.line, col: callee.col };
         return this.compileCall({ ...e, callee: { ...callee, k: "Member", obj: thisNode, name } }, sc, expected);
       }
+      const full = this.fromStaticUsing(callee);
+      if (full) return this.compileCall({ ...e, callee: full }, sc, expected);
       // nome desconhecido
       this.compileName(callee, sc);
     }
@@ -907,7 +1036,10 @@ export function installExpressions(Compiler) {
         if (this.findMethods(t.cls, callee.name).length) this.err(callee, "CS0176", `O membro ${Q(t.cls.name + "." + callee.name)} não pode ser acessado com uma referência de instância; qualifique-o com o nome do tipo`);
         this.err(callee, "CS1061", `${Q(t.cls.name)} não contém uma definição para ${Q(callee.name)} e não foi possível encontrar nenhum método de extensão ${Q(callee.name)} que aceite um primeiro argumento do tipo ${Q(t.cls.name)}${s ? `. Você quis dizer ${Q(s)}?` : ""}`);
       }
-      if (t && t.fn) this.unsupported(callee, `membros de delegates`);
+      if (t && t.fn) {
+        if (callee.name === "Invoke") return this.callDelegate(obj, e, sc, "Invoke");
+        this.unsupported(callee, `membros de delegates`);
+      }
       return this.builtins.instanceCall(obj, callee.name, e.args, sc, e, expected);
     }
     if (callee.k === "__compiled") return callee.c;
@@ -981,7 +1113,7 @@ export function installExpressions(Compiler) {
     // [ ... out var n ... ] ou (… out var n …) seguido de outro argumento: a ordem das declarações fica com o servidor
     const declares = node => { if (!node || typeof node !== "object") return false; if (node.k === "OutDecl" || node.k === "Is") return true; return Object.values(node).some(v => (Array.isArray(v) ? v.some(declares) : v && typeof v === "object" && declares(v))); };
     argNodes.forEach((a, i) => { if (i < argNodes.length - 1 && a.e && (a.e.k === "CollExpr" || a.e.k === "Tuple") && declares(a.e)) this.unsupported(a.e, "declaração dentro de [ ] ou ( , ) usada por outro argumento"); });
-    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "CollExpr" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod) ? null : this.compileExpr(a.e, sc));
+    const pre = argNodes.map(a => (a.skip || a.e.k === "Lambda" || a.e.k === "CollExpr" || a.e.k === "Tuple" || a.e.k === "OutDecl" || a.mod || this.isBuiltinMethodRef(a.e, sc)) ? null : this.compileExpr(a.e, sc));
     const score = m => {
       let s = 0;
       for (let i = 0; i < n; i++) {
@@ -1133,6 +1265,9 @@ export function installExpressions(Compiler) {
   };
 
   P.callUserMethods = function (ms, recvC, e, sc, name, opts) {
+    const at = e.callee || e;
+    const through = recvC && recvC.t && !opts.nonVirtual && at.obj && at.obj.k !== "This" && at.obj.k !== "Base" ? recvC.t.cls : null;
+    ms = this.accessibleMethods(ms, at, sc, through);
     const call = this.resolveCall(ms, e.args, sc, e, name);
     const m = call.m;
     const self = this;
@@ -1267,6 +1402,17 @@ export function installExpressions(Compiler) {
   };
 
   // função (a, b) -> resultado para um operador binário entre os tipos lt e rt
+  // a + b com "public static V operator +(V a, V b)"
+  P.userOperator = function (e, sc) {
+    const l = this.compileExpr(e.l, sc), r = this.compileExpr(e.r, sc);
+    const found = new Set();
+    for (const t of [l.t, r.t]) if (t && t.cls) for (const m of this.findMethods(t.cls, "op " + e.op)) found.add(m);
+    const ms = [...found].filter(m => canImplicit(l.t, m.params[0].type, l.cv) && canImplicit(r.t, m.params[1].type, r.cv));
+    if (!ms.length) return null;
+    const call = { k: "Call", callee: { k: "Name", name: "op " + e.op, line: e.line, col: e.col }, args: [{ e: e.l }, { e: e.r }], line: e.line, col: e.col };
+    return this.callUserMethods(ms, null, call, sc, "op " + e.op, {});
+  };
+
   P.binOp = function (op, lt, rt, node) {
     const self = this;
     const err = () => this.err(node, "CS0019", `O operador ${Q(op)} não pode ser aplicado a operandos do tipo ${tq(lt)} e ${tq(rt)}${op === "+" && (lt === "bool" || rt === "bool") ? "" : ""}`);
@@ -1275,6 +1421,7 @@ export function installExpressions(Compiler) {
     const nullable = (lt && lt.nullable) || (rt && rt.nullable);
     const lift = (f, t) => (nullable ? { t: ["==", "!=", "<", ">", "<=", ">="].includes(op) ? t : { nullable: t }, f: (a, b) => (a === null || b === null ? (op === "==" ? a === b : op === "!=" ? a !== b : ["<", ">", "<=", ">="].includes(op) ? false : null) : f(a, b)) } : { t, f });
 
+    if ((op === "+" || op === "-") && L && L.fn && R && R.fn) return { t: L, f: op === "+" ? addDelegate : removeDelegate };
     // texto
     if (op === "+" && (L === "string" || R === "string")) {
       if (L === "void" || R === "void") err();
@@ -1497,6 +1644,10 @@ export function installExpressions(Compiler) {
         return r.s ? r.s(fr) : yield* r.g(fr);
       });
     }
+    if (this.hasOperators && OPERATORS.has(op)) {
+      const user = this.userOperator(e, sc);
+      if (user) return user;
+    }
     // (1, null) == (1, "a"): dentro de ==/!= o null de uma tupla é comparado com o elemento do outro lado
     const tupCmp = (op === "==" || op === "!=") && (e.l.k === "Tuple" || e.r.k === "Tuple");
     const prevNullOk = this.tupleNullOk;
@@ -1663,7 +1814,10 @@ export function installExpressions(Compiler) {
 
   P.compileAssign = function (e, sc) {
     if (e.l.k === "Tuple") return this.compileDeconstructAssign(e, sc);
+    // _ = Metodo();  joga o resultado fora
+    if (e.op === "=" && e.l.k === "Name" && e.l.name === "_" && !sc.lookup("_") && !(sc.fn.cls && this.lookupMember(sc.fn.cls, "_"))) return this.compileExpr(e.r, sc);
     const lv = this.compileLValue(e.l, sc);
+    if (e.op === "+=" || e.op === "-=") lv.eventOutside = false;
     this.checkWritable(lv, e.l);
     const op = e.op;
     let valueC; // calcula o novo valor a partir de (antigo, fr)
@@ -1676,6 +1830,14 @@ export function installExpressions(Compiler) {
       return this.storeE(lv, r, null);
     }
     if (lv.local && lv.local.assigned === false) this.err(e.l, "CS0165", `Uso de variável local não atribuída ${Q(lv.name)}`);
+    if (lv.t && lv.t.fn && (op === "+=" || op === "-=")) { // somar/tirar métodos de um delegate ou evento
+      const r = this.coerce(this.compileExpr(e.r, sc, lv.t), lv.t, e.r);
+      return this.storeE(lv, r, op === "+=" ? addDelegate : removeDelegate);
+    }
+    if (this.hasOperators && lv.t && lv.t.cls && op !== "??=" && this.findMethods(lv.t.cls, "op " + op.slice(0, -1)).length) {
+      // a += b chama o operator + da classe
+      return this.compileAssign({ ...e, op: "=", r: { k: "Bin", op: op.slice(0, -1), l: e.l, r: e.r, line: e.line, col: e.col } }, sc);
+    }
     if (op === "??=") {
       const r = this.coerce(this.compileExpr(e.r, sc, lv.t), lv.t, e.r);
       return this.storeE(lv, r, (old, v) => (old === null || old === undefined ? v : old), true);
@@ -1766,7 +1928,7 @@ export function installExpressions(Compiler) {
     // constante que não cabe: (byte)300 é erro em tempo de compilação
     if (c.cv !== undefined && typeof c.cv === "number" && INT_TYPES.has(to) && isIntegral(c.t)) {
       const conv = this.convFn(c.t, to, true);
-      if (conv && conv(c.cv) !== c.cv) this.err(e, "CS0221", `O valor da constante "${c.cv}" não pode ser convertido em ${tq(to)} (use a sintaxe "unchecked" para substituir)`);
+      if (conv && conv(c.cv) !== c.cv && !this.inUnchecked) this.err(e, "CS0221", `O valor da constante "${c.cv}" não pode ser convertido em ${tq(to)} (use a sintaxe "unchecked" para substituir)`);
     }
     if (isDyn(c.t)) {
       const self = this;
@@ -1832,10 +1994,28 @@ export function installExpressions(Compiler) {
       if (!expected) this.err(e, "CS8754", 'Não há nenhum tipo de destino para "new()"');
       t = expected;
     } else t = this.resolveType(e.type, sc);
+    if (t && t.fn && e.args.length === 1 && !e.init) return this.coerce(this.compileExpr(e.args[0].e, sc, t), t, e.args[0].e);
     let base;
     if (t && t.cls) base = this.newUser(t, e, sc);
     else base = this.builtins.newBuiltin(t, e.args, sc, e);
     if (!e.init) return { ...base, fresh: true };
+    return { ...this.applyInit(base, t, e.init, sc), fresh: true };
+  };
+
+  // pessoa with { Idade = 16 }: cópia do record com os campos trocados
+  P.compileWith = function (e, sc) {
+    const src = this.compileExpr(e.obj, sc);
+    const t = src.t;
+    if (!(t && t.cls && (t.cls.isRecord || t.cls.kind === "struct"))) {
+      if (t && t.tuple) this.unsupported(e, "with em tupla");
+      this.err(e, "CS8858", `O tipo de receptor ${tq(t)} não é um tipo de registro válido e não é um tipo de estrutura.`);
+    }
+    const base = this.mapE(src, t, v => {
+      if (v === null || v === undefined) throw nullRef();
+      const o = new CsObject(v.cls);
+      for (const [k, x] of Object.entries(v.f)) o.f[k] = copyVal(x);
+      return o;
+    });
     return { ...this.applyInit(base, t, e.init, sc), fresh: true };
   };
 
@@ -1844,7 +2024,10 @@ export function installExpressions(Compiler) {
     if (cls.isStatic) this.err(e, "CS0712", `Não é possível criar uma instância da classe estática ${Q(cls.name)}`);
     if (cls.isAbstract || cls.kind === "interface") this.err(e, "CS0144", `Não é possível criar uma instância da classe abstrata ou interface ${Q(cls.name)}`);
     if (!cls.ctors.length && !cls.decl.recordParams) cls.ctors.push({ name: ".ctor", cls, params: [], isStatic: false, isCtor: true, implicit: true, decl: cls.decl, key: ".ctor()" });
-    const call = this.resolveCall(cls.ctors, e.args, sc, e, cls.name);
+    // construtor protected também não vale com "new" fora da própria classe
+    const visible = cls.ctors.filter(c => this.canAccess(c.access === "protected" ? "private" : c.access, cls, sc, null));
+    if (cls.ctors.length && !visible.length) this.err(e, "CS0122", `${Q(cls.name + "." + cls.name + "(" + cls.ctors[0].params.map(p => typeName(p.type)).join(", ") + ")")} é inacessível devido ao seu nível de proteção`);
+    const call = this.resolveCall(visible, e.args, sc, e, cls.name);
     const self = this, rt = this.rt, line = e.line;
     return this.E(t, null, function* (fr) {
       if (cls.staticState !== 2) self.ensureStatics(cls);
@@ -1866,6 +2049,9 @@ export function installExpressions(Compiler) {
           const mem = this.findField(t.cls, it.name);
           if (!mem) this.err(fake, "CS0117", `${Q(t.cls.name)} não contém uma definição para ${Q(it.name)}`);
           lv = this.memberLV(mem, { t, s: fr => fr.__init }, sc, fake);
+          if (lv.setBlocked) this.err(fake, "CS0272", `A propriedade ou o indexador ${Q(t.cls.name + "." + it.name)} não pode ser usado neste contexto porque o acessador set é inacessível`);
+          if (lv.readonlyField) this.err(fake, "CS0191", `Um campo somente leitura ${Q(it.name)} não pode ser atribuído (exceto em um construtor ou inicializador)`);
+          if (lv.eventOutside) this.eventError(lv, fake);
           if (lv.noSetter && !(mem.m.setterDecl === "auto" || mem.m.setterDecl)) this.err(fake, "CS0200", `A propriedade ${Q(t.cls.name + "." + it.name)} não pode ser atribuída, pois é somente leitura`);
           lv.noSetter = false;
         } else lv = this.builtins.instanceLV({ t, s: fr => fr.__init }, it.name, fake, sc);
