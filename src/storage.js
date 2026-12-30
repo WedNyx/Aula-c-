@@ -1,3 +1,4 @@
+import { mesclar } from './lib/mesclar.ts'
 import { DEFAULT_TURMAS } from './lib/shifts.ts'
 
 const PREFIX = 'student:'
@@ -159,6 +160,24 @@ async function kvCallWithRetry(body, attempts = 3, delayMs = 500) {
   throw lastError
 }
 
+// ── ler para depois salvar por cima ──
+// Uma leitura que falha não é uma lista vazia: tratar como vazia e salvar depois apagaria tudo.
+// Enquanto a primeira leitura não der certo, o salvamento dessa chave é recusado (devolve false).
+const lidas = new Set(), semLeitura = new Set()
+async function lerParaEditar(key, { auth, insistir = false } = {}) {
+  for (;;) {
+    try {
+      const { value } = await kvCall({ action: 'get', key, auth })
+      lidas.add(key); semLeitura.delete(key)
+      return value ?? null
+    } catch (e) {
+      if (!lidas.has(key)) semLeitura.add(key)
+      if (!insistir) throw e
+      await new Promise(resolve => setTimeout(resolve, 4000))
+    }
+  }
+}
+
 function safeName(name) {
   return String(name || '').trim().replace(/\s+/g, '_').replace(/["'\/\\:]/g, '')
 }
@@ -192,11 +211,12 @@ export async function saveStudent(shift, name, data) {
   } catch { return false }
 }
 
-export async function getStudent(shift, name, auth) {
+// strict: lança o erro em vez de devolver null, para quem precisa separar "sem conexão" de "não existe"
+export async function getStudent(shift, name, auth, strict = false) {
   try {
     const r = await kvCall({ action: 'get', key: nameToKey(shift, name), auth })
     return r.value ? JSON.parse(r.value) : null
-  } catch { return null }
+  } catch (error) { if (strict) throw error; return null }
 }
 
 export async function setNudge(shift, name, text, auth) {
@@ -238,13 +258,14 @@ export async function setAccessMode(shift, name, value, auth) {
 function supportKeyFor(shift, name) {
   return `support:${shift || 'sem-turno'}:${safeName(name)}`
 }
-export async function getSupport(shift, name) {
+export async function getSupport(shift, name, opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: supportKeyFor(shift, name) })
-    return r.value ? JSON.parse(r.value) : {}
+    const value = await lerParaEditar(supportKeyFor(shift, name), opcoes)
+    return value ? JSON.parse(value) : {}
   } catch { return {} }
 }
 export async function setSupport(shift, name, flags, auth) {
+  if (semLeitura.has(supportKeyFor(shift, name))) return false
   try {
     const r = await kvCall({ action: 'set', key: supportKeyFor(shift, name), value: JSON.stringify(flags || {}), auth })
     return r.ok === true
@@ -383,13 +404,14 @@ export async function clearTourney(turmaId, auth) {
 const QUIZ_THEMES_KEY = 'quiz:themes'
 const QUIZ_ROOM_KEY = 'quiz:room'
 const quizRoomKeyFor = (turmaId) => `${QUIZ_ROOM_KEY}:${turmaId || 'sem-turno'}`
-export async function getQuizThemes() {
+export async function getQuizThemes(opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: QUIZ_THEMES_KEY })
-    return r.value ? JSON.parse(r.value) : []
+    const value = await lerParaEditar(QUIZ_THEMES_KEY, opcoes)
+    return value ? JSON.parse(value) : []
   } catch { return [] }
 }
 export async function saveQuizThemes(themes, auth) {
+  if (semLeitura.has(QUIZ_THEMES_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: QUIZ_THEMES_KEY, value: JSON.stringify(themes || []), auth })
     return r.ok === true
@@ -400,13 +422,14 @@ export async function saveQuizThemes(themes, auth) {
 // Enquanto essa chave nunca foi escrita (professor nunca abriu a tela de gerenciar turmas), devolve
 // DEFAULT_TURMAS (as 2 de sempre) — zero migração, comportamento idêntico a antes dessa feature ──
 const TURMAS_KEY = 'turmas:list'
-export async function getTurmas() {
+export async function getTurmas(opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: TURMAS_KEY })
-    return r.value ? JSON.parse(r.value) : DEFAULT_TURMAS
+    const value = await lerParaEditar(TURMAS_KEY, opcoes)
+    return value ? JSON.parse(value) : DEFAULT_TURMAS
   } catch { return DEFAULT_TURMAS }
 }
 export async function saveTurmas(turmas, auth) {
+  if (semLeitura.has(TURMAS_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: TURMAS_KEY, value: JSON.stringify(turmas || []), auth })
     return r.ok === true
@@ -523,25 +546,25 @@ const HALL_KEY = 'hall:entries'
 const hallKeyFor = (turmaId) => `hall:entries:${turmaId || 'sem-turno'}`
 // só as entradas DESTA turma, sem o histórico legado — usado na hora de gravar (pra não duplicar o
 // legado a cada cidade nova encerrada); pra EXIBIR pro professor/aluno use getHallOfFame, que já mescla
-export async function getOwnHallOfFame(turmaId) {
+export async function getOwnHallOfFame(turmaId, strict = false) {
   try {
     const r = await kvCall({ action: 'get', key: hallKeyFor(turmaId) })
     return r.value ? JSON.parse(r.value) : []
-  } catch { return [] }
+  } catch (error) { if (strict) throw error; return [] }
 }
 // histórico legado (de antes de existir mais de uma turma) — pertence a matutino E vespertino ao
 // mesmo tempo, então quem for SOMAR entre várias turmas (ex: /impacto) precisa buscar isso só UMA
 // vez à parte (getOwnHallOfFame de cada turma) pra não contar o mesmo histórico em dobro
-export async function getLegacyHallOfFame() {
+export async function getLegacyHallOfFame(strict = false) {
   try {
     const legacy = await kvCall({ action: 'get', key: HALL_KEY })
     return legacy.value ? JSON.parse(legacy.value) : []
-  } catch { return [] }
+  } catch (error) { if (strict) throw error; return [] }
 }
-export async function getHallOfFame(turmaId) {
-  const own = await getOwnHallOfFame(turmaId)
+export async function getHallOfFame(turmaId, strict = false) {
+  const own = await getOwnHallOfFame(turmaId, strict)
   if (turmaId !== 'matutino' && turmaId !== 'vespertino') return own
-  const legacyEntries = await getLegacyHallOfFame()
+  const legacyEntries = await getLegacyHallOfFame(strict)
   return [...legacyEntries, ...own]
 }
 export async function saveHallOfFame(turmaId, entries, auth) {
@@ -803,67 +826,95 @@ const DEFAULT_SCHEDULE = {
   vespertino: { start: '14:00', end: '16:50', breakStart: '15:45', breakMin: '15' },
 }
 
-export async function getTeacherMeta() {
-  const empty = { city: '', classDays: [], contentNames: {} }
-  try {
-    const r = await kvCall({ action: 'get', key: TEACHER_META_KEY })
-    const m = r.value ? { ...empty, ...JSON.parse(r.value) } : empty
-    m.schedule = {
-      matutino: { ...DEFAULT_SCHEDULE.matutino, ...((m.schedule || {}).matutino || {}) },
-      vespertino: { ...DEFAULT_SCHEDULE.vespertino, ...((m.schedule || {}).vespertino || {}) },
-    }
-    return m
-  } catch { return empty } // sem conexão, sem trava — uma queda de rede não pode trancar aluno
+const META_VAZIA = { city: '', classDays: [], contentNames: {} }
+function lerMeta(value) {
+  const m = value ? { ...META_VAZIA, ...JSON.parse(value) } : { ...META_VAZIA }
+  m.schedule = {
+    matutino: { ...DEFAULT_SCHEDULE.matutino, ...((m.schedule || {}).matutino || {}) },
+    vespertino: { ...DEFAULT_SCHEDULE.vespertino, ...((m.schedule || {}).vespertino || {}) },
+  }
+  return m
 }
 
-export async function saveTeacherMeta(meta, auth) {
+export async function getTeacherMeta() {
   try {
-    const result = await kvCall({ action: 'set', key: TEACHER_META_KEY, value: JSON.stringify(meta), auth })
-    return result.ok === true
-  } catch { return false }
+    return lerMeta((await kvCall({ action: 'get', key: TEACHER_META_KEY })).value)
+  } catch { return { ...META_VAZIA } } // sem conexão, sem trava — uma queda de rede não pode trancar aluno
+}
+
+// ── configurações no painel do professor ──
+// Os alunos (músicas da turma) e outro aparelho do professor também mudam este registro. Por isso
+// cada salvamento lê o que está no servidor e aplica só o que mudou aqui, um de cada vez.
+let metaBase = META_VAZIA // o que o painel tinha na última vez em que combinou com o servidor
+let metaFila = Promise.resolve()
+const naFila = tarefa => { const p = metaFila.then(tarefa); metaFila = p.catch(() => {}); return p }
+
+/** Lê as configurações para o painel, depois dos salvamentos em andamento. null = sem conexão. */
+export function lerMetaDoPainel() {
+  return naFila(async () => {
+    try { return lerMeta((await kvCall({ action: 'get', key: TEACHER_META_KEY, fresh: true })).value) } catch { return null }
+  })
+}
+/** Avisa que o painel passou a mostrar esta leitura: é contra ela que o próximo salvamento compara. */
+export function adotarMetaDoPainel(meta) { metaBase = meta }
+
+export function saveTeacherMeta(meta, auth) {
+  return naFila(async () => {
+    try {
+      const { value } = await kvCall({ action: 'get', key: TEACHER_META_KEY, fresh: true })
+      const junto = mesclar(metaBase, meta, value ? JSON.parse(value) : {})
+      const result = await kvCall({ action: 'set', key: TEACHER_META_KEY, value: JSON.stringify(junto), auth })
+      if (result.ok !== true) return false
+      metaBase = meta
+      return true
+    } catch { return false }
+  })
 }
 
 // bloco de anotações privado do professor. Tanto a leitura quanto a escrita exigem a senha
 // no servidor (api/kv.js), para que observações de aula nunca apareçam para uma sessão de aluno.
-export async function getTeacherNotes(auth) {
+export async function getTeacherNotes(auth, opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: TEACHER_NOTES_KEY, auth })
-    const notes = r.value ? JSON.parse(r.value) : []
+    const value = await lerParaEditar(TEACHER_NOTES_KEY, { auth, ...opcoes })
+    const notes = value ? JSON.parse(value) : []
     return Array.isArray(notes) ? notes : []
   } catch { return [] }
 }
 
 export async function saveTeacherNotes(notes, auth) {
+  if (semLeitura.has(TEACHER_NOTES_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: TEACHER_NOTES_KEY, value: JSON.stringify(notes || []), auth })
     return r.ok === true
   } catch { return false }
 }
 
-export async function getTeacherScheduledReminders(auth) {
+export async function getTeacherScheduledReminders(auth, strict = false) {
   try {
-    const r = await kvCall({ action: 'get', key: TEACHER_REMINDERS_KEY, auth })
-    const reminders = r.value ? JSON.parse(r.value) : []
+    const value = await lerParaEditar(TEACHER_REMINDERS_KEY, { auth })
+    const reminders = value ? JSON.parse(value) : []
     return Array.isArray(reminders) ? reminders : []
-  } catch { return [] }
+  } catch (error) { if (strict) throw error; return [] }
 }
 
 export async function saveTeacherScheduledReminders(reminders, auth) {
+  if (semLeitura.has(TEACHER_REMINDERS_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: TEACHER_REMINDERS_KEY, value: JSON.stringify(reminders || []), auth })
     return r.ok === true
   } catch { return false }
 }
 
-export async function getClassScheduledReminders() {
+export async function getClassScheduledReminders(strict = false) {
   try {
-    const r = await kvCall({ action: 'get', key: CLASS_REMINDERS_KEY })
-    const reminders = r.value ? JSON.parse(r.value) : []
+    const value = await lerParaEditar(CLASS_REMINDERS_KEY)
+    const reminders = value ? JSON.parse(value) : []
     return Array.isArray(reminders) ? reminders : []
-  } catch { return [] }
+  } catch (error) { if (strict) throw error; return [] }
 }
 
 export async function saveClassScheduledReminders(reminders, auth) {
+  if (semLeitura.has(CLASS_REMINDERS_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: CLASS_REMINDERS_KEY, value: JSON.stringify(reminders || []), auth })
     return r.ok === true
@@ -891,6 +942,7 @@ export async function resolveMusicSuggestion(turmaId, id, auth) {
 }
 
 export async function saveTeacherCode(files, shift, auth) {
+  if (semLeitura.has(teacherCodeKey(shift))) return false
   try {
     const r = await kvCall({ action: 'set', key: teacherCodeKey(shift), value: JSON.stringify({ files, at: Date.now() }), auth })
     return r.ok === true
@@ -900,10 +952,10 @@ export async function saveTeacherCode(files, shift, auth) {
 // ── biblioteca de aulas do PROFESSOR: aulas que ele salvou do próprio editor ──
 // (chave sob teachercode: → escrita protegida pela senha do professor no servidor)
 const TEACHER_LESSONS_KEY = 'teachercode:lessons'
-export async function getTeacherLessons() {
+export async function getTeacherLessons(opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: TEACHER_LESSONS_KEY })
-    return r.value ? JSON.parse(r.value) : []
+    const value = await lerParaEditar(TEACHER_LESSONS_KEY, opcoes)
+    return value ? JSON.parse(value) : []
   } catch { return [] }
 }
 export async function setAttendance(shift, name, date, status, auth) {
@@ -913,16 +965,17 @@ export async function setAttendance(shift, name, date, status, auth) {
   } catch { return false }
 }
 export async function saveTeacherLessons(lessons, auth) {
+  if (semLeitura.has(TEACHER_LESSONS_KEY)) return false
   try {
     const r = await kvCall({ action: 'set', key: TEACHER_LESSONS_KEY, value: JSON.stringify(lessons || []), auth })
     return r.ok === true
   } catch { return false }
 }
 
-export async function getTeacherCode(shift) {
+export async function getTeacherCode(shift, opcoes) {
   try {
-    const r = await kvCall({ action: 'get', key: teacherCodeKey(shift) })
-    return r.value ? JSON.parse(r.value) : null
+    const value = await lerParaEditar(teacherCodeKey(shift), opcoes)
+    return value ? JSON.parse(value) : null
   } catch { return null }
 }
 

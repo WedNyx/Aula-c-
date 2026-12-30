@@ -63,7 +63,10 @@ const emoji = /\p{Extended_Pictographic}/u;
     const campo = await page.getByLabel('Endereço').evaluate(el => ({ raio: getComputedStyle(el).borderRadius, fundo: getComputedStyle(el).backgroundColor }));
     check('Professor: campos de Sites da turma no estilo do site', campo.raio === '10px' && campo.fundo !== 'rgb(255, 255, 255)', JSON.stringify(campo));
     await page.click('button:has-text("Adicionar site")');
-    await page.waitForSelector('text=https://exemplo.com/doc', { timeout: 8000 });
+    await page.waitForSelector('text=https://exemplo.com/doc', { timeout: 8000 }).catch(async e => {
+      console.log('Na tela:', await page.locator('[role="status"]').allTextContents(), await page.locator('.campo').evaluateAll(cs => cs.map(c => c.value)));
+      throw e;
+    });
     check('Professor: cadastrar site continua funcionando', (await page.locator('b:text-is("Documentação")').count()) === 1);
     return erros;
   };
