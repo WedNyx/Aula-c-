@@ -409,6 +409,9 @@ async function passLobby(page, timeout = 8000) {
 // demais, não achava nada, e as janelas apareciam DEPOIS cobrindo o botão que o teste ia clicar.
 async function closeStudentOverlays(page) {
   if (await passLobby(page)) await page.waitForTimeout(1000); // o painel acabou de montar
+  await fecharJanelasDeEntrada(page);
+}
+async function fecharJanelasDeEntrada(page) {
   // o Santuário é carregado sob demanda: numa máquina lenta (CI) ele abre só depois do check-in,
   // então espera um pouco por ele antes de dar a tela como livre
   let quiet = 0;
@@ -417,7 +420,9 @@ async function closeStudentOverlays(page) {
     const skipCheckin = page.locator('button:has-text("Pular hoje")');
     if (await closeSanctuary.count()) { await closeSanctuary.click({ force: true }); await page.waitForTimeout(300); quiet = 0; continue; }
     if (await skipCheckin.count()) { await skipCheckin.click({ force: true }); await page.waitForTimeout(300); quiet = 0; continue; }
-    if (!(await page.locator('.lunar-overlay').count())) quiet++;
+    // "Carregando…" cobrindo a tela = o Santuário ainda está chegando: não conta como tela livre
+    const carregando = await page.locator('[role="status"]:text-is("Carregando…")').count();
+    if (carregando || await page.locator('.lunar-overlay').count()) quiet = 0; else quiet++;
     await page.waitForTimeout(400);
   }
 }
@@ -474,7 +479,7 @@ async function loginNewStudent(page, name) {
     else if (await skipCheckin.count()) { await skipCheckin.click(); await page.waitForTimeout(300); }
     else break;
   }
-  await page.waitForTimeout(400);
+  await fecharJanelasDeEntrada(page); // aluno novo: o Santuário só abre depois do tour
 }
 
 module.exports = { BASE_URL, TEACHER_PASSWORD, launchBrowser, check, summary, resetCounters, mockRoutes, baseKvStore, loginTeacher, loginNewStudent, passLobby, closeStudentOverlays, mockClaudeBody };
