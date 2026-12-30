@@ -31,4 +31,4 @@ http.createServer((req, res) => {
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
-}).listen(port, () => console.log('serve ' + ROOT + ' di http://localhost:' + port + '/index.html?clean=1'));
+}).listen(port, '127.0.0.1', () => console.log('serve ' + ROOT + ' di http://localhost:' + port + '/index.html?clean=1'));

@@ -144,7 +144,8 @@ with sync_playwright() as p:
             ff.stdin.write(base64.b64decode(pg.evaluate(grab, i / a.fps)))
             if (i - n0) % 60 == 0:
                 print(f'{i}/{n1}  {time.time()-st:.0f}s', flush=True)
-        ff.stdin.close(); ff.wait()
+        ff.stdin.close()
+        if ff.wait() != 0: raise SystemExit(f'ffmpeg falhou (código {ff.returncode}): {vid} pode estar incompleto')
         if a.audio:
             subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', vid, '-ss', str(a.t0), '-t', str(a.t1 - a.t0), '-i', a.audio,
                             '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', a.out], check=True)

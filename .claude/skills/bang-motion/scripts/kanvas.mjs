@@ -55,8 +55,9 @@ if (mode === 'lembar') {
   await Promise.all([...Array(J).keys()].map(async j => { const { br, pg } = await buka(9999); dur = await pg.evaluate(() => OPENER.DURATION); const n = Math.round(dur * fps), a = Math.round(n * j / J), b = Math.round(n * (j + 1) / J);
     const ff = spawn(FF, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-threads', '4', bag(j)], { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let i = a; i < b; i++) { const d = await pg.evaluate(t => { OPENER.seek(t); return document.getElementById('c').toDataURL('image/jpeg', .95); }, i / fps); if (!ff.stdin.write(Buffer.from(d.split(',')[1], 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
-    ff.stdin.end(); await new Promise(r => ff.on('close', r)); await br.close(); }));
+    ff.stdin.end(); const cod = await new Promise(r => ff.on('close', r)); await br.close(); if (cod) { console.error(`ffmpeg falhou na parte ${j} (código ${cod})`); process.exit(1); } }));
   const daftar = out + '.txt'; fs.writeFileSync(daftar, [...Array(J).keys()].map(i => `file '${path.basename(bag(i))}'`).join('\n'));
-  await new Promise(r => spawn(FF, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', daftar, ...(audio ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'copy', '-t', String(dur), '-movflags', '+faststart', out], { stdio: 'inherit' }).on('close', r));
+  const codigo = await new Promise(r => spawn(FF, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', daftar, ...(audio ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'copy', '-t', String(dur), '-movflags', '+faststart', out], { stdio: 'inherit' }).on('close', r));
+  if (codigo) { console.error(`ffmpeg falhou ao juntar as partes (código ${codigo}); elas foram mantidas: ${out}.*.mp4`); process.exit(1); }
   [...Array(J).keys()].forEach(i => fs.unlinkSync(bag(i))); fs.unlinkSync(daftar); console.log(out, Math.round(dur * fps), 'frame', dur, 'dtk', galat.length ? 'GALAT ' + [...new Set(galat)].join('\n') : '');
 }

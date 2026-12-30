@@ -10,7 +10,7 @@ metadata:
   homepage: https://github.com/bangtutorial/bang-motion
 ---
 
-> **Nota deste projeto:** as instruções originais estão em indonésio; responda no idioma da pessoa. No ambiente na nuvem o `cdnjs.cloudflare.com` pode estar bloqueado: use o `gsap` do npm (`node_modules/gsap/dist/gsap.min.js`) copiado ao lado do HTML. Para gravar, use o Playwright e o Chromium já instalados.
+> **Nota deste projeto:** as instruções originais estão em indonésio; responda no idioma da pessoa. No ambiente na nuvem o `cdnjs.cloudflare.com` pode estar bloqueado: use o `gsap` do npm (`node_modules/gsap/dist/gsap.min.js`) copiado ao lado do HTML. Para gravar, use o Playwright e o Chromium já instalados. Os scripts de captura desta skill (`snap.mjs`, `export-frames.mjs`, `kanvas.mjs`, `ae/record.mjs`) importam `puppeteer`, que não vem no projeto: escreva um script equivalente com `require('playwright')`, ou instale o `puppeteer-core` em uma pasta temporária (nunca no `package.json` do site) e aponte o Chromium em `/opt/pw-browsers/chromium`.
 
 
 # Bang Motion — motion graphic web yang bukan PPT
