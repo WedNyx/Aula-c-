@@ -113,9 +113,12 @@ async function saveStudentPrivate(key, value, authorized) {
     // pelo professor, sem passar pela fase "activity" de tela cheia).
     next.activityAttempts = { ...(incoming.activityAttempts || {}), ...(current?.activityAttempts || {}) }
     next.activityResults = { ...(incoming.activityResults || {}), ...(current?.activityResults || {}) }
-    const hasNewAttempt = current?.activityAttempts && Object.keys(incoming.activityAttempts || {}).some(date => current.activityAttempts[date])
-    const hasNewResult = current?.activityResults && Object.keys(incoming.activityResults || {}).some(date => current.activityResults[date])
-    if (hasNewAttempt || hasNewResult) {
+    // O envio manda a lista INTEIRA de atividades do aluno, então repetir datas antigas é normal: só é
+    // envio repetido quando não vem nenhuma data nova. (Antes bastava uma data já gravada, e da segunda
+    // atividade em diante o aluno perdia os pontos e a nota atual ficava parada na primeira.)
+    const datas = campo => Object.keys(incoming[campo] || {}).map(date => Boolean(current?.[campo]?.[date]))
+    const jaGravadas = [...datas('activityAttempts'), ...datas('activityResults')]
+    if (jaGravadas.length && jaGravadas.every(Boolean)) {
       next.nyxPoints = current.nyxPoints
       next.scoreHistory = { ...(incoming.scoreHistory || {}), ...(current.scoreHistory || {}) }
       next.score = current.score

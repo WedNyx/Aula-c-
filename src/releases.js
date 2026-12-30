@@ -1,5 +1,12 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.21.1', title: 'O presente do dia voltou', date: '2026-12-30', changes: [
+    'O presente misterioso do dia agora aparece no Caderno, logo depois de enviar a atividade. Antes ele ficava em uma tela que não abria mais.',
+    'Os pontos de todas as atividades do Caderno agora são guardados. Antes, só os da primeira atividade de cada aluno ficavam salvos.',
+    'O Desafio livre agora indica as ajudas que existem na Aula ao vivo: Analisar código, professor e colegas.',
+  ], highlights: [
+    'Enviou a atividade no Caderno? Tem presente esperando por você!',
+  ] },
   { version: '1.21.0', title: 'Terminal mais parecido com o C#', date: '2026-12-30', changes: [
     'O aviso de ponto e vírgula não aparece mais quando a instrução continua na linha de baixo, como um Console.WriteLine dividido em várias linhas.',
     'Usar de fora um membro private ou protected agora dá erro, como no C# de verdade. Antes o programa rodava.',
