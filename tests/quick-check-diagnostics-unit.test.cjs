@@ -35,6 +35,11 @@ const { build } = require('esbuild');
   assert.equal(quickCheck('int a = 1\nint b = 2;').line, 1);
   assert.equal(quickCheck('/* um\ndois */\nint a = 1\nint b = 2;').line, 3);
   assert.match(quickCheck('Console.WriteLine("Oi\n  tudo bem");').message, /aspa aberta/);
+  // o “;” só é sugerido onde ele realmente falta
+  assert.equal(quickCheck('for (int i = 0, i < 10, i++) { }'), null);
+  assert.equal(quickCheck('int minha idade = 5;'), null);
+  assert.equal(quickCheck('int a = 1 // idade').example, 'int a = 1; // idade');
+  assert.equal(quickCheck('void F() { x++ }').example, 'void F() { x++; }');
 
   console.log('Detector local explica linha, correção e exemplo sem depender de IA.');
 })().catch(error => { console.error(error); process.exitCode=1; });

@@ -531,6 +531,12 @@ class Program { static void Main() {
     count++
   }
 
+  // arredondamento das formatações igual ao do .NET (empate exato vai para o algarismo par)
+  await expectOut('arredondamento', 'double[] v = { 2.25, 7.25, 2.5, 1.005, 2.675 }; foreach (var x in v) Console.WriteLine($"{x:F0} {x:F1} {x:N1} {x:0.0} {x:0.##} {x:E1} {x:P0}");',
+    '2 2,2 2,2 2,3 2,25 2,2E+000 225%\n7 7,2 7,2 7,3 7,25 7,2E+000 725%\n2 2,5 2,5 2,5 2,5 2,5E+000 250%\n1 1,0 1,0 1,0 1,01 1,0E+000 100%\n3 2,7 2,7 2,7 2,68 2,7E+000 267%\n')
+  await expectCompileError('override sem virtual', 'var b = new B();\nclass A { public void F() {} }\nclass B : A { public override void F() {} }', 'CS0506')
+  await expectCompileError('override sem base', 'var b = new B();\nclass A {}\nclass B : A { public override void F() {} }', 'CS0115')
+
   // recursos que o navegador ainda não roda avisam isso, em vez de acusar um erro que não existe
   for (const codigo of [
     'class C { public int this[int i] => i; } class P { static void Main() {} }',

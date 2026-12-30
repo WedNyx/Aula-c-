@@ -219,7 +219,7 @@ export class Compiler {
       for (let c = cls; c; c = c.base) { if (seen.has(c)) { this.file = cls.file; this.err(cls.decl, "CS0146", `Dependência circular de classe base envolvendo ${Q(cls.name)}`); } seen.add(c); }
     }
     for (const cls of this.classes.values()) this.declareMembers(cls);
-    for (const cls of this.classes.values()) { this.checkInterfaces(cls); this.checkOperators(cls); }
+    for (const cls of this.classes.values()) { this.checkInterfaces(cls); this.checkOperators(cls); this.checkOverrides(cls); }
     // campo/propriedade com o mesmo nome de um da classe base ("new int X") fica com o servidor
     for (const cls of this.classes.values()) {
       for (const name of [...cls.fields.keys(), ...cls.props.keys()]) {
@@ -317,6 +317,28 @@ export class Compiler {
         if (!p.isEvent && p.hasSetter && !impl.hasSetter && !(impl.decl && impl.decl.recordParams)) fail(`${name}.${p.name}.set`);
       }
     }
+  }
+
+  // override só vale para um membro virtual, abstract ou override que existe na classe de base
+  checkOverrides(cls) {
+    if (cls.kind === "interface" || this.isExceptionClass(cls)) return;
+    this.file = cls.file;
+    const fromObject = m => (m.name === "ToString" && !m.params.length) || (m.name === "GetHashCode" && !m.params.length) || (m.name === "Equals" && m.params.length === 1);
+    const check = (m, find, sig) => {
+      if (!m.decl || !m.decl.mods || !m.decl.mods.has("override")) return;
+      let found = null;
+      for (let c = cls.base; c && !found; c = c.base) found = find(c);
+      if (!found) {
+        if (m.params && fromObject(m)) return;
+        this.err(m.decl, "CS0115", `${Q(cls.name + "." + sig)}: não foi encontrado nenhum método adequado para substituição`);
+      }
+      if (!found.isVirtual) this.err(m.decl, "CS0506", `${Q(cls.name + "." + sig)}: não é possível substituir o membro herdado ${Q(found.cls.name + "." + sig)} porque ele não está marcado como "virtual", "abstract" ou "override"`);
+    };
+    for (const list of cls.methods.values()) for (const m of list) {
+      const sig = `${m.name}(${m.params.map(p => typeName(p.type)).join(", ")})`;
+      check(m, c => (c.methods.get(m.name) || []).find(x => (x.key === m.key || (((c.typeParams || []).length || (m.decl.typeParams || []).length) && x.params.length === m.params.length))), sig);
+    }
+    for (const p of cls.props.values()) check(p, c => c.props.get(p.name), p.name);
   }
 
   checkOperators(cls) {
