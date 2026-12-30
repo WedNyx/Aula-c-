@@ -1,6 +1,6 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
-  { version: '1.21.0', title: 'Terminal mais parecido com o C#', date: '2026-12-29', changes: [
+  { version: '1.21.0', title: 'Terminal mais parecido com o C#', date: '2026-12-30', changes: [
     'O aviso de ponto e vírgula não aparece mais quando a instrução continua na linha de baixo, como um Console.WriteLine dividido em várias linhas.',
     'Usar de fora um membro private ou protected agora dá erro, como no C# de verdade. Antes o programa rodava.',
     'Classe que promete uma interface e não escreve tudo, ou usa override sem base virtual, também passa a dar erro.',

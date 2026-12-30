@@ -574,11 +574,11 @@ export function formatWithSpec(v, t, spec) {
       default: break;
     }
   }
-  return customNumberFormat(v, spec);
+  return customNumberFormat(v, spec, false, isInt);
 }
 
 // formatos personalizados: "0.00", "#,##0.00", "000", "#.##", "0%", "R$ #,##0.00"
-function customNumberFormat(v, spec, isDec = false) {
+function customNumberFormat(v, spec, isDec = false, isInt = false) {
   // decimal: as contas (sinal, %, valor absoluto) ficam exatas
   if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
   // sinal e valor absoluto sem passar pelo limite do decimal (depois do % o texto pode ser maior)
@@ -608,7 +608,8 @@ function customNumberFormat(v, spec, isDec = false) {
   const grouping = intPart.includes(",");
   let a = abs_(v);
   if (isDec && !(a instanceof CsDecimal)) { const p = decParts(a); a = new CsDecimal(+a, p.s, p.m); }
-  let s = toFixedCustom(a, maxFrac);
+  // inteiro (int, long) é exato: a regra dos 15 dígitos vale só para double
+  let s = isInt ? toFixedAway(a, maxFrac) : toFixedCustom(a, maxFrac);
   let [ip, fp = ""] = s.split(".");
   while (fp.length > minFrac && fp.endsWith("0")) fp = fp.slice(0, -1);
   if (ip === "0" && minInt === 0) ip = "";
