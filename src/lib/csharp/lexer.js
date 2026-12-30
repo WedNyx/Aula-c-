@@ -44,6 +44,80 @@ export function tokenize(src, file = "Program.cs") {
     }
   };
 
+  // miolo de um texto com três aspas, já sem a margem (a indentação das aspas que fecham)
+  const readRaw = (quotes, startLine, startCol) => {
+    const close = '"'.repeat(quotes);
+    const open = /^[ \t\r]*\n/.exec(src.slice(i));
+    if (!open) { // tudo na mesma linha
+      const at = src.indexOf(close, i), nl = src.indexOf("\n", i);
+      if (at < 0 || (nl >= 0 && nl < at)) err("Texto com três aspas não foi fechado", "CS8997", startLine, startCol);
+      const firstLine = line, indent = col - 1;
+      const text = src.slice(i, at);
+      adv(at - i + quotes);
+      return { text, firstLine, indent };
+    }
+    adv(open[0].length);
+    const firstLine = line, lines = [];
+    let margin = null;
+    while (margin === null) {
+      if (i >= src.length) err("Texto com três aspas não foi fechado", "CS8997", startLine, startCol);
+      const nl = src.indexOf("\n", i);
+      const row = src.slice(i, nl < 0 ? src.length : nl);
+      const last = /^([ \t]*)("+)/.exec(row);
+      if (last && last[2].length >= quotes) { margin = last[1]; adv(margin.length + quotes); }
+      else { lines.push(row.replace(/\r$/, "")); adv(row.length + (nl < 0 ? 0 : 1)); }
+    }
+    if (!lines.length) err("Texto com três aspas precisa ter pelo menos uma linha", "CS9000", startLine, startCol);
+    const text = lines.map((row, k) => {
+      if (row.startsWith(margin)) return row.slice(margin.length);
+      if (!row.trim()) return "";
+      err("A linha do texto não pode começar antes das aspas que fecham (confira a indentação)", "CS8999", firstLine + k, 1);
+    }).join("\n");
+    return { text, firstLine, indent: margin.length };
+  };
+
+  // separa o texto e as partes { } de um $"""..."""
+  const rawHoles = (text, firstLine, indent) => {
+    const parts = [];
+    let buf = "", k = 0;
+    const where = at => { const before = text.slice(0, at).split("\n"); return { line: firstLine + before.length - 1, col: indent + before[before.length - 1].length + 1 }; };
+    while (k < text.length) {
+      const ch = text[k];
+      if (ch === "}") err("'}' sozinho num texto com $ e três aspas", "CS9007", where(k).line, where(k).col);
+      if (ch !== "{") { buf += ch; k++; continue; }
+      const pos = where(++k);
+      parts.push(buf); buf = "";
+      let depth = 0, expr = "", fmt = null, align = null;
+      for (;;) {
+        if (k >= text.length) err("} esperado na string interpolada", "CS1733", pos.line, pos.col);
+        const d = text[k];
+        if (d === '"') {
+          let j = k + 1;
+          while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+          expr += text.slice(k, j + 1); k = j + 1; continue;
+        }
+        if (d === "'") { const lit = /^'(\\.|[^'\\])'/.exec(text.slice(k)); if (lit) { expr += lit[0]; k += lit[0].length; continue; } }
+        if (d === "(" || d === "[" || d === "{") depth++; // { } de switch { } e new[] { } dentro da expressão
+        if (d === ")" || d === "]") depth--;
+        if (d === "}") { if (depth === 0) { k++; break; } depth--; }
+        if (depth === 0 && d === ":" && fmt === null && !expr.includes("?")) {
+          k++; fmt = "";
+          while (k < text.length && text[k] !== "}") fmt += text[k++];
+          continue;
+        }
+        if (depth === 0 && d === "," && align === null && fmt === null) {
+          k++; let a = "";
+          while (k < text.length && text[k] !== "}" && text[k] !== ":") a += text[k++];
+          align = a.trim(); continue;
+        }
+        expr += d; k++;
+      }
+      parts.push({ expr, line: pos.line, col: pos.col, fmt, align });
+    }
+    parts.push(buf);
+    return parts;
+  };
+
   // lê o miolo de uma string (normal ou literal @), devolvendo partes para interpolação
   const readString = (verbatim, interp, startLine, startCol) => {
     const parts = []; let buf = "";
@@ -69,9 +143,10 @@ export function tokenize(src, file = "Program.cs") {
             while (i < src.length && peek() !== "\"") { if (peek() === "\\") { expr += peek(); adv(); } expr += peek(); adv(); }
             expr += "\""; adv(); continue;
           }
-          if (d === "(" || d === "[") depth++;
+          if (d === "'") { const lit = /^'(\\.|[^'\\])'/.exec(src.slice(i, i + 4)); if (lit) { expr += lit[0]; adv(lit[0].length); continue; } }
+          if (d === "(" || d === "[" || d === "{") depth++; // { } de switch { } e new[] { } dentro da expressão
           if (d === ")" || d === "]") depth--;
-          if (depth === 0 && d === "}") { adv(); break; }
+          if (d === "}") { if (depth === 0) { adv(); break; } depth--; }
           if (depth === 0 && d === ":" && fmt === null && !/\?\s*$/.test(expr) && !expr.includes("?")) {
             adv(); fmt = "";
             while (i < src.length && peek() !== "}") { fmt += peek(); adv(); }
@@ -120,8 +195,18 @@ export function tokenize(src, file = "Program.cs") {
     const tl = line, tc = col;
     const push = (type, value, extra = {}) => tokens.push({ type, value, line: tl, col: tc, ...extra });
 
+    // texto com três aspas ("""...""" e $"""...""")
     if (src.startsWith('"""', i) || (c === "$" && /^\$+"""/.test(src.slice(i, i + 8)))) {
-      throw new UnsupportedError(file, tl, tc, 'textos com três aspas ("""...""")');
+      if (c === "$" && peek(1) === "$") throw new UnsupportedError(file, tl, tc, 'textos com $$ e três aspas');
+      const interp = c === "$";
+      if (interp) adv();
+      const quotes = /^"+/.exec(src.slice(i))[0].length;
+      adv(quotes);
+      const { text, firstLine, indent } = readRaw(quotes, tl, tc);
+      const end = { endLine: line, endCol: col };
+      if (interp) push("interp", rawHoles(text, firstLine, indent), end);
+      else push("string", text, end);
+      continue;
     }
     // strings: "..."  @"..."  $"..."  $@"..."  @$"..."
     if (c === "\"" || ((c === "@" || c === "$") && (peek(1) === "\"" || ((peek(1) === "@" || peek(1) === "$") && peek(2) === "\"")))) {
@@ -129,8 +214,9 @@ export function tokenize(src, file = "Program.cs") {
       while (peek() === "@" || peek() === "$") { if (peek() === "@") verbatim = true; else interp = true; adv(); }
       adv(); // abre aspas
       const parts = readString(verbatim, interp, tl, tc);
-      if (interp) push("interp", parts);
-      else push("string", parts.join(""));
+      const end = { endLine: line, endCol: col };
+      if (interp) push("interp", parts, end);
+      else push("string", parts.join(""), end);
       continue;
     }
     if (c === "'") {
@@ -153,6 +239,14 @@ export function tokenize(src, file = "Program.cs") {
       }
       while (/[0-9_]/.test(peek() || "")) { s += peek(); adv(); }
       let isReal = false;
+      if (s === "0" && (peek() === "b" || peek() === "B") && /[01_]/.test(peek(1) || "")) {
+        adv(); let bits = "";
+        while (/[01_]/.test(peek() || "")) { bits += peek(); adv(); }
+        const value = parseInt(bits.replace(/_/g, ""), 2);
+        if (value > 2147483647) throw new UnsupportedError(file, tl, tc, "número binário grande");
+        push("number", value, { kind: "int" });
+        continue;
+      }
       if (peek() === "." && /[0-9]/.test(peek(1) || "")) { isReal = true; s += "."; adv(); while (/[0-9_]/.test(peek() || "")) { s += peek(); adv(); } }
       if (peek() === "e" || peek() === "E") {
         isReal = true; s += "e"; adv();

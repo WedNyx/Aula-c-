@@ -19,6 +19,8 @@ export function typeName(t) {
   if (t.tuple) return "(" + t.tuple.map((x, i) => typeName(x) + (t.names && t.names[i] ? " " + t.names[i] : "")).join(", ") + ")";
   if (typeof t === "string") return t === "dynamic" ? "object" : t;
   if (t.arr) return typeName(t.arr) + "[" + ",".repeat((t.dims || 1) - 1) + "]";
+  // o tipo do item vem primeiro por dentro; no C# a chave é que vem primeiro
+  if (t.gen === "IGrouping") return `IGrouping<${typeName(t.args[1])}, ${typeName(t.args[0])}>`;
   if (t.gen) return `${t.gen}<${t.args.map(typeName).join(", ")}>`;
   if (t.nullable) return typeName(t.nullable) + "?";
   if (t.cls) return t.cls.name;
@@ -104,6 +106,10 @@ export class CsQueue { constructor(elemType) { this.elemType = elemType; this.it
 export class CsStack { constructor(elemType) { this.elemType = elemType; this.items = []; this.version = 0; } }
 export class CsSeq { // resultado de LINQ (IEnumerable<T>)
   constructor(elemType, items) { this.elemType = elemType; this.items = items; }
+}
+// um grupo do GroupBy: a chave e os itens
+export class CsGrouping extends CsSeq {
+  constructor(elemType, key) { super(elemType, []); this.key = key; }
 }
 // consulta LINQ adiada: só roda quando alguém percorre (e roda de novo a cada vez), como no .NET
 export class LazySeq extends CsSeq {
@@ -452,6 +458,46 @@ function toFixedAway(v, d) {
   return v.toFixed(Math.min(d, 100));
 }
 
+// F, N, C, P e E de double seguem o .NET: usam o valor exato do número e, no empate exato
+// (2.25 com 1 casa), ficam no algarismo par (2.2)
+function toFixedNet(v, d) {
+  if (v instanceof CsDecimal || !Number.isFinite(v) || Math.abs(v) >= 1e21 || d >= 90) return toFixedAway(v, d);
+  const [ip, fp = ""] = v.toFixed(100).split(".");
+  if (/^50*$/.test(fp.slice(d))) { // empate exato
+    const down = d ? `${ip}.${fp.slice(0, d)}` : ip;
+    if (Number(down[down.length - 1]) % 2 === 0) return down;
+  }
+  return v.toFixed(d);
+}
+
+// formato personalizado (0.00, 0.##) de double: o .NET considera 15 dígitos e arredonda para longe do zero
+function toFixedCustom(v, d) {
+  if (v instanceof CsDecimal || !Number.isFinite(v)) return toFixedAway(v, d);
+  const [ip, fp = ""] = plainNumber(Number(Math.abs(v).toPrecision(15))).split(".");
+  let n = BigInt(ip + fp.slice(0, d).padEnd(d, "0"));
+  if (fp[d] >= "5") n++;
+  const s = String(n).padStart(d + 1, "0");
+  return (v < 0 && n !== 0n ? "-" : "") + (d ? `${s.slice(0, -d)}.${s.slice(-d)}` : s);
+}
+
+// mesmo cuidado do empate exato, na notação científica (E)
+function toExponentialNet(v, d) {
+  const out = v.toExponential(d);
+  if (!Number.isFinite(v) || d >= 90) return out;
+  const [m, e] = v.toExponential(100).split("e");
+  const [ip, fp] = m.split(".");
+  if (!/^50*$/.test(fp.slice(d))) return out;
+  const down = d ? `${ip}.${fp.slice(0, d)}` : ip;
+  return Number(down[down.length - 1]) % 2 === 0 ? `${down}e${e}` : out;
+}
+
+// porcentagem: arredonda o número original e só depois anda a vírgula duas casas
+function percentText(v, d) {
+  const [ip, fp] = toFixedNet(v, d + 2).split(".");
+  const int = (ip + fp.slice(0, 2)).replace(/^0+(?=\d)/, "");
+  return fp.length > 2 ? `${int}.${fp.slice(2)}` : int;
+}
+
 function groupThousands(intStr) {
   return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -487,21 +533,21 @@ export function formatWithSpec(v, t, spec) {
     const f = m[1], up = f.toUpperCase();
     const p = m[2] === "" ? null : Number(m[2]);
     switch (up) {
-      case "F": return loc(toFixedAway(v, p ?? 2));
+      case "F": return loc(toFixedNet(v, p ?? 2));
       case "N": {
-        const s = toFixedAway(Math.abs(v), p ?? 2);
+        const s = toFixedNet(Math.abs(v), p ?? 2);
         const [ip, fp] = s.split(".");
         const out = loc(groupThousands(ip) + (fp ? "." + fp : ""));
         return (v < 0 && Number(s) !== 0 ? "-" : "") + out;
       }
       case "C": {
-        const s = toFixedAway(Math.abs(v), p ?? 2);
+        const s = toFixedNet(Math.abs(v), p ?? 2);
         const [ip, fp] = s.split(".");
         const out = loc(groupThousands(ip) + (fp ? "." + fp : ""));
         return v < 0 && Number(s) !== 0 ? CULTURE.currencyNeg(out) : CULTURE.currencyPos(out);
       }
       case "P": {
-        const s = toFixedAway(Math.abs(v * 100), p ?? 2);
+        const s = isInt ? toFixedAway(Math.abs(v * 100), p ?? 2) : percentText(Math.abs(v), p ?? 2);
         const [ip, fp] = s.split(".");
         const out = CULTURE.percent(loc(groupThousands(ip) + (fp ? "." + fp : "")));
         return v < 0 && Number(s) !== 0 ? "-" + out : out;
@@ -520,7 +566,7 @@ export function formatWithSpec(v, t, spec) {
       }
       case "E": {
         const d = p ?? 6;
-        const [mm, ee] = v.toExponential(d).split("e");
+        const [mm, ee] = toExponentialNet(v, d).split("e");
         const exp = Number(ee);
         return `${loc(mm)}${f}${exp < 0 ? "-" : "+"}${String(Math.abs(exp)).padStart(3, "0")}`;
       }
@@ -528,11 +574,11 @@ export function formatWithSpec(v, t, spec) {
       default: break;
     }
   }
-  return customNumberFormat(v, spec);
+  return customNumberFormat(v, spec, false, isInt);
 }
 
 // formatos personalizados: "0.00", "#,##0.00", "000", "#.##", "0%", "R$ #,##0.00"
-function customNumberFormat(v, spec, isDec = false) {
+function customNumberFormat(v, spec, isDec = false, isInt = false) {
   // decimal: as contas (sinal, %, valor absoluto) ficam exatas
   if (isDec && !(v instanceof CsDecimal)) { const p = decParts(v); v = new CsDecimal(+v, p.s, p.m); }
   // sinal e valor absoluto sem passar pelo limite do decimal (depois do % o texto pode ser maior)
@@ -562,7 +608,8 @@ function customNumberFormat(v, spec, isDec = false) {
   const grouping = intPart.includes(",");
   let a = abs_(v);
   if (isDec && !(a instanceof CsDecimal)) { const p = decParts(a); a = new CsDecimal(+a, p.s, p.m); }
-  let s = toFixedAway(a, maxFrac);
+  // inteiro (int, long) é exato: a regra dos 15 dígitos vale só para double
+  let s = isInt ? toFixedAway(a, maxFrac) : toFixedCustom(a, maxFrac);
   let [ip, fp = ""] = s.split(".");
   while (fp.length > minFrac && fp.endsWith("0")) fp = fp.slice(0, -1);
   if (ip === "0" && minInt === 0) ip = "";

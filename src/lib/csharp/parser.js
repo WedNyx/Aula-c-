@@ -9,6 +9,9 @@ const PREDEFINED = new Set(["bool", "byte", "sbyte", "char", "decimal", "double"
 const MODIFIERS = new Set(["public", "private", "protected", "internal", "static", "readonly", "const", "abstract", "virtual", "override", "sealed", "async", "partial", "new", "extern", "unsafe", "volatile"]);
 const ASSIGN_OPS = new Set(["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "??="]);
 
+// operadores que a classe pode redefinir (os de um operando só ficam com o servidor)
+const OVERLOADABLE = new Set(["+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="]);
+
 const BIN_PREC = [
   ["??"],
   ["||"],
@@ -50,7 +53,7 @@ class Parser {
     // checked { } / checked(...) mudam a regra de estouro: o executor do navegador ainda não faz isso, vai para o servidor
     for (let k = 0; k + 1 < tokens.length; k++) {
       const a = tokens[k], b = tokens[k + 1];
-      if (a.type === "ident" && !a.verbatim && (a.value === "checked" || a.value === "unchecked") && b.type === "punct" && (b.value === "{" || b.value === "(")) {
+      if (a.type === "ident" && !a.verbatim && a.value === "checked" && b.type === "punct" && (b.value === "{" || b.value === "(")) {
         throw new UnsupportedError(file, a.line, a.col, a.value);
       }
     }
@@ -74,6 +77,8 @@ class Parser {
     if (v === ";") {
       const prev = this.t[this.i - 1] || this.cur;
       const len = prev.type === "string" ? String(prev.value).length + 2 : (prev.raw || String(prev.value)).length;
+      // texto de várias linhas: o fim é o fim do texto, não o começo
+      if (prev.endLine) throw new CompileError(this.file, prev.endLine, prev.endCol, "CS1002", "; esperado");
       throw new CompileError(this.file, prev.line, prev.col + Math.max(1, len), "CS1002", "; esperado");
     }
     const codes = { ")": "CS1026", "]": "CS1003", "}": "CS1513", "{": "CS1514", "(": "CS1003" };
@@ -92,11 +97,11 @@ class Parser {
     while (this.cur.type !== "eof") {
       if (this.is("using") && !this.is("(", 1) && !this.isUsingDecl()) {
         const tok = this.next();
-        this.accept("static");
+        const isStatic = !!this.accept("static");
         if (this.isIdent(0) && this.is("=", 1)) { this.next(); this.next(); }
         const name = this.parseDottedName();
         this.expect(";");
-        unit.usings.push(this.node("Using", tok, { name }));
+        unit.usings.push(this.node("Using", tok, { name, isStatic }));
         continue;
       }
       if (this.is("namespace")) {
@@ -144,7 +149,8 @@ class Parser {
       do { if (this.is("[", o)) depth++; if (this.is("]", o)) depth--; o++; } while (depth > 0 && this.peek(o).type !== "eof");
     }
     while (MODIFIERS.has(this.peek(o).value) && this.peek(o).type === "keyword" || (this.isIdent(o, "partial") || this.isIdent(o, "async"))) o++;
-    return this.is("class", o) || this.is("struct", o) || this.is("interface", o) || this.is("enum", o) || this.isIdent(o, "record");
+    return this.is("class", o) || this.is("struct", o) || this.is("interface", o) || this.is("enum", o) || this.isIdent(o, "record")
+      || (this.isIdent(o, "delegate") && !this.is("(", o + 1) && !this.is("{", o + 1));
   }
 
   skipAttributes() {
@@ -167,6 +173,15 @@ class Parser {
     this.skipAttributes();
     const mods = this.parseModifiers();
     const tok = this.cur;
+    if (this.isIdent(0, "delegate")) { // delegate int Conta(int a, int b);
+      this.next();
+      const ret = this.parseType();
+      const name = this.expectIdent("Nome do delegate").value;
+      if (this.is("<")) this.unsupported("delegates genéricos");
+      const params = this.parseParams();
+      this.expect(";");
+      return this.node("Delegate", tok, { name, ret, params });
+    }
     if (this.accept("enum")) {
       const name = this.expectIdent("Nome do enum").value;
       if (this.accept(":")) this.parseType();
@@ -183,8 +198,8 @@ class Parser {
       this.accept(";");
       return this.node("Enum", tok, { name, members });
     }
-    let kind;
-    if (this.isIdent(0, "record")) { this.next(); kind = "record"; this.accept("class"); if (this.accept("struct")) kind = "record"; }
+    let kind, recordStruct = false;
+    if (this.isIdent(0, "record")) { this.next(); kind = "record"; this.accept("class"); if (this.accept("struct")) recordStruct = true; }
     else kind = this.next().value; // class | struct | interface
     const nameTok = this.expectIdent("Nome da classe");
     const typeParams = [];
@@ -202,7 +217,7 @@ class Parser {
       } while (this.accept(","));
     }
     while (this.isIdent(0, "where")) { while (!this.is("{") && !this.is(";") && this.cur.type !== "eof") this.next(); }
-    const decl = this.node("Class", tok, { kind, name: nameTok.value, typeParams, bases, baseArgs, members, isStatic: mods.has("static"), isAbstract: mods.has("abstract"), recordParams });
+    const decl = this.node("Class", tok, { kind, name: nameTok.value, typeParams, bases, baseArgs, members, isStatic: mods.has("static"), isAbstract: mods.has("abstract"), recordParams, recordStruct, isPartial: mods.has("partial") });
     if (recordParams && this.accept(";")) return decl;
     this.expect("{");
     while (!this.is("}")) {
@@ -234,11 +249,40 @@ class Parser {
       return [this.node("Method", tok, { name: ".ctor", isCtor: true, params, body, baseCall, isStatic: mods.has("static"), ret: null, mods })];
     }
     if (this.is("~")) this.unsupported("destrutores (~Classe)");
-    // operador sobrecarregado
+    // public event Action<int> Mudou;
+    if (this.isIdent(0, "event") && !this.is("(", 1) && !this.is("=", 1) && !this.is(";", 1) && !this.is(",", 1)) {
+      this.next();
+      const type = this.parseType();
+      const decls = [];
+      do {
+        const nt = this.expectIdent("Nome do evento");
+        if (this.is(".")) this.unsupported("implementação explícita de interface", nt);
+        if (this.is("{")) this.unsupported("event com add/remove");
+        let init = null;
+        if (this.accept("=")) init = this.parseVarInit();
+        decls.push({ name: nt.value, init, line: nt.line, col: nt.col });
+      } while (this.accept(","));
+      this.expect(";");
+      return [this.node("Field", startTok, { type, decls, isStatic, isConst: false, isEvent: true, mods, startTok })];
+    }
+    if ((this.isIdent(0, "implicit") || this.isIdent(0, "explicit")) && this.isIdent(1, "operator")) this.unsupported("conversão implícita/explícita definida na classe");
     const typeTok = this.cur;
     const type = this.parseType();
-    if (this.is("operator")) this.unsupported("sobrecarga de operadores");
+    // operador sobrecarregado: public static V operator +(V a, V b)
+    if (this.isIdent(0, "operator")) {
+      const opTok = this.next();
+      const sym = this.cur.value;
+      if (this.cur.type !== "punct" || !OVERLOADABLE.has(sym)) this.unsupported("sobrecarga desse operador");
+      this.next();
+      if (this.is(">")) this.unsupported("sobrecarga desse operador");
+      const params = this.parseParams();
+      if (params.length !== 2) this.unsupported("operador de um operando só (como -a ou ++)");
+      const body = this.parseMethodBody();
+      return [this.node("Method", opTok, { name: "op " + sym, ret: type, params, body, isStatic: true, isOperator: true, mods, typeParams: [] })];
+    }
+    if (this.is("this")) this.unsupported("indexadores em classes (this[...])");
     const nameTok = this.expectIdent("Nome do membro");
+    if (this.is(".")) this.unsupported("implementação explícita de interface (Interface.Membro)");
     // método
     if (this.is("(") || this.is("<")) {
       const typeParams = [];
@@ -254,14 +298,15 @@ class Parser {
       if (this.accept("=>")) { prop.getter = { body: this.parseExpr(), expr: true }; this.expect(";"); return [prop]; }
       this.expect("{");
       while (!this.is("}")) {
-        this.parseModifiers();
+        const accMods = this.parseModifiers();
         const acc = this.expectIdent("get ou set");
         if (!["get", "set", "init"].includes(acc.value)) this.fail("get ou set esperado", "CS1014", acc);
         let body = "auto";
         if (this.accept(";")) body = "auto";
         else if (this.accept("=>")) { body = { body: this.parseExpr(), expr: true }; this.expect(";"); }
         else body = { body: this.parseBlock() };
-        if (acc.value === "get") prop.getter = body; else prop.setter = body;
+        if (acc.value === "get") { prop.getter = body; prop.getterMods = accMods; }
+        else { prop.setter = body; prop.setterMods = accMods; prop.initOnly = acc.value === "init"; }
       }
       this.expect("}");
       if (this.accept("=")) { prop.init = this.parseVarInit(); this.expect(";"); }
@@ -518,7 +563,6 @@ class Parser {
         case "case": case "default":
           if (tok.value === "case" || this.is(":", 1)) this.fail(`'${tok.value}' fora de um switch`, "CS1525");
           break;
-        case "goto": this.unsupported("goto");
         case "using": {
           if (this.is("(", 1)) { // using (var x = ...) { } -> Dispose() no fim
             this.next(); this.next();
@@ -537,12 +581,22 @@ class Parser {
           }
           this.fail("using só pode ficar no começo do arquivo", "CS1529");
         }
-        case "unsafe": case "fixed": case "lock":
-          this.unsupported(tok.value);
         case "yield": break;
         default: break;
       }
     }
+    if (tok.type === "ident" && !tok.verbatim) {
+      if (tok.value === "unchecked" && this.is("{", 1)) { this.next(); return { ...this.parseBlock(), unchecked: true }; }
+      if (tok.value === "lock" && this.is("(", 1)) {
+        this.next(); this.next();
+        const e = this.parseExpr();
+        this.expect(")");
+        return this.node("Lock", tok, { e, body: this.parseEmbedded() });
+      }
+      if (tok.value === "goto" && (this.isIdent(1) || this.is("case", 1) || this.is("default", 1))) this.unsupported("goto");
+      if ((tok.value === "unsafe" && this.is("{", 1)) || (tok.value === "fixed" && this.is("(", 1))) this.unsupported(tok.value);
+    }
+    if (tok.type === "ident" && this.is(":", 1)) this.unsupported("rótulos e goto");
     if (this.isIdent(0, "yield") && (this.is("return", 1) || this.is("break", 1))) this.unsupported("yield return (iteradores)");
     if (this.isIdent(0, "await")) this.unsupported("async/await");
     // função local:  static int Soma(int a, int b) { ... }  /  void Ola() => ...
@@ -730,7 +784,15 @@ class Parser {
       const op = this.next().value;
       return this.node("PRel", tok, { op, e: this.parseBinary(7 + 1) });
     }
-    if (this.is("(")) { this.next(); const p = this.parsePattern(); this.expect(")"); return p; }
+    if (this.is("{") || (this.cur.type === "ident" && this.is("{", 1))) this.unsupported("padrão de propriedades { Nome: valor }");
+    if (this.is("[")) this.unsupported("padrão de lista [ ... ]");
+    if (this.is("(")) {
+      this.next();
+      const p = this.parsePattern();
+      if (this.is(",")) this.unsupported("padrão de tupla (a, b)");
+      this.expect(")");
+      return p;
+    }
     if (this.isIdent(0, "var") && this.isIdent(1)) { this.next(); const n = this.next(); return this.node("PType", tok, { type: null, name: n.value }); }
     // tipo com ou sem nome:  int n  /  string
     if ((this.cur.type === "keyword" && PREDEFINED.has(this.cur.value) && this.cur.value !== "void") ||
@@ -933,10 +995,17 @@ class Parser {
           const type = this.tryParseType();
           if (type && this.cur.type === "ident" && (this.is(")", 1) || this.is(",", 1))) {
             const n = this.next();
-            args.push({ e: this.node("OutDecl", at, { type, name: n.value }), mod, name, line: at.line, col: at.col });
+            const outName = n.value === "_" ? `<_${n.line}_${n.col}>` : n.value; // out int _  descarta
+            args.push({ e: this.node("OutDecl", at, { type, name: outName }), mod, name, line: at.line, col: at.col });
             continue;
           }
           this.i = save;
+          // out _  (sem tipo): descarta o valor
+          if (this.isIdent(0, "_") && (this.is(")", 1) || this.is(",", 1))) {
+            const n = this.next();
+            args.push({ e: this.node("OutDecl", at, { type: { k: "Type", name: "var", args: [], line: n.line, col: n.col }, name: `<_${n.line}_${n.col}>` }), mod, name, line: at.line, col: at.col });
+            continue;
+          }
         }
         args.push({ e: this.parseExpr(), mod, name, line: at.line, col: at.col });
       } while (this.accept(","));
@@ -1047,6 +1116,12 @@ class Parser {
         continue;
       }
       if (this.is("!") && (this.is(".", 1) || this.is(")", 1) || this.is(";", 1))) { this.next(); continue; } // operador null-forgiving
+      if (this.isIdent(0, "with") && this.is("{", 1)) { // pessoa with { Idade = 16 }
+        this.next();
+        const init = this.parseObjInit();
+        e = this.node("With", t, { obj: e, init, line: e.line, col: e.col });
+        continue;
+      }
       return e;
     }
   }
@@ -1066,6 +1141,13 @@ class Parser {
         return this.node("Interp", t, { parts });
       }
       case "ident": {
+        if (t.value === "unchecked" && !t.verbatim && this.is("(", 1)) { // unchecked(x): já é o padrão
+          this.next(); this.next();
+          const inner = this.parseExpr();
+          this.expect(")");
+          return this.node("Paren", t, { e: inner, unchecked: true });
+        }
+        if (t.value === "delegate" && !t.verbatim && (this.is("(", 1) || this.is("{", 1))) this.unsupported("métodos anônimos com delegate { } (use uma lambda =>)");
         if (t.value === "from" && this.isIdent(1) && this.is("in", 2)) this.unsupported("consultas LINQ (from ... select)");
         if (t.value === "sizeof" && this.is("(", 1)) this.unsupported(t.value);
         // typeof(List<>) / typeof(Dictionary<,>): tipo genérico aberto fica com o servidor
@@ -1250,7 +1332,8 @@ class Parser {
 }
 
 function isStatementExpr(e) {
-  return ["Assign", "Call", "Update", "New", "ThrowExpr"].includes(e.k) || (e.k === "Paren" && isStatementExpr(e.e));
+  // x?.Metodo();  e  x?.Evento?.Invoke();  também são comandos
+  return ["Assign", "Call", "Update", "New", "ThrowExpr"].includes(e.k) || (e.k === "Paren" && isStatementExpr(e.e)) || (e.k === "NullCond" && isStatementExpr(e.body));
 }
 
 export { PREDEFINED };

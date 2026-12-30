@@ -3,7 +3,7 @@
 import { CompileError, CsException } from "./errors.js";
 import {
   CsArray, CsList, CsDict, CsSet, CsQueue, CsStack, CsSeq, LazySeq, callSync, copyVal, CsStringBuilder, CsKeyValue, CsRandom, CsDateTime, CsTimeSpan,
-  CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatWithSpec, formatTimeSpan, formatDate,
+  CsGrouping, CsObject, CsEnumVal, CsFunc, enumValue, wrap, rangeOf, formatWithSpec, formatTimeSpan, formatDate,
   nullRef, indexOut, argOut, exc, noElements, overflow, formatExc, valuesEqual, compareValues, compareStrings, keyOf,
   parseIntLike, parseFloatLike, parseBool, roundHalfEven, roundAway, csSplit, isDigit, isLetter, isWhite, isUpper, isLower, isPunct,
   typeName, INT_TYPES, CONSOLE_COLORS, DAY_NAMES,
@@ -30,6 +30,14 @@ function dotnetTicks(d) {
   return (wall.getTime() - epoch.getTime()) * 10000;
 }
 
+// tudo o que existe no .NET nesses tipos (mais os métodos do LINQ): fora daqui é erro de compilação
+const SHARED = "Clone|CompareTo|Contains|CopyTo|Equals|GetEnumerator|GetHashCode|GetType|ToString|IndexOf|LastIndexOf|Insert|Remove|Reverse|Aggregate|AggregateBy|All|Any|Append|AsEnumerable|AsParallel|AsQueryable|Average|Cast|Chunk|Concat|Count|CountBy|DefaultIfEmpty|Distinct|DistinctBy|ElementAt|ElementAtOrDefault|Except|ExceptBy|First|FirstOrDefault|GroupBy|GroupJoin|Index|Intersect|IntersectBy|Join|Last|LastOrDefault|LongCount|Max|MaxBy|Min|MinBy|OfType|Order|OrderBy|OrderByDescending|OrderDescending|Prepend|Select|SelectMany|SequenceEqual|Single|SingleOrDefault|Skip|SkipLast|SkipWhile|Sum|Take|TakeLast|TakeWhile|ToArray|ToDictionary|ToHashSet|ToList|ToLookup|TryGetNonEnumeratedCount|Union|UnionBy|Where|Zip|AsSpan|AsMemory";
+const REAL_MEMBERS = {
+  string: new RegExp(`^(${SHARED}|Length|Chars|EndsWith|EnumerateRunes|GetPinnableReference|GetTypeCode|IndexOfAny|IsNormalized|LastIndexOfAny|Normalize|PadLeft|PadRight|Replace|ReplaceLineEndings|Split|StartsWith|Substring|ToCharArray|ToLower|ToLowerInvariant|ToUpper|ToUpperInvariant|Trim|TrimEnd|TrimStart|TryCopyTo|TryFormat)$`),
+  list: new RegExp(`^(${SHARED}|Add|AddRange|AsReadOnly|BinarySearch|Capacity|Clear|ConvertAll|EnsureCapacity|Exists|Find|FindAll|FindIndex|FindLast|FindLastIndex|ForEach|GetRange|GetSlice|InsertRange|RemoveAll|RemoveAt|RemoveRange|Slice|Sort|TrimExcess|TrueForAll)$`),
+  array: new RegExp(`^(${SHARED}|Length|LongLength|Rank|IsReadOnly|IsFixedSize|IsSynchronized|SyncRoot|GetLength|GetLongLength|GetUpperBound|GetLowerBound|GetValue|SetValue|Initialize)$`),
+};
+
 const isObjArray = t => !!(t && t.arr && (t.arr === "object" || t.arr === "dynamic") && (t.dims || 1) === 1);
 
 export class CsKeyInfo { constructor(ch) { this.keyChar = ch; } }
@@ -54,7 +62,10 @@ export class Builtins {
         : `${Q(owner)} não contém uma definição para ${Q(name)} e não foi possível encontrar nenhum método de extensão ${Q(name)} que aceite um primeiro argumento do tipo ${Q(owner)}. Você quis dizer ${Q(s)}?${caseOnly ? " (o C# diferencia maiúsculas de minúsculas)" : ""}`;
       this.err(node, isStatic ? "CS0117" : "CS1061", msg);
     }
-    if (!/^[A-Z]/.test(name)) {
+    const real = !isStatic && REAL_MEMBERS[owner === "string" ? "string" : /^List</.test(owner) ? "list" : /\[\]$/.test(owner) ? "array" : ""];
+    // método de extensão do próprio aluno (static ... F(this string s)): o navegador não roda, mas não é erro
+    const extension = real && [...this.c.classes.values()].some(k => (k.methods.get(name) || []).some(m => m.params[0] && m.params[0].mod === "this"));
+    if (!/^[A-Z]/.test(name) || (real && !extension && !real.test(name))) {
       this.err(node, isStatic ? "CS0117" : "CS1061", `${Q(owner)} não contém uma definição para ${Q(name)}${s ? `. Você quis dizer ${Q(s)}?` : ""}`);
     }
     this.unsupported(node, `${owner}.${name}`);
@@ -111,6 +122,63 @@ export class Builtins {
       if (lv.local) lv.local.assigned = true;
     }
     return this.c.refOf(lv, a.e);
+  }
+
+  // Enum.GetValues / GetNames / GetName / IsDefined / Parse / TryParse
+  enumCall(name, argNodes, sc, at, calleeNode) {
+    const c = this.c;
+    const enumOf = node => { const t = c.resolveType(node, sc); return t && t.en ? t.en : null; };
+    const targs = calleeNode && calleeNode.typeArgs;
+    let en = targs && targs.length === 1 ? enumOf(targs[0]) : null;
+    let rest = argNodes;
+    if (!en && argNodes.length && argNodes[0].e.k === "Typeof") { en = enumOf(argNodes[0].e.type); rest = argNodes.slice(1); }
+    if (!en && name === "TryParse" && argNodes.length) { // TryParse(texto, out Cor c)
+      const out = argNodes[argNodes.length - 1].e;
+      if (out.k === "OutDecl" && out.type.name !== "var") en = enumOf(out.type);
+      else if (out.k === "Name") { const r = sc.lookup(out.name); if (r && r.v && r.v.type && r.v.type.en) en = r.v.type.en; }
+    }
+    if (!en && (name === "GetName" || name === "IsDefined") && argNodes.length === 1) { // GetName(Cor.Azul)
+      const t0 = c.compileExpr(argNodes[0].e, sc).t;
+      if (t0 && t0.en) en = t0.en;
+    }
+    if (!en) this.unsupported(at, `Enum.${name} dessa forma`);
+    const t = { en };
+    const sorted = () => [...en.members.entries()].sort((a, b) => a[1] - b[1]);
+    const find = (text, ignoreCase) => {
+      if (text === null || text === undefined) return null;
+      const x = String(text).trim();
+      if (/^[+-]?\d+$/.test(x)) return enumValue(en, Number(x));
+      const low = x.toLowerCase();
+      for (const [n, v] of en.members) if (ignoreCase ? n.toLowerCase() === low : n === x) return enumValue(en, v);
+      return null;
+    };
+    const flag = node => { const x = c.compileExpr(node.e, sc, "bool"); return c.coerce(x, "bool", node.e); };
+    if (name === "GetValues" && !rest.length) return c.E({ arr: t, dims: 1 }, () => new CsArray(t, sorted().map(([, v]) => enumValue(en, v))));
+    if (name === "GetNames" && !rest.length) return c.E({ arr: "string", dims: 1 }, () => new CsArray("string", sorted().map(([n]) => n)));
+    if ((name === "GetName" || name === "IsDefined") && rest.length === 1) {
+      const [v] = this.args(rest, sc);
+      const value = x => (x instanceof CsEnumVal ? x.value : x);
+      if (name === "GetName") return this.fn("string", [v], x => (en.byValue.has(value(x)) ? en.byValue.get(value(x)) : null));
+      return this.fn("bool", [v], x => (typeof x === "string" ? en.members.has(x) : en.byValue.has(value(x))));
+    }
+    if (name === "Parse" && (rest.length === 1 || rest.length === 2)) {
+      const [s] = this.args(rest.slice(0, 1), sc);
+      const ic = rest.length === 2 ? flag(rest[1]) : c.E("bool", () => false);
+      return this.fn(t, [s, ic], (text, ignoreCase) => {
+        const v = find(text, ignoreCase);
+        if (v) return v;
+        if (text === null || text === undefined) throw exc("ArgumentNullException", "Value cannot be null. (Parameter 'value')");
+        throw exc("ArgumentException", `Requested value '${text}' was not found.`);
+      });
+    }
+    if (name === "TryParse" && (rest.length === 2 || rest.length === 3)) {
+      const [s] = this.args(rest.slice(0, 1), sc);
+      const ic = rest.length === 3 ? flag(rest[1]) : c.E("bool", () => false);
+      const ref = this.outTarget(rest[rest.length - 1], sc, t);
+      const def = c.defaultValue(t);
+      return this.fn("bool", [s, ic, ref], (text, ignoreCase, r) => { const v = find(text, ignoreCase); r.set(v || def); return !!v; });
+    }
+    this.unsupported(at, `Enum.${name}`);
   }
 
   // ------------------------------------------------------------ saída
@@ -261,6 +329,7 @@ export class Builtins {
     const c = this.c, rt = this.rt, self = this;
     const n = argNodes.length;
     const at = calleeNode || node;
+    if (type === "Enum") return this.enumCall(name, argNodes, sc, at, calleeNode);
     if (UNSUPPORTED_STATIC.has(type)) this.unsupported(at, `${type}.${name}`);
     const parseFamily = INT_PRIMS.includes(type) || FLOAT_PRIMS.includes(type) || type === "bool" || type === "char";
     if (parseFamily && (name === "Parse" || name === "TryParse")) {
@@ -872,7 +941,7 @@ export class Builtins {
     }
     if (typeof t === "string" && isNumLike(t) || t === "bool") { this.arity(argNodes, node, typeName(t), typeName(t), 0); const v = c.defaultValue(t); return c.E(t, () => v); }
     if (t && t.arr) this.err(node, "CS1586", "A criação de matriz deve ter o tamanho da matriz ou o inicializador de matriz");
-    this.unsupported(node, `new ${typeName(t)}`);
+    this.unsupported(node, t && t.typeParam ? "new T() dentro de um tipo genérico" : `new ${typeName(t)}`);
   }
 
   // ------------------------------------------------------------ membros de instância
@@ -957,6 +1026,7 @@ export class Builtins {
         }
         break;
       case "seq":
+        if (t && t.gen === "IGrouping" && name === "Key") return { t: t.args[1], get: v => v.key };
         if (t && t.dictView && name === "Count") return { t: "int", get: v => (v.viewOf ? v.viewOf.map.size : v.items.length) };
         break;
       case "set": case "queue": case "stack":
@@ -1828,7 +1898,23 @@ export class Builtins {
       case "Chunk": { const k = c.coerce(raw(0), "int", argNodes[0].e); return F(seqT({ arr: et, dims: 1 }), [k], (xs, m) => {
         if (m < 1) throw exc("ArgumentOutOfRangeException", `size ('${m}') must be greater than or equal to '1'. (Parameter 'size')`); const out = []; for (let i = 0; i < xs.length; i += m) out.push(new CsArray(et, xs.slice(i, i + m))); return new CsSeq({ arr: et, dims: 1 }, out); }); }
       case "Zip": this.unsupported(node.callee || node, "Zip"); break;
-      case "GroupBy": this.unsupported(node.callee || node, "GroupBy"); break;
+      case "GroupBy": {
+        if (n < 1 || n > 2 || (n === 2 && !(argNodes[1].e.k === "Lambda" && argNodes[1].e.params.length === 1))) this.unsupported(node.callee || node, "GroupBy com resultado personalizado ou comparador");
+        const ks = lam(0, [et]);
+        const vs = n === 2 ? lam(1, [et]) : null;
+        const kt = selRet(ks), vt = vs ? selRet(vs) : et;
+        return SD(seqT({ gen: "IGrouping", args: [vt, kt] }), vs ? [ks, vs] : [ks], function* (src, fk, fv) {
+          const groups = new Map(); // na ordem em que cada chave aparece
+          for (const v of stream(src)) {
+            const k = callSync(fk, [v]);
+            const id = keyOf(k);
+            let g = groups.get(id);
+            if (!g) groups.set(id, (g = new CsGrouping(vt, k)));
+            g.items.push(fv ? callSync(fv, [v]) : v);
+          }
+          yield* groups.values();
+        });
+      }
       default: return null;
     }
     void expected;

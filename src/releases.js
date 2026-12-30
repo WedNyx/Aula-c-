@@ -1,5 +1,15 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.21.0', title: 'Terminal mais parecido com o C#', date: '2026-12-30', changes: [
+    'O aviso de ponto e vírgula não aparece mais quando a instrução continua na linha de baixo, como um Console.WriteLine dividido em várias linhas.',
+    'Usar de fora um membro private ou protected agora dá erro, como no C# de verdade. Antes o programa rodava.',
+    'Classe que promete uma interface e não escreve tudo, ou usa override sem base virtual, também passa a dar erro.',
+    'Mais recursos rodam direto no navegador: texto com três aspas, GroupBy, Enum, delegate, event, with, operadores e partial.',
+    'O arredondamento de números como 2,25 com uma casa agora é igual ao do C#.',
+  ], highlights: [
+    'Pode quebrar a linha à vontade, respeitando as regras do C#.',
+    'Erros iguais aos do C# de verdade.',
+  ] },
   { version: '1.20.1', title: 'Dados mais protegidos', date: '2026-12-29', changes: [
     'Se a conexão falhar na entrada do aluno, o site espera e tenta de novo. Antes, podia salvar o perfil zerado por cima dos pontos e do código.',
     'No painel do professor, uma falha de conexão não apaga mais o código das turmas, a cidade, o horário, as aulas salvas nem as anotações.',
