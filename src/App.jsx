@@ -7224,7 +7224,9 @@ function TeacherView({ onLogout, teacherAuth }) {
       a.href = url; a.download = `backup-aula-csharp-${todayKey()}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
-    } catch {}
+    } catch {
+      toast.error("Não consegui baixar o backup. Nenhum arquivo foi salvo. Tente de novo antes de apagar qualquer coisa.", { duration: 12000 });
+    }
     setBackupBusy(false);
   };
 
@@ -8673,7 +8675,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                 {autoBackupList.slice(0,6).map(b => {
                   const dt = b.key.replace("backup:","");
                   const d = new Date(dt);
-                  return <span key={b.key} style={{ color:"var(--texto-3)", fontSize:11.5 }}>🗓️ {isNaN(d) ? dt : d.toLocaleString("pt-BR")} · {(b.size/1024).toFixed(0)}KB</span>;
+                  return <span key={b.key} style={{ color:"var(--texto-3)", fontSize:11.5 }}>🗓️ {isNaN(d) ? dt : d.toLocaleString("pt-BR")}{b.size != null && ` · ${(b.size/1024).toFixed(0)}KB`}</span>;
                 })}
               </div>
             )}
