@@ -1,5 +1,12 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.21.2', title: 'Backup completo e mais leve', date: '2026-12-31', changes: [
+    'O backup automático de toda madrugada agora guarda tudo. Antes, parava nas primeiras 1.000 informações do banco.',
+    'O backup lê só os dados da turma. Antes, relia também as 14 cópias antigas e gastava muito da cota do banco.',
+    'O botão Baixar backup completo avisa quando o arquivo não pôde ser baixado.',
+  ], highlights: [
+    'Os dados da turma têm uma cópia de segurança completa todo dia.',
+  ] },
   { version: '1.21.1', title: 'O presente do dia voltou', date: '2026-12-30', changes: [
     'O presente misterioso do dia agora aparece no Caderno, logo depois de enviar a atividade. Antes ele ficava em uma tela que não abria mais.',
     'Os pontos de todas as atividades do Caderno agora são guardados. Antes, só os da primeira atividade de cada aluno ficavam salvos.',

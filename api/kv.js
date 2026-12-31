@@ -11,13 +11,13 @@ const TABLE = 'kv_store'
 // si aceitava qualquer pedido. Agora, as ações que só o professor deveria poder fazer
 // (apagar tudo, mexer nas configurações da turma) exigem a senha de verdade aqui no
 // servidor, verificada no campo "auth" do pedido.
-const SET_PROTECTED_PREFIXES = ['teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'turmas:', 'errorlog:', 'adminlog:']
+const SET_PROTECTED_PREFIXES = ['teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // "errorlog:" e "kbdlock:" faltavam aqui: a leitura já exigia senha (GET_PROTECTED_PREFIXES /
 // SET_PROTECTED_PREFIXES respectivamente), mas sem entrar também em DELETE_PROTECTED_PREFIXES
 // qualquer sessão anônima podia apagar o log de erros inteiro ou destravar o teclado da turma
 // (kbdlock) sem senha nenhuma, chamando "delete" direto — mesmo com o "log_error"/"set" continuando
 // devidamente livres pra quem só está registrando um erro de verdade ou o professor travando
-const DELETE_PROTECTED_PREFIXES = ['student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'quiz:', 'backup:', 'turmas:', 'errorlog:', 'adminlog:']
+const DELETE_PROTECTED_PREFIXES = ['student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // list_with_values (listagem em massa) é NEGADA por padrão — só esses prefixos continuam
 // listáveis sem senha, porque são dados que o próprio app precisa ler sem professor logado
 // (seletor de perfil na tela de login, /impacto, portfólio público, estado de duelo/parceiro
@@ -27,7 +27,7 @@ const PUBLIC_LIST_PREFIXES = ['student:', 'student-summary:', 'duel:', 'teamduel
 
 // Chaves privadas exigem autenticação. Cadastros públicos têm nascimento
 // removidos tanto na leitura individual quanto nas listagens.
-const GET_PROTECTED_PREFIXES = ['backup:', 'errorlog:', 'teachernotes:', 'teacherreminders:']
+const GET_PROTECTED_PREFIXES = ['backup:', 'backupinfo:', 'errorlog:', 'teachernotes:', 'teacherreminders:']
 function needsTeacherAuth(action, key) {
   if (['lobby_list', 'lobby_set_gate', 'lobby_grant', 'purge_student_cpfs'].includes(action)) return true
   if (action === 'set_attendance') return true
@@ -892,6 +892,26 @@ function tombstoneKey(key) {
   return `${FAILOVER_TOMBSTONE_PREFIX}${encodeURIComponent(key)}`
 }
 
+const startsWithAny = (key, prefixes) => prefixes.some(p => key.startsWith(p))
+
+// O Supabase devolve no máximo 1.000 linhas por consulta e não avisa que cortou o resto. Busca
+// página por página, a partir da última chave recebida, até vir uma página incompleta.
+const SUPABASE_PAGE = 1000
+async function listSupabaseRows(columns, prefix, skip = []) {
+  await ensureTable()
+  const rows = []
+  for (let last = null; ;) {
+    let query = supabase.from(TABLE).select(columns).like('key', `${prefix}%`)
+    for (const p of skip) query = query.not('key', 'like', `${p}%`)
+    if (last != null) query = query.gt('key', last)
+    const { data, error } = await query.order('key').limit(SUPABASE_PAGE)
+    if (error) throw new Error(`Supabase list: ${error.message}`)
+    rows.push(...(data || []))
+    if (!data || data.length < SUPABASE_PAGE) return rows
+    last = data[data.length - 1].key
+  }
+}
+
 const primaryStore = {
   async compareAndSet(key, expected, value) {
     if (PRIMARY_BACKEND === 'firebase') return firebaseStore.compareAndSet(key, expected, value)
@@ -959,22 +979,32 @@ const primaryStore = {
     return redis('GET', key)
   },
 
-  async listWithValues(prefix) {
-    if (PRIMARY_BACKEND === 'firebase') return firebaseStore.listWithValues(prefix)
-    if (PRIMARY_BACKEND === 'supabase') {
-      await ensureTable()
-      const { data, error } = await supabase.from(TABLE).select('key, value').like('key', `${prefix}%`)
-      if (error) throw new Error(`Supabase list: ${error.message}`)
-      return (data || []).map(r => ({ key: r.key, value: r.value }))
-    }
+  // skip: começos de chave que nem chegam a sair do banco (o que sai conta na cota do Supabase)
+  async listWithValues(prefix, skip = []) {
+    if (PRIMARY_BACKEND === 'firebase') return (await firebaseStore.listWithValues(prefix)).filter(item => !startsWithAny(item.key, skip))
+    if (PRIMARY_BACKEND === 'supabase') return listSupabaseRows('key, value', prefix, skip)
     if (PRIMARY_BACKEND === 'pg') {
-      const r = await withPg(c => c.query(`SELECT key,value FROM ${TABLE} WHERE key LIKE $1`, [`${prefix}%`]))
+      const r = await withPg(c => c.query(
+        `SELECT key,value FROM ${TABLE} WHERE key LIKE $1 AND NOT (key LIKE ANY($2::text[]))`,
+        [`${prefix}%`, skip.map(p => `${p}%`)]
+      ))
       return r.rows.map(row => ({ key: row.key, value: row.value }))
     }
-    const ks = await redis('KEYS', `${prefix}*`)
-    if (!ks?.length) return []
+    const ks = ((await redis('KEYS', `${prefix}*`)) || []).filter(k => !startsWithAny(k, skip))
+    if (!ks.length) return []
     const vals = await redis('MGET', ...ks)
     return ks.map((k, i) => ({ key: k, value: vals[i] }))
+  },
+
+  // só os nomes das chaves, sem ler o conteúdo
+  async listKeys(prefix) {
+    if (PRIMARY_BACKEND === 'firebase') return (await firebaseStore.listWithValues(prefix)).map(item => item.key)
+    if (PRIMARY_BACKEND === 'supabase') return (await listSupabaseRows('key', prefix)).map(row => row.key)
+    if (PRIMARY_BACKEND === 'pg') {
+      const r = await withPg(c => c.query(`SELECT key FROM ${TABLE} WHERE key LIKE $1`, [`${prefix}%`]))
+      return r.rows.map(row => row.key)
+    }
+    return (await redis('KEYS', `${prefix}*`)) || []
   },
 
   async delete(key) {
@@ -1023,9 +1053,12 @@ const replicaStore = {
     return 0`, 1, key, expected == null ? 'missing' : 'present', expected ?? '', value)) === 1,
   set: async (key, value) => { await redis('SET', key, value) },
   get: async key => redis('GET', key),
-  async listWithValues(prefix) {
+  async listKeys(prefix) {
     const ks = (await redis('KEYS', `${prefix}*`)) || []
-    const dataKeys = ks.filter(k => ![FAILOVER_DIRTY_SET, FAILOVER_SEEDED_KEY, FAILOVER_SEED_LOCK].includes(k) && !k.startsWith(FAILOVER_TOMBSTONE_PREFIX))
+    return ks.filter(k => ![FAILOVER_DIRTY_SET, FAILOVER_SEEDED_KEY, FAILOVER_SEED_LOCK].includes(k) && !k.startsWith(FAILOVER_TOMBSTONE_PREFIX))
+  },
+  async listWithValues(prefix, skip = []) {
+    const dataKeys = (await this.listKeys(prefix)).filter(k => !startsWithAny(k, skip))
     if (!dataKeys.length) return []
     const vals = await redis('MGET', ...dataKeys)
     return dataKeys.map((key, i) => ({ key, value: vals[i] }))
@@ -1188,7 +1221,7 @@ async function ensureReplicaSeeded() {
       // da cópia geral, para não serem substituídas pela versão antiga do primário.
       const dirty = await syncAllDirtyKeys()
       if (dirty.pending) return false
-      const items = await primaryStore.listWithValues('')
+      const items = await primaryStore.listWithValues('', NOT_MIRRORED_PREFIXES)
       for (const item of items) await replicaStore.set(item.key, item.value)
       await redis('SET', FAILOVER_SEEDED_KEY, new Date().toISOString())
       replicaSeededHere = true
@@ -1205,6 +1238,7 @@ async function ensureReplicaSeeded() {
 // Contadores passageiros (limite de requisições, tentativas de senha) mudam em TODA requisição e
 // não precisam de cópia: espelhá-los gastava ~4 comandos do Redis por requisição à toa. Ficam só
 // no banco principal; se ele cair, o rateLimitCheck já libera o uso normal (ver o catch dele).
+const NOT_MIRRORED_PREFIXES = ['ratelimit:', 'loginfail:']
 const NOT_MIRRORED = /^(ratelimit:|loginfail:)/
 
 // ─── Operações resilientes ───────────────────────────────────────────────────
@@ -1266,22 +1300,34 @@ const store = {
       return replicaStore.get(key)
     }
   },
-  async listWithValues(prefix) {
-    if (!REPLICA_BACKEND) return primaryStore.listWithValues(prefix)
+  async listWithValues(prefix, skip = []) {
+    if (!REPLICA_BACKEND) return primaryStore.listWithValues(prefix, skip)
     const replicaReady = await ensureReplicaSeeded()
     // Listagens (perfis, turmas, placares) não podem omitir itens criados durante
     // a indisponibilidade. Aguarda um lote de reconciliação antes de consultar.
     if (replicaReady && await replicaMayHaveDirtyKeys()) await syncDirtyKeys(100)
     try {
-      const items = await primaryStore.listWithValues(prefix)
+      const items = await primaryStore.listWithValues(prefix, skip)
       const clean = await Promise.all(items.map(item => mirrorOnRead(item.key, item.value)))
       if (clean.every(Boolean)) return items
       await syncDirtyKeys(100)
-      return await primaryStore.listWithValues(prefix) // await: uma falha aqui ainda cai na cópia
+      return await primaryStore.listWithValues(prefix, skip) // await: uma falha aqui ainda cai na cópia
     } catch (error) {
       lastPrimaryFailureAt = new Date().toISOString()
       if (!replicaReady) throw error
-      return replicaStore.listWithValues(prefix)
+      return replicaStore.listWithValues(prefix, skip)
+    }
+  },
+  async listKeys(prefix) {
+    if (!REPLICA_BACKEND) return primaryStore.listKeys(prefix)
+    const replicaReady = await ensureReplicaSeeded()
+    if (replicaReady && await replicaMayHaveDirtyKeys()) await syncDirtyKeys(100)
+    try {
+      return await primaryStore.listKeys(prefix)
+    } catch (error) {
+      lastPrimaryFailureAt = new Date().toISOString()
+      if (!replicaReady) throw error
+      return replicaStore.listKeys(prefix)
     }
   },
   async delete(key) {
@@ -1338,7 +1384,7 @@ export async function syncReplicaFromPrimary() {
   if (!REPLICA_BACKEND) return { ok: false, reason: 'replica_not_configured' }
   const dirtyResult = await syncAllDirtyKeys()
   if (dirtyResult.pending) return { ok: false, reason: 'pending_sync', ...dirtyResult }
-  const items = await primaryStore.listWithValues('')
+  const items = await primaryStore.listWithValues('', NOT_MIRRORED_PREFIXES)
   for (const item of items) await replicaStore.set(item.key, item.value)
   await redis('SET', FAILOVER_SEEDED_KEY, new Date().toISOString())
   return { ok: true, copied: items.length, ...dirtyResult }
@@ -1435,7 +1481,9 @@ export async function clearLoginFailures(bucketKey) {
 // mais antigos além do limite. Não é backup "fora do banco" (se o banco inteiro sumir, o backup
 // some junto), mas já protege contra bug/ação errada apagando ou corrompendo chaves específicas ──
 const BACKUP_PREFIX = 'backup:'
-const BACKUP_EXCLUDE = /^(ratelimit:|ai:health|loginfail:|backup:|errorlog:|adminlog:|student-summary:|lobby:)/
+// ficha com o tamanho de cada backup, para o painel mostrar a lista sem reler os backups inteiros
+const BACKUP_INFO_KEY = 'backupinfo:recent'
+const BACKUP_SKIP = ['ratelimit:', 'ai:health', 'loginfail:', 'backup:', 'backupinfo:', 'errorlog:', 'adminlog:', 'student-summary:', 'lobby:']
 
 // ─── log de erros de JS não tratados, mandado sozinho por qualquer sessão (aluno ou professor) —
 // ver reportClientError em storage.js / o listener global em App.jsx. Uma lista só, capada nas
@@ -1461,25 +1509,31 @@ async function recordAdminAction(action, key, ip) {
     await store.set(ADMIN_LOG_KEY, JSON.stringify(entries))
   } catch {}
 }
+async function readBackupInfo() {
+  try { return JSON.parse(await store.get(BACKUP_INFO_KEY)) || {} } catch { return {} }
+}
+// Os backups antigos nunca são lidos aqui: cada um é quase uma cópia do banco inteiro, e reler os 14
+// todo dia gastava muito mais cota do que os dados da turma.
 export async function createBackupSnapshot(keep = 14) {
   if (!BACKEND) return { ok: false, reason: 'no_backend' }
-  const items = await store.listWithValues('')
-  const data = {}
-  for (const item of items) {
-    if (BACKUP_EXCLUDE.test(item.key)) continue
-    data[item.key] = item.value
-  }
+  const items = await store.listWithValues('', BACKUP_SKIP)
+  const snapshot = JSON.stringify(Object.fromEntries(items.map(item => [item.key, item.value])))
   const key = `${BACKUP_PREFIX}${new Date().toISOString()}`
-  await store.set(key, JSON.stringify(data))
-  const backups = (await store.listWithValues(BACKUP_PREFIX)).map(b => b.key).sort()
+  await store.set(key, snapshot)
+  const backups = (await store.listKeys(BACKUP_PREFIX)).sort()
   const toDelete = backups.slice(0, Math.max(0, backups.length - keep))
   for (const k of toDelete) await store.delete(k)
-  return { ok: true, key, keys: Object.keys(data).length, deleted: toDelete.length }
+  const sizes = { ...(await readBackupInfo()), [key]: snapshot.length }
+  const kept = backups.slice(toDelete.length).filter(k => sizes[k] != null)
+  // sem a ficha, só o tamanho deixa de aparecer: uma falha aqui não desfaz o backup já guardado
+  await store.set(BACKUP_INFO_KEY, JSON.stringify(Object.fromEntries(kept.map(k => [k, sizes[k]])))).catch(() => {})
+  return { ok: true, key, keys: items.length, deleted: toDelete.length }
 }
 export async function listBackups() {
   if (!BACKEND) return []
-  const items = await store.listWithValues(BACKUP_PREFIX)
-  return items.map(i => ({ key: i.key, size: (i.value || '').length })).sort((a, b) => b.key.localeCompare(a.key))
+  const [keys, sizes] = await Promise.all([store.listKeys(BACKUP_PREFIX), readBackupInfo()])
+  // backup feito antes da ficha existir fica sem tamanho (null)
+  return keys.map(key => ({ key, size: sizes[key] ?? null })).sort((a, b) => b.key.localeCompare(a.key))
 }
 
 // ─── verifica a senha do professor com o mesmo atraso crescente por tentativa errada do
@@ -2086,7 +2140,10 @@ export default async function handler(req, res) {
       }
       case 'list_with_values': {
         if (!(await checkKvRateLimit(res, 'kvlist', ip))) return
-        const items = await store.listWithValues(prefix)
+        // prefixo vazio é o botão "Baixar backup completo": leva os dados da turma, sem as cópias
+        // automáticas (14 cópias dos mesmos dados estouravam o tamanho máximo da resposta)
+        const skip = prefix === '' ? ['backup:', 'backupinfo:', 'ratelimit:', 'ai:health'] : []
+        const items = await store.listWithValues(prefix, skip)
         const authorized = await checkTeacherAuth(ip, auth)
         return res.json({ items: items.map(i => ({ key: i.key, value: redactDuelQuestions(i.key, redactStudentValue(i.key, i.value, authorized), authorized) })) })
       }
