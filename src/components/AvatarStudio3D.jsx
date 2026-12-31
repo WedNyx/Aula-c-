@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { PERSONAGENS, personagemPorId } from "../personagens/lista.js";
+import { PersonagemAnimado } from "./PersonagemAnimado.jsx";
 import { AVATAR_OPTS, PET_FILES, avatarPresetSrc } from "./Avatar.jsx";
 import { normalizePetName, petNameFor, PET_NAME_LIMIT } from "../lib/classroomUpdates.js";
 
 export const AVATAR_3D_PRESETS = [
+  ...PERSONAGENS.map(({ id, label, group })=>({ id, label, group })),
   ...Array.from({ length:8 }, (_,i)=>({ id:`masculino-${String(i+1).padStart(2,"0")}`, label:`Masculino ${i+1}`, group:"masculino" })),
   ...Array.from({ length:8 }, (_,i)=>({ id:`feminino-${String(i+1).padStart(2,"0")}`, label:`Feminino ${i+1}`, group:"feminino" })),
 ];
@@ -16,19 +19,22 @@ export function Avatar3DRender({ preset="violet-cargo", className="", title="Ava
 
 export function AvatarStudio3D({ value, onChange, onDone, title="Personalizar avatar", saving=false, saveError="" }) {
   const [step, setStep] = useState("avatar");
-  const selected = value.render3d || "masculino-01";
+  const selected = value.render3d || PERSONAGENS[0].id;
   const pet = value.pet || "";
   const setPreset = id => onChange({ ...value, render3d:id });
+  // quem segue sem clicar em nenhum cartão leva o que a tela mostra como selecionado
+  const confirmaAvatar = () => { if (!value.render3d) setPreset(selected); setStep("pet"); };
   const setPet = id => onChange({ ...value, pet:id });
   const selectedPet = AVATAR_OPTS.pet.find(p=>p.e===pet);
   return (
     <div className="avatar-studio-3d">
       <header className="avatar-studio-title"><i/><h2>{step==="avatar" ? title : "Escolher companheiro"}</h2><i/></header>
-      <div className="avatar-studio-steps"><button className={step==="avatar"?"active":"done"} onClick={()=>setStep("avatar")}>1 · Avatar</button><span/><button className={step==="pet"?"active":""} onClick={()=>setStep("pet")}>2 · Companheiro</button></div>
+      <div className="avatar-studio-steps"><button className={step==="avatar"?"active":"done"} onClick={()=>setStep("avatar")}>1 · Avatar</button><span/><button className={step==="pet"?"active":""} onClick={confirmaAvatar}>2 · Companheiro</button></div>
       <div className="avatar-studio-layout">
         <section className="avatar-studio-preview">
-          <div className="avatar-studio-stage"><Avatar3DRender preset={selected} />{pet && <StudioPet pet={pet}/>}</div>
+          <div className="avatar-studio-stage">{personagemPorId(selected) ? <PersonagemAnimado id={selected} reacao="acenar" interativo /> : <Avatar3DRender preset={selected} />}{pet && <StudioPet pet={pet}/>}</div>
           <strong>{AVATAR_3D_PRESETS.find(p=>p.id===selected)?.label || "Avatar anterior"}</strong>
+          {step==="avatar" && personagemPorId(selected) && <small className="avatar-studio-dica">Toque no personagem para ver as reações.</small>}
           {step==="pet" && <small>{petNameFor(value) || selectedPet?.label || "Sem companheiro"}</small>}
         </section>
         {step==="avatar" ? <AvatarPresetPanel selected={selected} onSelect={setPreset}/> : <PetPanel selected={pet} onSelect={setPet}/>} 
@@ -42,7 +48,7 @@ export function AvatarStudio3D({ value, onChange, onDone, title="Personalizar av
       </label>}
       <footer className="avatar-studio-footer">
         {step==="pet" && <button className="studio-back" disabled={saving} onClick={()=>setStep("avatar")}>← Voltar</button>}
-        <button className="studio-primary" disabled={saving} aria-busy={saving} onClick={()=>step==="avatar"?setStep("pet"):onDone?.()}>
+        <button className="studio-primary" disabled={saving} aria-busy={saving} onClick={()=>step==="avatar"?confirmaAvatar():onDone?.()}>
           {step==="avatar" ? "Escolher meu companheiro" : saving ? "Salvando…" : "Salvar meu perfil"} {!saving && "→"}
         </button>
       </footer>

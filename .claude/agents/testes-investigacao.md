@@ -11,7 +11,7 @@ Você descobre por que algo falhou. Sua dupla é `testes-criacao`, que transform
 
 ## Como trabalhar
 1. Consulte `systematic-debugging`. Reproduza antes de mudar qualquer coisa.
-2. Rode primeiro o teste sozinho, depois os vizinhos, e só então o grupo todo. Separe os lentos em partes que possam rodar juntas.
+2. Rode primeiro o teste sozinho, depois os vizinhos, e só então o grupo todo. Separe os lentos em partes que possam rodar juntas, menos os de `tests/api`, que rodam um de cada vez.
 3. Compare com a versão publicada (`origin/main`, em uma worktree separada): o erro é novo ou já existia?
 4. Falha que vai e volta tem causa. Atrase o carregamento ou repita várias vezes até entender. Rodar de novo até passar não é solução.
 5. Diga qual linha causa, em que situação da aula acontece e qual a menor correção. Faça a correção se for pequena; se for de outra área, passe para a dupla certa.

@@ -20,6 +20,8 @@ import { KEY_IMAGES, KeyVisual } from "./components/KeyVisual.jsx";
 import { NYX_ITEMS, DEFAULT_NYX_GEAR } from "./components/NyxRobot.jsx";
 import { NyxDisplay as NyxRobot } from "./components/NyxDisplay.jsx";
 import { PerformanceChart } from "./components/PerformanceChart.jsx";
+import { PersonagemAnimado } from "./components/PersonagemAnimado.jsx";
+import { personagemPorId } from "./personagens/lista.js";
 import { DEFAULT_AVATAR, Avatar, AvatarPreview, AvatarControls, AvatarBuilder, PetCompanion } from "./components/Avatar.jsx";
 import { AvatarStudio3D } from "./components/AvatarStudio3D.jsx";
 import { AttendancePanel } from "./components/AttendancePanel.jsx";
@@ -4229,7 +4231,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             ) : (
               <div className="student-companion-stage student-profile-stage" role="tabpanel" aria-label="Meu perfil">
                 <button type="button" className="student-companion-avatar" onClick={()=>{ setAvatarDraft(avatar); setShowAvatarEdit(true); }} title="Personalizar meu avatar">
-                  <Avatar cfg={avatar} size={88} animated={!calmMode} />
+                  {personagemPorId(avatar?.render3d)
+                    ? <PersonagemAnimado id={avatar.render3d} parado={calmMode} nome={`Personagem de ${studentName}`} reacao={phase==="done"?"comemorar":helpAt||robotState==="thinking"||robotState==="error"?"pensar":robotState==="ok"?"sorrir":"acenar"} />
+                    : <Avatar cfg={avatar} size={88} animated={!calmMode} />}
                   <span>{studentName}</span>
                 </button>
                 <PetCompanion pet={avatar.pet} name={petNameFor(avatar)} context={phase==="done"?"complete":helpAt?"help":robotState==="ok"?"success":robotState==="error"?"error":todayMood?`mood:${todayMood}`:"idle"} />

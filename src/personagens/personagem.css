@@ -1,0 +1,16 @@
+.personagem { position:relative; display:block; aspect-ratio:3/4; padding:0; border:0; background:none; color:inherit; }
+.personagem > svg, .personagem > canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.personagem > svg { overflow:visible; font-family:inherit; }
+.personagem > canvas, .personagem > svg { visibility:hidden; }
+.personagem-pronto > canvas, .personagem-pronto > svg { visibility:visible; }
+/* o retrato usa o mesmo enquadramento da animação: a troca não dá salto */
+.personagem > .personagem-retrato { inset:auto; left:4.08%; top:6.76%; width:91.76%; height:auto; }
+.personagem-pronto > .personagem-retrato { opacity:0; }
+button.personagem:enabled { cursor:pointer; touch-action:manipulation; }
+button.personagem:focus-visible { outline:2px solid #82eeff; outline-offset:3px; border-radius:16px; }
+
+.avatar-studio-stage .personagem { position:absolute; z-index:1; left:50%; bottom:5%; height:94%; transform:translateX(-50%); }
+.avatar-studio-dica { margin-top:4px; text-align:center; color:var(--texto-3); font-size:11px; }
+.student-companion-avatar .personagem { height:196px; }
+/* sem animação, a dica de tocar não faz sentido */
+.avatar-studio-stage:not(:has(.personagem-pronto)) ~ .avatar-studio-dica { visibility:hidden; }

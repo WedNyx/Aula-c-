@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { createAvatar } from "@dicebear/core";
 import { bigSmile } from "@dicebear/collection";
 import { shade } from "../lib/colors.ts";
+import { personagemPorId, arquivoDoPersonagem } from "../personagens/lista.js";
 
 // ════════════════════════════════════════════════════════════════════════════
 //  AVATAR (boneco personalizável)
@@ -41,7 +42,7 @@ export const AVATAR_OPTS = {
 };
 export const DEFAULT_AVATAR = { bg:"#c084fc", skin:"#ffd6c0", hair:"#2b2b2b", hairV:"shortHair", eyesV:"cheery", mouthV:"openedSmile", glassesV:"", pet:"", roupa:"", render3d:null };
 export const isAvatar25D = id => /^(masculino|feminino)-0[1-8]$/.test(id || "");
-export const avatarPresetSrc = id => `/${isAvatar25D(id) ? "avatar25d" : "avatar3d"}/presets/${id}.webp`;
+export const avatarPresetSrc = id => personagemPorId(id) ? arquivoDoPersonagem(id, "retrato") : `/${isAvatar25D(id) ? "avatar25d" : "avatar3d"}/presets/${id}.webp`;
 
 
 // ── roupas e acessórios do avatar (escolhidos na criação do perfil) ──
@@ -242,6 +243,7 @@ export function Avatar({ cfg, size=72, animated=false }) {
   const uri = useMemo(() => "data:image/svg+xml;utf8," + encodeURIComponent(avatarSvg(draw)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const roupa = ROUPA_ITEMS.find(r => r.id && r.id === c.roupa);
   const uses3d = Boolean(c.render3d);
+  const personagem = personagemPorId(c.render3d); // no círculo pequeno aparece o rosto, não o corpo inteiro
   return (
     <div className={`avatar-pop${animated ? " avatar-idle" : ""}`} style={{ position:"relative", width:size, height:size, display:"inline-block", lineHeight:0, flexShrink:0 }}>
       <div style={{ width:size, height:size, borderRadius:"50%", overflow:"hidden", position:"relative", background:uses3d ? "radial-gradient(circle at 50% 35%,#36205c,#10091e 72%)" : `radial-gradient(circle at 50% 30%, ${shade(c.bg,0.25)}, ${c.bg} 58%, ${shade(c.bg,-0.25)})`, boxShadow:"0 2px 5px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.14)" }}>
@@ -252,7 +254,7 @@ export function Avatar({ cfg, size=72, animated=false }) {
           </svg>
         )}
         <img
-          src={uses3d ? avatarPresetSrc(c.render3d) : uri}
+          src={personagem ? arquivoDoPersonagem(personagem.id, "busto") : uses3d ? avatarPresetSrc(c.render3d) : uri}
           width={size}
           height={size}
           alt=""
