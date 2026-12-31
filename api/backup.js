@@ -5,6 +5,7 @@
 import { createBackupSnapshot, listBackups, loginFailCount, recordLoginFailure, clearLoginFailures, rateLimitCheck } from './kv.js'
 import { isValidTeacherPassword, teacherLoginFailBucket } from './_teacherAuth.js'
 import { clientIp } from './_ip.js'
+import { avisar } from './_discord.js'
 
 // aceita DUAS formas de autorização: o Cron da própria Vercel (cabeçalho Authorization com o
 // CRON_SECRET configurado no projeto) OU o professor disparando na mão pelo painel (senha normal)
@@ -33,6 +34,8 @@ async function isAuthorized(req) {
   return { ok: false, trusted: false }
 }
 
+const avisarFalha = () => avisar([{ canal: 'avisos', titulo: 'O backup automático falhou', texto: 'Abra o painel e use "Baixar backup completo" para guardar uma cópia.' }]).catch(() => {})
+
 export default async function handler(req, res) {
   const { ok: authorized, trusted } = await isAuthorized(req)
   // esse endpoint faz um scan completo do banco a cada chamada (createBackupSnapshot/listBackups) —
@@ -53,8 +56,10 @@ export default async function handler(req, res) {
   if (!authorized) return res.status(401).json({ error: 'unauthorized' })
   try {
     const result = await createBackupSnapshot(14)
+    if (!result.ok && req.method === 'GET') await avisarFalha()
     return res.json(result)
   } catch (e) {
+    if (req.method === 'GET') await avisarFalha() // GET é o agendado; no manual o professor já vê o erro
     return res.status(500).json({ error: String(e?.message || e) })
   }
 }

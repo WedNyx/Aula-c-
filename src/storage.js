@@ -500,6 +500,13 @@ export async function getRecentErrors(auth) {
 }
 // log das ações que exigiram a senha do professor (apagar, travar teclado, mudar configuração de
 // turma etc.) — dá visibilidade de quando a senha foi usada e pra quê, ver recordAdminAction em api/kv.js
+// manda uma mensagem de teste em cada canal do Discord e diz o que aconteceu com cada um
+export async function testDiscord(auth) {
+  try {
+    const r = await kvCall({ action: 'test_discord', auth })
+    return r.canais || null
+  } catch { return null }
+}
 export async function getAdminLog(auth) {
   try {
     const r = await kvCall({ action: 'get_admin_log', auth })

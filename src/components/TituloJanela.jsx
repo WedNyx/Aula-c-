@@ -16,7 +16,7 @@ const ICONES = {
   boletim: Mail, retro: Gift, conexao: PlugZap, erros: Bug, administrativas: ShieldCheck, conteudo: BookOpen, comuns: Bandage, planilha: FileSpreadsheet,
   torneio: Medal, aquecimento: Flame, humor: Smile,
   cor: Palette, voz: Mic, duelo: Swords, dupla: Handshake, digitacao: Flag, falta: UserRoundX, situacao: Eye, pdf: FileText, importar: Download,
-  escrever: PenLine, enviar: Send, apoios: SlidersHorizontal, cidade: MapPin, viagem: Bus, backup: Save, turmas: School,
+  escrever: PenLine, enviar: Send, apoios: SlidersHorizontal, cidade: MapPin, viagem: Bus, backup: Save, discord: BellRing, turmas: School,
 };
 export function ItemIcon({ id, size = 18, ...rest }) {
   const C = ICONES[id] || Sparkles;

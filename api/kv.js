@@ -3,6 +3,7 @@ import { createSign, randomUUID } from 'node:crypto'
 import { isValidTeacherPassword, teacherLoginFailBucket } from './_teacherAuth.js'
 import { clientIp } from './_ip.js'
 import { applyAttendanceOverrides } from '../src/lib/classroomUpdates.js'
+import { avisar, novidadesDoAluno, testarDiscord, textoSeguro } from './_discord.js'
 
 const TABLE = 'kv_store'
 
@@ -37,6 +38,7 @@ function needsTeacherAuth(action, key) {
   if (action === 'list_music_suggestions' || action === 'resolve_music_suggestion') return true
   if (action === 'delete_by_prefix') return true // apaga em massa — sempre só-do-professor
   if (action === 'get_recent_errors') return true // lista os erros de todo mundo — sempre só-do-professor
+  if (action === 'test_discord') return true // escreve nos canais do professor
   if (action === 'get_admin_log') return true // lista as ações administrativas — sempre só-do-professor
   const k = String(key || '')
   if (action === 'set') return SET_PROTECTED_PREFIXES.some(p => k.startsWith(p))
@@ -96,6 +98,9 @@ async function syncStudentSummary(key, student) {
   }
 }
 
+// teto por canal: uma turma inteira cabe com folga, um programa em loop não enche o Discord
+const podeAvisar = aviso => rateLimitCheck(`ratelimit:discord:${aviso.canal}`, 120, 600)
+
 async function saveStudentPrivate(key, value, authorized) {
   const incoming = studentObject(value)
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -133,6 +138,7 @@ async function saveStudentPrivate(key, value, authorized) {
     }
     if (await store.compareAndSet(key, raw, JSON.stringify(next))) {
       await syncStudentSummary(key, next)
+      try { await avisar(novidadesDoAluno(current, next), podeAvisar) } catch {} // aviso nunca derruba o salvamento
       return true
     }
   }
@@ -2067,6 +2073,12 @@ export default async function handler(req, res) {
         })
         if (entries.length > ERROR_LOG_MAX) entries = entries.slice(entries.length - ERROR_LOG_MAX)
         await store.set(ERROR_LOG_KEY, JSON.stringify(entries))
+        // o mesmo erro costuma se repetir em várias telas: vai pro Discord uma vez por hora
+        const novo = entries.at(-1)
+        const repetido = entries.slice(0, -1).some(e => e.message === novo.message && e.at > novo.at - 3_600_000)
+        if (!repetido) {
+          try { await avisar([{ canal: 'avisos', titulo: 'Erro no site', texto: `${textoSeguro(novo.message, 300)}\nOs detalhes estão em Erros recentes, no painel.` }], () => rateLimitCheck('ratelimit:discord:avisos', 10, 600)) } catch {}
+        }
         return res.json({ ok: true })
       }
       case 'get_recent_errors': {
@@ -2076,6 +2088,11 @@ export default async function handler(req, res) {
         let entries = []
         try { entries = raw ? JSON.parse(raw) : [] } catch { entries = [] }
         return res.json({ errors: entries.slice().reverse() })
+      }
+      case 'test_discord': {
+        const withinLimit = await rateLimitCheck('ratelimit:discord:teste', 10, 600)
+        if (!withinLimit) return res.status(429).json({ error: 'rate_limited', message: 'Muitos testes seguidos. Aguarde alguns minutos.' })
+        return res.json({ canais: await testarDiscord() })
       }
       case 'get_admin_log': {
         // senha já verificada acima — mesma proteção de "get_recent_errors"

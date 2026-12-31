@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, laz
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
 import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys } from "./storage.js";
-import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
+import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, testDiscord, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
 import { FONT, PAGE_BG, LIGHT_BG, SPARTAN_BG, customBg, pageBgFor } from "./lib/theme.ts";
@@ -4907,6 +4907,10 @@ function TeacherView({ onLogout, teacherAuth }) {
   // configuração de turma etc.) — dá visibilidade de quando a senha foi usada e pra quê
   const [adminLog, setAdminLog] = useState(null);
   const [adminLogLoading, setAdminLogLoading] = useState(false);
+  // avisos no Discord: null = ainda não testou, false = não deu pra testar
+  const [discordTeste, setDiscordTeste] = useState(null);
+  const [discordTestando, setDiscordTestando] = useState(false);
+  const rodarTesteDiscord = async () => { setDiscordTestando(true); setDiscordTeste((await testDiscord(teacherAuth)) || false); setDiscordTestando(false); };
   const loadAdminLog = async () => { setAdminLogLoading(true); setAdminLog(await getAdminLog(teacherAuth)); setAdminLogLoading(false); };
   const [tab, setTab] = useState("monitor");
   // cada página abre do começo: antes herdava a rolagem da anterior e o título ficava escondido.
@@ -7934,6 +7938,27 @@ function TeacherView({ onLogout, teacherAuth }) {
                 </div>
               )}
             </CollapsibleCard>
+
+            <div className="cardfx" style={styles.card}>
+              <TituloJanela icone="discord" nivel={4}>Avisos no Discord</TituloJanela>
+              <p style={{ color:"var(--texto-3)", fontSize:12.5, lineHeight:1.5, margin:0 }}>Feedback, notas abaixo de 60, pedidos dos alunos e avisos do site chegam no seu servidor. O teste manda uma mensagem em cada canal.</p>
+              <button onClick={rodarTesteDiscord} disabled={discordTestando} style={{ ...styles.btnGhost, width:"100%", marginTop:8, padding:"7px 0", fontSize:12.5, opacity:discordTestando?0.7:1 }}>
+                {discordTestando ? "Testando..." : "Testar os canais"}
+              </button>
+              <div role="status">
+                {discordTeste === false && <p style={{ color:"var(--texto-2)", fontSize:12.5, margin:"8px 0 0" }}>Não consegui testar agora. Tente de novo em alguns minutos.</p>}
+                {discordTeste && (
+                  <ul style={{ listStyle:"none", margin:"8px 0 0", padding:0, display:"grid", gap:4 }}>
+                    {Object.entries(discordTeste).map(([canal, estado]) => (
+                      <li key={canal} style={{ display:"flex", justifyContent:"space-between", gap:10, fontSize:12.5, color:"var(--texto-2)" }}>
+                        <b style={{ color:"var(--texto)" }}>#{canal}</b>
+                        <span style={{ textAlign:"right" }}>{{ ligado:"Funcionando", desligado:"Sem endereço na Vercel", endereco_errado:"Endereço errado, confira na Vercel" }[estado] || "O Discord não respondeu"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
 
             <div className="cardfx" style={styles.card}>
               <TituloJanela icone="backup" nivel={4}>Backup completo</TituloJanela>
