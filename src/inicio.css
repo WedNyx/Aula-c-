@@ -1,0 +1,102 @@
+/* Início do aluno: uma cena só (o aluno e o Nyx de pé em cima do próprio código, sob a lua do céu).
+   Sem cartão em volta: quem separa as partes é o espaço. A luz da lua (--ouro-claro) é a única cor de destaque. */
+.cena { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: 1fr auto; column-gap: 56px; padding-top: 14px; }
+.cena-texto { align-self: center; }
+.cena h1 { font-size: 42px; line-height: 1.12; letter-spacing: 0; }
+.cena .hoje { max-width: 26em; margin-top: 14px; color: var(--texto-2); font-size: 16px; line-height: 1.5; }
+.cena .hoje strong { display: block; color: var(--texto); font-size: 21px; font-weight: 650; line-height: 1.3; text-wrap: balance; }
+.ir-aula { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 10px;
+  background: var(--ouro-claro); color: #231a08; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: background-color .16s; }
+.ir-aula:hover { background: #f6ebc6; }
+.ir-aula:active { background: #d9c68e; }
+.ir-aula svg, .folha-fim svg { transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+.ir-aula:hover svg, .folha-codigo:hover .folha-fim svg { transform: translateX(4px); }
+.inicio-aluno :is(.ir-aula, .folha-codigo):focus-visible { outline: 2px solid var(--ciano); outline-offset: 3px; }
+
+/* as estrelas ficam mais fracas atrás dos textos soltos */
+body:has(.cena) .ceu .camada { opacity: .5; }
+body:has(.cena) .ceu .lua { opacity: .8; }
+
+/* o palco: a fala do Nyx à esquerda, os personagens apoiados na borda da folha */
+.cena-codigo { grid-column: 2; grid-row: 1 / 3; }
+.palco { display: flex; align-items: flex-end; justify-content: flex-end; padding-right: 26px; }
+.fala { position: relative; align-self: flex-start; flex: 0 1 230px; margin: 14px 10px 0 0 !important; padding: 13px 16px; border-radius: 14px; background: var(--texto); color: oklch(.24 .04 285);
+  font-size: 14.5px; font-weight: 500; line-height: 1.42; text-wrap: pretty; }
+.fala::after { content: ""; position: absolute; right: -11px; bottom: 16px; width: 14px; height: 16px; background: inherit; clip-path: polygon(0 0, 100% 78%, 0 100%); }
+.personagens { position: relative; display: flex; align-items: flex-end; flex: none; }
+.personagens .nyx { margin: 0 -8px -23px 0; } /* o desenho tem uma folga embaixo dos pés */
+.personagens .aluno { position: relative; z-index: 1; height: 214px; width: auto; margin: 0 -22px -9px -18px; }
+.personagens .aluno-rosto { margin: 0 6px 6px; border-radius: 50%; overflow: hidden; }
+.personagens .pet { width: 46px; height: 46px; margin-bottom: -12px; } /* espia por trás da folha */
+
+.folha-codigo { position: relative; z-index: 2; display: block; width: 100%; padding: 0; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; background: #0c0b14; color: #d6d3e4;
+  text-align: left; font: inherit; cursor: pointer; box-shadow: 0 18px 34px -18px rgb(0 0 0 / .8); transition: border-color .16s; }
+.folha-codigo:hover { border-color: var(--ouro); }
+.folha-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 18px; border-bottom: 1px solid #ffffff14; font-size: 13px; color: #aaa4c0; }
+.folha-topo b { color: #f1eefb; font-family: var(--mono); font-weight: 500; }
+.folha-linhas { display: flex; gap: 16px; padding: 13px 0 12px 18px; overflow: hidden; font-family: var(--mono); font-size: 13.5px; line-height: 1.65; font-variant-ligatures: none; } /* sem juntar <= e ++ num símbolo só */
+.folha-linhas .numeros { flex: none; color: #7d7797; text-align: right; user-select: none; font-variant-numeric: tabular-nums; }
+.folha-linhas .numeros i { display: block; font-style: normal; }
+.folha-linhas .codigo { min-width: 0; white-space: pre; }
+.folha-linhas em { color: #aaa4c0; font-style: normal; }
+.folha-fim { display: flex; align-items: center; gap: 7px; padding: 0 18px 14px; color: var(--ouro-claro); font-size: 14px; font-weight: 600; }
+
+/* andamento: pontos (lua que enche) e sequência, sem caixa */
+.andamento { grid-column: 1; display: grid; gap: 20px; margin: 30px 0 0; }
+.andamento > div { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 16px; align-content: center; }
+.andamento svg { grid-row: 1 / 3; align-self: center; justify-self: center; color: var(--ouro-claro); }
+.andamento dt { align-self: end; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.andamento dd { margin: 2px 0 0; color: var(--texto-2); font-size: 14px; line-height: 1.45; }
+
+.resumo-inicio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 56px; margin-top: 52px; }
+.resumo-inicio h2 { font-family: var(--corpo); font-size: 17px; font-weight: 650; letter-spacing: 0; }
+.resumo-inicio ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.resumo-inicio li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.resumo-inicio li + li { border-top: 1px solid var(--borda); }
+.resumo-inicio b { font-size: 15px; font-weight: 600; }
+.resumo-inicio p { color: var(--texto-2); font-size: 14px; line-height: 1.45; }
+.resumo-inicio .vazio { margin-top: 10px; max-width: 34em; }
+.medalha { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--ouro); color: #231a08; box-shadow: inset 0 0 0 2px #e9d9a8, inset 0 0 0 3.5px #8a6d33; }
+
+@media (max-width: 1100px) {
+  .cena, .resumo-inicio { column-gap: 32px; }
+  .cena h1 { font-size: 34px; }
+  .fala { flex-basis: 170px; font-size: 13.5px; }
+  .personagens .aluno { height: 176px; }
+}
+@media (max-width: 860px) {
+  .cena, .resumo-inicio { grid-template-columns: minmax(0, 1fr); }
+  .cena { padding-top: 6px; }
+  .cena h1 { max-width: 8.5em; font-size: 32px; } /* deixa a lua do céu aparecer ao lado */
+  .cena-codigo, .andamento { grid-column: 1; grid-row: auto; }
+  .cena-codigo { margin-top: 18px; }
+  .palco { padding-right: 8px; }
+  .fala { flex: 1 1 0; max-width: 260px; }
+  .ir-aula { width: 100%; justify-content: center; }
+  .folha-linhas { font-size: 12.5px; }
+  .resumo-inicio { row-gap: 34px; margin-top: 40px; }
+}
+@media (max-width: 480px) {
+  /* a fala passa para cima e aponta para o Nyx, que fica embaixo dela */
+  .palco { flex-direction: column; align-items: flex-start; padding: 0 10px; }
+  .fala { flex: none; max-width: none; margin: 0 0 12px !important; font-size: 14.5px; }
+  .fala::after { right: auto; left: 58px; bottom: -11px; width: 16px; height: 13px; clip-path: polygon(0 0, 100% 0, 30% 100%); }
+  .personagens { width: 100%; }
+  .personagens .aluno { height: 180px; margin-left: 6px; }
+  .personagens .pet { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ir-aula svg, .folha-fim svg { transition: none; } }
+
+/* temas com foto: um véu na cor do tema, mais fechado à esquerda, onde o texto fica solto */
+[data-tema] body:has(.cena) .ceu::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, color-mix(in oklch, var(--fundo) 66%, transparent) 40%, color-mix(in oklch, var(--fundo) 34%, transparent));
+  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+@media (max-width: 860px) { [data-tema] body:has(.cena) .ceu::after { background: color-mix(in oklch, var(--fundo) 62%, transparent); } }
+
+/* barra de cima: informação em texto simples; só "Ajustes" parece botão, porque é o único que se clica */
+.aviso-sequencia { display: flex; align-items: center; gap: 9px; color: var(--ouro-claro); font-size: 14px; font-weight: 600; }
+.student-command-turma, .student-command-streak { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: #f4f2fb; font-size: 13px; font-weight: 600; }
+.student-command-streak { color: var(--ouro-claro); }
+/* sombra curta só para firmar a letra por cima da foto */
+[data-tema] :is(.cena-texto, .andamento, .resumo-inicio, .aviso-sequencia) { text-shadow: 0 1px 3px var(--fundo), 0 0 1px var(--fundo); }
+[data-tema] .inicio-aluno :is(.hoje, .andamento dd, .resumo-inicio p) { color: color-mix(in oklch, var(--texto-2) 55%, var(--texto)); }
+[data-tema] .ir-aula { text-shadow: none; }

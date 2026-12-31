@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BatteryCharging, BatteryLow, BatteryMedium } from "lucide-react";
 
 export function batteryAppearance(level, charging) {
   const percent = Math.max(0, Math.min(100, Math.round(Number(level || 0) * 100)));
@@ -16,5 +17,6 @@ export function BatteryStatus() {
   },[]);
   if(!battery)return null;
   const view=batteryAppearance(battery.level,battery.charging);
-  return <span data-tour="bateria" role="status" aria-label={`Bateria em ${view.percent} por cento${battery.charging?", carregando":""}`} title={battery.charging?`Bateria: ${view.percent}% · carregando`:`Bateria: ${view.percent}%`} style={{display:"inline-flex",alignItems:"center",gap:5,color:view.color,fontSize:11.5,fontWeight:800,whiteSpace:"nowrap"}}><span aria-hidden="true">{view.icon}</span>{view.percent}%</span>;
+  const Icone=battery.charging?BatteryCharging:view.percent<=20?BatteryLow:BatteryMedium;
+  return <span data-tour="bateria" role="status" aria-label={`Bateria em ${view.percent} por cento${battery.charging?", carregando":""}`} title={battery.charging?`Bateria: ${view.percent}% · carregando`:`Bateria: ${view.percent}%`} style={{display:"inline-flex",alignItems:"center",gap:5,color:view.color,fontSize:11.5,fontWeight:800,whiteSpace:"nowrap"}}><Icone size={17} aria-hidden="true" />{view.percent}%</span>;
 }

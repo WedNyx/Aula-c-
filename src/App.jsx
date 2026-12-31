@@ -27,7 +27,7 @@ import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
 import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
 import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
 import { ClassTopBar } from "./components/MesaAula.jsx";
-import { FileCode2, Plus } from "lucide-react";
+import { FileCode2, Plus, Flame, Pencil, Settings } from "lucide-react";
 // tela do aluno guardada na aba (página inicial ou aula)
 const STUDENT_VIEW_KEY = "aula-csharp:tela-aluno";
 import { setAttendance } from "./storage.js";
@@ -765,7 +765,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       s.streakRewardDay = tk;
       setNyxPoints(s.nyxPoints);
       setStreakRewardDay(tk);
-      setStreakToast(`🔥 Sequência: dia ${streakLen} · +${gained} ponto${gained===1?"":"s"} do Nyx!`);
+      setStreakToast(`Sequência: dia ${streakLen} · +${gained} ponto${gained===1?"":"s"} do Nyx!`);
       setTimeout(() => setStreakToast(""), 8000);
     }
     const ok = await saveStudent(shift, studentName, {
@@ -3779,7 +3779,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           <button onClick={()=>setShowAvatarEdit(true)} title="Editar meu boneco"
             style={{ background:"transparent", border:"none", padding:0, cursor:"pointer", position:"relative", lineHeight:0 }}>
             <Avatar cfg={avatar} size={34} animated={!calmMode} />
-            <span style={{ position:"absolute", right:-4, bottom:-4, background:"var(--roxo)", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:9, boxShadow:"0 1px 3px rgba(0,0,0,.5)" }}>✏️</span>
+            <span style={{ position:"absolute", right:-4, bottom:-4, background:"var(--roxo)", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff" }}><Pencil size={9} aria-hidden="true" /></span>
           </button>
           <div>
             <span className="student-command-kicker">Painel do aluno</span>
@@ -3793,9 +3793,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             <span className="student-ai-light" aria-hidden="true" />
             {aiDown ? "Nyx reconectando" : connected===false ? "IA indisponível" : connected ? "IA funcionando" : "Verificando IA"}
           </span>
-          <span style={{ background:"var(--superficie)", border:"1px solid var(--borda)", padding:"4px 10px", borderRadius:20, fontSize:12, color:"var(--texto-3)" }}>{shiftLabel(shift, myTurmas)}</span>
-          {streakCount >= 2 && <span title="Dias de aula seguidos que você participou" className="student-command-streak">🔥 {streakCount}<span className="detalhe"> dias</span></span>}
-          <DashboardActionMenu label="Ajustes" icon="⚙️" ariaLabel="Abrir ajustes do painel do aluno" tourMenu="tema acessibilidade">
+          <span className="student-command-turma">{shiftLabel(shift, myTurmas).replace(/^[^\p{L}\p{N}]+/u, "")}</span>
+          {streakCount >= 2 && <span title="Dias de aula seguidos que você participou" className="student-command-streak"><Flame size={14} aria-hidden="true" /> {streakCount}<span className="detalhe"> dias</span></span>}
+          <DashboardActionMenu label="Ajustes" icon={<Settings size={17} />} ariaLabel="Abrir ajustes do painel do aluno" tourMenu="tema acessibilidade">
             <div className="dashboard-action-menu-info" aria-label="Estado dos serviços de inteligência artificial">
               <strong>Estado do Nyx</strong>
               {[["gemini","Gemini"],["nvidia","Nemotron"],["laguna","Laguna"]].map(([key,label]) => {
@@ -3917,7 +3917,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       )}
       {streakToast && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
-          <div className="pop" style={{ background:"#fbbf2418", border:"1px solid #fbbf24", borderRadius:12, padding:"10px 14px", fontSize:13, color:"#fde9b8", fontWeight:700 }}>{streakToast}</div>
+          <div className="pop aviso-sequencia"><Flame size={17} aria-hidden="true" />{streakToast}</div>
         </div>
       )}
 
@@ -3990,6 +3990,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           fileName={files[active]?.name || "Program.cs"}
           lines={activeCode.trim() ? activeCode.split("\n").length : 0}
           hasCode={activeCode.trim().length > 0}
+          code={activeCode}
           todayTopic={contentNameFor((myContentNames||{})[todayKey()], shift)}
           recap={recapText}
           turmaLabel={shiftMeta(shift, myTurmas)?.label}

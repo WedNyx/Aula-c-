@@ -3,12 +3,16 @@
 // abrem numa página própria (group) quando o aluno clica no nome do grupo no menu. São os MESMOS
 // itens da barra lateral (studentSidebarGroups no App), com o mesmo onClick.
 import { useEffect, useRef } from "react";
-import { ChevronRight, ArrowLeft, Play, Flame, Star } from "lucide-react";
+import { ChevronRight, ArrowLeft, ArrowRight, Flame } from "lucide-react";
 import { ItemIcon } from "./TituloJanela.jsx";
 export { ItemIcon };
-import { Avatar } from "./Avatar.jsx";
+import { Avatar, PET_FILES, avatarPresetSrc } from "./Avatar.jsx";
+import { IconeConquista } from "./IconeConquista.jsx";
+import { caminhoIluminado } from "../lib/lua.ts";
+import { highlight } from "../lib/highlight.jsx";
 import { NyxPrismaOrbital } from "./NyxPrismaOrbital.jsx";
 import "../pecas.css";
+import "../inicio.css";
 
 // uma frase por item, para o bloco explicar o que tem lá dentro
 const DESCRICOES = {
@@ -40,7 +44,7 @@ const CAPAS = [
 const capaDe = nome => CAPAS[([...nome].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0) >>> 0) % CAPAS.length];
 
 const FRASES_NYX = [
-  "Todo programador já esqueceu um ponto e vírgula. Hoje é dia de lembrar dele. 🌙",
+  "Todo programador já esqueceu um ponto e vírgula. Hoje é dia de lembrar dele.",
   "Errar o código faz parte: é o compilador te ensinando.",
   "Um passo de cada vez: primeiro ler, depois comparar, depois mostrar.",
   "Código bom é código que você entende amanhã.",
@@ -98,8 +102,43 @@ const DESCRICOES_GRUPO = {
   profile: "Seu perfil, suas conquistas e a turma toda.",
 };
 
+// as últimas linhas do código do aluno, com o número de cada uma
+const LINHAS_A_VISTA = 7;
+function trechoFinal(code) {
+  const linhas = String(code || "").replace(/\s+$/, "").split("\n");
+  const inicio = Math.max(0, linhas.length - LINHAS_A_VISTA);
+  return { inicio, texto: linhas.slice(inicio).join("\n"), quantas: linhas.length - inicio };
+}
+
+// lua que enche conforme os pontos se aproximam do próximo nível
+function LuaDoNivel({ parte }) {
+  // a parte acesa do disco é igual à parte do nível já feita
+  const fase = Math.acos(1 - 2 * Math.min(1, Math.max(0, parte))) / (2 * Math.PI);
+  return (
+    <svg viewBox="-50 -50 100 100" width="58" height="58" aria-hidden="true">
+      <circle r="45" fill="#2a2140" stroke="var(--ouro)" strokeWidth="2" />
+      {parte > 0 && <path d={caminhoIluminado(fase, 45)} fill="var(--ouro-claro)" />}
+      <g fill="#8a6d33" opacity=".28"><circle cx="-14" cy="-16" r="9" /><circle cx="13" cy="5" r="6" /><circle cx="-9" cy="20" r="5" /><circle cx="17" cy="-22" r="4" /></g>
+    </svg>
+  );
+}
+
+// o aluno, o pet e o Nyx de pé em cima do código
+function Personagens({ avatar }) {
+  const pet = PET_FILES[avatar?.pet];
+  return (
+    <div className="personagens" aria-hidden="true">
+      <div className="nyx"><NyxPrismaOrbital state="idle" size={132} showName={false} /></div>
+      {avatar?.render3d
+        ? <img className="aluno" src={avatarPresetSrc(avatar.render3d)} alt="" />
+        : avatar && <span className="aluno-rosto"><Avatar cfg={{ ...avatar, pet: "" }} size={104} /></span>}
+      {pet && <img className="pet" src={`/pets/${pet}.png`} alt="" />}
+    </div>
+  );
+}
+
 export function StudentHome({
-  name, avatar, nyxPoints = 0, streak = 0, fileName = "Program.cs", lines = 0, hasCode = false,
+  name, avatar, nyxPoints = 0, streak = 0, fileName = "Program.cs", lines = 0, hasCode = false, code = "",
   todayTopic, recap, turmaLabel, group = null, onBackHome, recentAchievements = [], releases = [],
   onGoToClass, calm = false,
 }) {
@@ -121,75 +160,63 @@ export function StudentHome({
     </div>
   );
 
+  const trecho = trechoFinal(code);
   return (
     <div className="inicio-aluno" style={{ maxWidth: 1180, margin: "0 auto", padding: "18px 14px 120px" }}>
-      <section className="heroi" aria-labelledby="inicio-boas-vindas">
-        <span className="anel" style={{ width: 260, height: 260, right: -60, top: -90 }} aria-hidden="true" />
-        <span className="anel" style={{ width: 170, height: 170, right: -10, top: -40, borderStyle: "dashed" }} aria-hidden="true" />
-        <div className="conteudo-heroi">
-          <p className="etiqueta ouro">Sua próxima missão começa aqui</p>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 10 }}>
-            {avatar && <span style={{ borderRadius: "50%", overflow: "hidden", border: "2px solid var(--ouro)", flex: "none", display: "inline-flex" }}><Avatar cfg={avatar} size={58} /></span>}
-            <h1 id="inicio-boas-vindas" style={{ marginTop: 0 }}>Que bom te ver, {firstName}!</h1>
-          </div>
-          <p className="frase">“{frase}” — Nyx</p>
-          <div className="acoes">
-            <button type="button" className={"botao primario" + (calm ? "" : " pulso")} onClick={onGoToClass}><Play size={16} aria-hidden="true" /> Ir para a aula</button>
-          </div>
+      <section className="cena" aria-labelledby="inicio-boas-vindas">
+        <div className="cena-texto">
+          <h1 id="inicio-boas-vindas">Que bom te ver, {firstName}!</h1>
+          <p className="hoje">
+            {todayTopic
+              ? <>{turmaLabel ? `Hoje a turma ${turmaLabel} estuda` : "Na aula de hoje"} <strong>{todayTopic}</strong></>
+              : recap || "O editor está pronto para você programar."}
+          </p>
+          <button type="button" className="ir-aula" onClick={onGoToClass}>Ir para a aula <ArrowRight size={18} aria-hidden="true" /></button>
         </div>
-        <div className="nyx-heroi" aria-hidden="true"><NyxPrismaOrbital state="idle" size={150} showName={false} /></div>
+
+        <div className="cena-codigo">
+          <div className="palco">
+            <p className="fala">{frase}</p>
+            <Personagens avatar={avatar} />
+          </div>
+          <button type="button" className="folha-codigo" onClick={onGoToClass} aria-label={`Continuar no arquivo ${fileName}, ${lines} ${lines === 1 ? "linha" : "linhas"}`}>
+            <span className="folha-topo"><b>{fileName}</b><span>{hasCode ? `${lines} ${lines === 1 ? "linha guardada" : "linhas guardadas"}` : "arquivo vazio"}</span></span>
+            <span className="folha-linhas">
+              <span className="numeros">{Array.from({ length: hasCode ? trecho.quantas : 1 }, (_, i) => <i key={i}>{trecho.inicio + i + 1}</i>)}</span>
+              <span className="codigo">{hasCode ? highlight(trecho.texto, null, fileName) : <em>Escreva aqui a primeira linha de hoje</em>}</span>
+            </span>
+            <span className="folha-fim">{hasCode ? "Continuar de onde parou" : "Começar a escrever"} <ArrowRight size={15} aria-hidden="true" /></span>
+          </button>
+        </div>
+
+        <dl className="andamento">
+          <div>
+            <LuaDoNivel parte={(nyxPoints - (nivel - 1) * 50) / 50} />
+            <dt>{nyxPoints} {nyxPoints === 1 ? "ponto" : "pontos"} do Nyx</dt>
+            <dd>{faltam === 1 ? "Falta 1" : `Faltam ${faltam}`} para a lua encher e você chegar ao nível {nivel + 1}</dd>
+          </div>
+          <div>
+            <Flame size={34} strokeWidth={1.5} aria-hidden="true" />
+            <dt>{streak} {streak === 1 ? "aula seguida" : "aulas seguidas"}</dt>
+            <dd>{streak > 0 ? "Venha na próxima para continuar a sequência" : "Sua sequência começa na próxima presença"}</dd>
+          </div>
+        </dl>
       </section>
 
-      <div className="aviso-aula" role="status">
-        <span className="ponto-vivo" aria-hidden="true" />
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <strong>{turmaLabel ? `Aula da turma ${turmaLabel}` : "Aula de hoje"}</strong>
-          <p style={{ color: "var(--texto-2)", fontSize: 14 }}>
-            {todayTopic ? `Conteúdo de hoje: ${todayTopic}` : recap || "O editor está pronto para você programar."}
-          </p>
-        </div>
+      <div className="resumo-inicio">
+        <section aria-labelledby="inicio-conquistas">
+          <h2 id="inicio-conquistas">Suas últimas conquistas</h2>
+          {recentAchievements.length ? <ul>{recentAchievements.map(c => (
+            <li key={c.id}><IconeConquista id={c.id} /><div><b>{c.label}</b><p>{c.desc}</p></div></li>
+          ))}</ul> : <p className="vazio">Sua primeira medalha chega quando você enviar uma atividade no Caderno.</p>}
+        </section>
+        {releases.length > 0 && <section aria-labelledby="inicio-novidades">
+          <h2 id="inicio-novidades">O que mudou no site</h2>
+          <ul>{releases.map(r => (
+            <li key={r.version}><div><b>{r.title}</b><p>{(r.highlights && r.highlights[0]) || (r.changes && r.changes[0])}</p></div></li>
+          ))}</ul>
+        </section>}
       </div>
-
-      <div className="continuar">
-        <button type="button" className="vidro" onClick={onGoToClass} style={{ textAlign: "left", cursor: "pointer", color: "inherit" }}>
-          <p className="etiqueta">Continuar de onde parou</p>
-          <strong style={{ display: "block", marginTop: 8, fontSize: 17 }}>{fileName}</strong>
-          <p style={{ color: "var(--texto-3)", fontSize: 13.5, marginTop: 4 }}>
-            {hasCode ? `${lines} ${lines === 1 ? "linha" : "linhas"} guardadas. Continue de onde parou.` : "O arquivo está vazio, pronto para o código de hoje."}
-          </p>
-        </button>
-        <div className="vidro">
-          <p className="etiqueta"><Flame size={14} aria-hidden="true" /> Sequência</p>
-          <p className="numero">{streak} {streak === 1 ? "aula" : "aulas"}</p>
-          <p style={{ color: "var(--texto-3)", fontSize: 13 }}>seguidas com presença</p>
-        </div>
-        <div className="vidro">
-          <p className="etiqueta"><Star size={14} aria-hidden="true" /> Pontos do Nyx</p>
-          <p className="numero">{nyxPoints}</p>
-          <p style={{ color: "var(--texto-3)", fontSize: 13 }}>nível {nivel} · faltam {faltam} para o {nivel + 1}</p>
-        </div>
-      </div>
-
-      {(recentAchievements.length > 0 || releases.length > 0) && (
-        <>
-          <div className="linha-titulo"><h2>Por dentro da turma</h2><span className="divisoria" aria-hidden="true" /></div>
-          <p className="linha-sub">Suas últimas conquistas e o que há de novo.</p>
-          <div className="duas-colunas">
-            <div className="vidro lista-simples">
-              <p className="etiqueta ouro">Conquistas recentes</p>
-              {recentAchievements.length ? recentAchievements.map(c => (
-                <div key={c.id} className="linha"><span style={{ fontSize: 26 }} aria-hidden="true">{c.emoji}</span><div><b>{c.label}</b><br /><small>{c.desc}</small></div></div>
-              )) : <p style={{ color: "var(--texto-3)", fontSize: 13.5 }}>Sua primeira medalha está a um código de distância.</p>}
-            </div>
-            <div className="vidro lista-simples">
-              <p className="etiqueta">Novidades</p>
-              {releases.map(r => (
-                <div key={r.version} className="linha"><span className="selo">v{r.version}</span><div><b>{r.title}</b><br /><small>{(r.highlights && r.highlights[0]) || (r.changes && r.changes[0])}</small></div></div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }

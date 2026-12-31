@@ -46,7 +46,7 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginNewStudent,
 
   // a setinha só recolhe a lista, sem trocar de página
   await page2.click('[aria-label="Lista de Explorar"]');
-  check('A setinha recolhe a lista do grupo', (await page2.locator('.dashboard-sidebar-item:has-text("Jornada")').count()) === 0 && (await page2.locator('.heroi').count()) === 1);
+  check('A setinha recolhe a lista do grupo', (await page2.locator('.dashboard-sidebar-item:has-text("Jornada")').count()) === 0 && (await page2.locator('.cena').count()) === 1);
   await page2.click('[aria-label="Lista de Explorar"]');
 
   // um bloco abre a mesma janela da barra lateral
