@@ -28,7 +28,7 @@ async function abreEscolha(browser, opcoes = {}) {
 
   for (const p of PERSONAGENS) {
     const nomes = ['retrato', 'busto', 'rostos', ...Object.keys(p.poses)];
-    for (const [nome, pose] of Object.entries(p.poses)) { if (pose.linhas && nome === 'feliz') nomes.push('linhas'); if (pose.mao) nomes.push('mao'); }
+    for (const [nome, pose] of Object.entries(p.poses)) { if (pose.linhas && nome === 'feliz') nomes.push('linhas'); if (pose.mao) nomes.push('mao'); if (pose.cabelo) nomes.push(`${nome}-cabelo`); }
     const faltam = nomes.filter(n => !fs.existsSync(path.join(RAIZ, 'public', arquivoDoPersonagem(p.id, n))));
     check(`${p.id}: todas as imagens existem`, faltam.length === 0, faltam.join(', '));
     check(`${p.id}: tem uma pose para cada reação`, REACOES.every(r => p.poses[r.pose]) && !!p.poses.parada);
@@ -47,18 +47,18 @@ async function abreEscolha(browser, opcoes = {}) {
 
   const browser = await launchBrowser();
   const { ctx, page, erros } = await abreEscolha(browser);
-  for (const [aba, id] of [['Masculinos', 'menino-01'], ['Femininos', 'menina-01']]) {
-    await page.click(`button[role="tab"]:has-text("${aba}")`);
-    await page.locator('.avatar-preset-grid button').first().click();
+  for (const { id, group } of PERSONAGENS) {
+    await page.click(`button[role="tab"]:has-text("${group === 'masculino' ? 'Masculinos' : 'Femininos'}")`);
+    await page.locator(`.avatar-preset-grid button:has(img[src*="/${id}/"])`).click();
     const pronto = await page.locator('.avatar-studio-stage .personagem-pronto canvas').waitFor({ timeout: 15000 }).then(() => true, () => false);
     check(`${id}: a animação aparece na prévia`, pronto);
-    const pedidas = new Set(); page.on('requestfinished', q => { const m = q.url().match(new RegExp(`/${id}/(\\w+)\\.webp`)); if (m) pedidas.add(m[1]); });
+    const pedidas = new Set(); page.on('requestfinished', q => { const m = q.url().match(new RegExp(`/${id}/([\\w-]+)\\.webp`)); if (m) pedidas.add(m[1]); });
     for (const r of REACOES) { await page.locator('.avatar-studio-stage button.personagem').click(); await page.waitForTimeout(350); }
     await page.waitForTimeout(400);
-    check(`${id}: tocar no personagem passa por todas as reações`, REACOES.filter(r => r.id !== 'acenar').every(r => pedidas.has(r.pose)), [...pedidas].join(', '));
+    check(`${id}: tocar no personagem passa por todas as reações`, REACOES.filter(r => r.id !== 'acenar').every(r => pedidas.has(r.pose) && (!PERSONAGENS.find(p => p.id === id).poses[r.pose].cabelo || pedidas.has(`${r.pose}-cabelo`))), [...pedidas].join(', '));
     check(`${id}: um desenho por vez na tela`, await page.locator('.avatar-studio-stage canvas').count() === 1);
   }
-  await page.locator('.avatar-preset-grid button').nth(1).click(); await page.waitForTimeout(300);
+  await page.locator('.avatar-preset-grid button:not(:has(img[src*="/personagens/"]))').first().click(); await page.waitForTimeout(300);
   check('trocar para um avatar de imagem remove a animação', await page.locator('.avatar-studio-stage canvas').count() === 0 && await page.locator('.avatar-studio-stage img.avatar-3d-render').count() === 1);
   check('nenhum erro de JS na escolha', erros.length === 0, erros.slice(0, 3).join(' | '));
   await ctx.close();

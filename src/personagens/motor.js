@@ -18,9 +18,14 @@ const carrega = src => new Promise((ok, erro) => { const i = new Image(); i.onlo
 const tela = (w = W * MEDIDA, h = H * MEDIDA) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const contorno = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x * MEDIDA, y * MEDIDA) : c.moveTo(x * MEDIDA, y * MEDIDA))); c.closePath(); };
 
-function dobra(x, y, p, P, T, atraso, empurra) {
+// parte: 'tudo' (cabelo e corpo na mesma imagem), 'corpo' (firme) ou 'cabelo' (camada solta, atrás do corpo)
+function dobra(x, y, p, P, T, atraso, empurra, parte = 'tudo') {
   let q = [x, y];
-  if (P.f) { // cabelo comprido: solto nas laterais, chega depois do corpo e nunca fica totalmente parado
+  if (P.f && parte === 'cabelo') { // tranças: a onda desce da raiz até a ponta, e o lado de fora se mexe mais
+    const h = suave(70, 190, abs(x - P.x)) * suave(P.n - 130, P.f - 40, y), fora = x > P.x ? 1 : -1;
+    q[0] += h * (atraso * 9 + 5 * sin(T * 1.7 - y * 0.012 + (fora > 0 ? 0.9 : 0)) + fora * abs(empurra) * 5);
+    q[1] += h * (empurra * 20 - abs(atraso) * 1.2);
+  } else if (P.f && parte === 'tudo') { // cabelo comprido: solto nas laterais, chega depois do corpo e nunca fica totalmente parado
     const h = suave(95, 230, abs(x - P.x)) * suave(P.n - 150, P.f - 50, y) * (1 - suave(P.f, P.f + 80, y));
     q[0] += h * (atraso * 8 + 3.4 * sin(T * 1.7 - y * 0.011 + (x > P.x ? 0.9 : 0)));
     q[1] += h * (empurra * 16 - abs(atraso) * 1.2);
@@ -106,7 +111,7 @@ export class Personagem {
   prepara(pose) {
     return this.pedidos[pose] ||= (async () => {
       const P = this.p.poses[pose], pega = nome => carrega(arquivoDoPersonagem(this.p.id, nome));
-      const [corpo, extra] = await Promise.all([pega(pose), pose === 'parada' ? pega('rostos') : P.mao ? pega('mao') : P.linhas ? pega('linhas') : null]);
+      const [corpo, cabelo, extra] = await Promise.all([pega(pose), P.cabelo ? pega(`${pose}-cabelo`) : null, pose === 'parada' ? pega('rostos') : P.mao ? pega('mao') : P.linhas ? pega('linhas') : null]);
       if (!this.vivo) return;
       const c = tela(), x = c.getContext('2d'); x.drawImage(corpo, 0, 0); const pecas = [];
       for (const peca of P.pecas || []) { // recorta a mão do corpo; a sobra por baixo esconde a emenda
@@ -115,7 +120,7 @@ export class Personagem {
       }
       if (pose === 'parada') this.rostos = extra;
       if (this.p.rosto.poses.includes(pose)) this.folhas[pose] = { c, corpo };
-      this.texturas[pose] = { corpo: this.textura(c), pecas, extra: extra && pose !== 'parada' ? this.textura(extra) : null };
+      this.texturas[pose] = { corpo: this.textura(c), cabelo: cabelo && this.textura(cabelo), pecas, extra: extra && pose !== 'parada' ? this.textura(extra) : null };
     })().catch(erro => { delete this.pedidos[pose]; throw erro; });
   }
 
@@ -163,8 +168,9 @@ export class Personagem {
     this.vel += (-this.atraso * 95 - this.vel * 8 - v * 1.9 + p.aperta * 10 * sin(T * 7)) * dt; this.atraso = clamp(this.atraso + this.vel * dt, -3.2, 3.2);
     const alvo = dt ? clamp((p.pulo - this.pulo) / dt / 4, -1.4, 1.4) : 0; this.pulo = p.pulo; this.empurra += (alvo - this.empurra) * clamp(dt * 14);
     this.rosto(p);
-    const g = this.g, leva = (x, y) => dobra(x, y, p, P, T, this.atraso, this.empurra);
+    const g = this.g, leva = (x, y) => dobra(x, y, p, P, T, this.atraso, this.empurra, X.cabelo ? 'corpo' : 'tudo');
     g.viewport(0, 0, this.canvas.width, this.canvas.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+    if (X.cabelo) this.malha(X.cabelo, (x, y) => dobra(x, y, p, P, T, this.atraso, this.empurra, 'cabelo'));
     for (const q of X.pecas) this.malha(q.tx, (x, y) => leva(...gira(x, y, q.pivo[0], q.pivo[1], p.mao * P.giro * q.sentido)));
     this.malha(X.corpo, leva);
     if (P.mao) { const [a, b] = P.mao.pivo, o = leva(a, b); this.malha(X.extra, (x, y) => { const q = gira(x, y, a, b, p.mao * P.mao.giro); return [q[0] + o[0] - a, q[1] + o[1] - b]; }); }

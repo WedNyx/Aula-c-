@@ -5,6 +5,7 @@
 //   rostos.webp   o rosto da pose parada em 4 desenhos: olho aberto, dois meios e fechado.
 //                 Com `boca`, tem mais dois: boca meio aberta (passagem entre fechada e aberta) e boca séria
 //   linhas.webp, mao.webp  peças que se mexem separadas do corpo
+//   <pose>-cabelo.webp  cabelo comprido que fica atrás da roupa (poses com `cabelo`): balança solto, com a roupa firme
 // As medidas abaixo usam a tela de 1024x1536 em que as poses foram montadas (chão em y=1525).
 export const TELA = { w: 1024, h: 1536, chao: 1525 };
 
@@ -25,6 +26,26 @@ const MENINA = {
     ] },
     feliz: { x: 544, n: 450, f: 826, cab: 0, linhas: [372, 343] },
     triste: { x: 512, n: 1000, f: 1342, cab: 0, lagrimas: [[461, 905], [590, 893]] },
+  },
+};
+
+// tranças compridas atrás do moletom, óculos redondos
+const MENINA2 = {
+  rosto: { poses: ['parada'], boca: [[144, 200, 104, 48]], o: [320, 200], iris: [[137, 154, 25, 28], [258, 154, 25, 28]], olhos: [[80, 104, 104, 96], [216, 104, 96, 96]] },
+  poses: {
+    parada: { x: 517, n: 490, f: 790, cab: 1, cabelo: true },
+    acenando: { x: 625, n: 485, f: 940, cab: 0.8, cabelo: true, giro: 11, pecas: [
+      { pivo: [326, 492], sentido: 1, pts: [[284, 486], [262, 440], [228, 404], [228, 378], [252, 378], [246, 342], [272, 342], [272, 324], [346, 324], [350, 400], [378, 384], [402, 390], [396, 412], [374, 444], [352, 480], [343, 496], [326, 502], [308, 502]] },
+    ] },
+    sorrindo: { x: 560, n: 480, f: 965, cab: 0.8, cabelo: true, brilho: [390, 415] },
+    pensando: { x: 465, n: 495, f: 960, cab: 0, cabelo: true },
+    cochilando: { x: 445, n: 470, f: 905, cab: 0, cabelo: true },
+    comemorando: { x: 545, n: 465, f: 915, cab: 0.6, cabelo: true, giro: 8, pecas: [
+      { pivo: [243, 246], sentido: 1, pts: [[162, 116], [286, 116], [286, 222], [270, 232], [245, 243], [219, 254], [206, 244], [162, 190]] },
+      { pivo: [777, 268], sentido: -1, pts: [[732, 142], [856, 142], [856, 206], [818, 262], [802, 281], [780, 271], [760, 260], [746, 249], [732, 232]] },
+    ] },
+    feliz: { x: 540, n: 430, f: 905, cab: 0, cabelo: true, linhas: [280, 290] },
+    triste: { x: 575, n: 945, f: 1220, cab: 0, cabelo: true, lagrimas: [[497, 866], [652, 890]] },
   },
 };
 
@@ -51,6 +72,7 @@ const MENINO = {
 export const PERSONAGENS = [
   { id: 'menino-01', label: 'Menino 1', group: 'masculino', ...MENINO },
   { id: 'menina-01', label: 'Menina 1', group: 'feminino', ...MENINA },
+  { id: 'menina-02', label: 'Menina 2', group: 'feminino', ...MENINA2 },
 ];
 
 export const personagemPorId = id => PERSONAGENS.find(p => p.id === id) || null;
