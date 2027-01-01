@@ -14,12 +14,19 @@ export function sanitizeTrack(track) {
   try { url=new URL(String(track?.url||"").trim()); } catch { return null; }
   if(url.protocol!=="https:"||!title)return null;
   url.username="";url.password="";
-  let provider=track?.provider,externalId=String(track?.externalId||"");
-  if(!provider&&/(^|\.)youtu\.be$|(^|\.)youtube\.com$/.test(url.hostname)){provider="youtube";externalId=url.hostname.endsWith("youtu.be")?url.pathname.slice(1):url.searchParams.get("v")||"";}
-  if(!provider&&/(^|\.)spotify\.com$/.test(url.hostname)){provider="spotify";externalId=url.pathname.match(/\/track\/([A-Za-z0-9]+)/)?.[1]||"";}
-  if(!["youtube","spotify"].includes(provider)){provider="audio";externalId="";}
-  return {id:String(track?.id||`${Date.now()}-${Math.random().toString(36).slice(2)}`),provider,externalId,title,artist,url:url.href,addedBy:String(track?.addedBy||"professor").slice(0,80)};
+  const youtube=idDoYouTube(url);
+  // músicas antigas do Spotify ou de arquivo não tocam mais: continuam na lista ("antiga") até alguém trocar
+  const provider=youtube?"youtube":"antiga";
+  const duration=/^[\d:]{3,9}$/.test(track?.duration||"")?track.duration:"";
+  return {id:String(track?.id||(youtube?`youtube:${youtube}`:`${Date.now()}-${Math.random().toString(36).slice(2)}`)),provider,externalId:youtube,title,artist,url:url.href,...(duration?{duration}:{}),addedBy:String(track?.addedBy||"professor").slice(0,80)};
 }
+function idDoYouTube(url){
+  const casa=url.hostname.replace(/^(www|m|music)\./,"");
+  const id=casa==="youtu.be"?url.pathname.slice(1):casa==="youtube.com"?url.searchParams.get("v"):"";
+  return /^[\w-]{11}$/.test(id||"")?id:"";
+}
+export const tocavel=track=>track?.provider==="youtube"&&!!track.externalId;
+export const capaDe=track=>tocavel(track)?`https://i.ytimg.com/vi/${track.externalId}/mqdefault.jpg`:"";
 
 export function musicForTurma(allSettings,turmaId){return normalizeMusicSettings(allSettings?.[turmaId]);}
 
@@ -29,9 +36,9 @@ export function updateMusicSettings(allSettings,turmaId,patch){
 
 export function addTrack(allSettings,turmaId,track){
   const current=musicForTurma(allSettings,turmaId),clean=sanitizeTrack(track);
-  if(!clean)return {ok:false,error:"Informe o nome e um link HTTPS válido."};
+  if(!clean)return {ok:false,error:"Essa música não tem um link válido."};
   if(current.tracks.length>=MAX_CLASS_TRACKS)return {ok:false,error:`A playlist pode ter até ${MAX_CLASS_TRACKS} músicas.`};
-  if(current.tracks.some(item=>item.url===clean.url))return {ok:false,error:"Essa música já está na playlist."};
+  if(current.tracks.some(item=>item.url===clean.url||(clean.externalId&&item.externalId===clean.externalId)))return {ok:false,error:"Essa música já está na playlist."};
   return {ok:true,settings:updateMusicSettings(allSettings,turmaId,{tracks:[...current.tracks,clean]})};
 }
 

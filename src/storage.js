@@ -129,7 +129,7 @@ export const __kvForTests = (body) => kvCall(body)
 // lembretes). Cada uma tem um relógio próprio na tela, que lê o que a batida trouxe
 export function studentFastKeys(shift) {
   return [
-    keyboardLockKeyFor(shift), resumoTriggerKeyFor(shift), CLASS_REMINDERS_KEY, quizRoomKeyFor(shift),
+    keyboardLockKeyFor(shift), musicLockKeyFor(shift), resumoTriggerKeyFor(shift), CLASS_REMINDERS_KEY, quizRoomKeyFor(shift),
     AI_HEALTH_KEY, aiHealthProviderKey('gemini'), aiHealthProviderKey('nvidia'), aiHealthProviderKey('laguna'),
   ]
 }
@@ -183,9 +183,9 @@ async function kvCall(body) {
   if (!resp.ok) {
     // tenta trazer o texto do erro que veio no corpo da resposta (ex: mensagem de cota do
     // Supabase) além do status — ajuda o diagnóstico a identificar a causa real, não só o número
-    let detail = ''
-    try { detail = (await resp.json())?.error || '' } catch {}
-    throw new Error(`KV error ${resp.status}${detail ? `: ${detail}` : ''}`)
+    let detail = '', serverMessage = ''
+    try { const corpo = await resp.json(); detail = corpo?.error || ''; serverMessage = corpo?.message || '' } catch {}
+    throw Object.assign(new Error(`KV error ${resp.status}${detail ? `: ${detail}` : ''}`), { serverMessage })
   }
   return resp.json()
 }
@@ -980,13 +980,25 @@ export async function saveClassScheduledReminders(reminders, auth) {
   } catch { return false }
 }
 
-export async function submitMusicSuggestion(turmaId, studentName, track) {
-  try { const r=await kvCall({action:'submit_music_suggestion',turmaId,studentName,track}); return r.ok===true }
-  catch { return false }
+// devolvem { ok, message }: a mensagem do servidor explica por que não deu ("já está na playlist"…)
+async function enviaMusica(action, turmaId, studentName, track) {
+  try { const r = await kvCall({ action, turmaId, studentName, track }); return { ok: r?.ok === true, message: r?.message || '' } }
+  catch (e) { return { ok: false, message: e?.serverMessage || '' } }
 }
+export const submitMusicSuggestion = (turmaId, studentName, track) => enviaMusica('submit_music_suggestion', turmaId, studentName, track)
+export const addClassMusicTrack = (turmaId, studentName, track) => enviaMusica('add_class_music_track', turmaId, studentName, track)
 
-export async function addClassMusicTrack(turmaId, studentName, track) {
-  try { const response=await kvCall({action:'add_class_music_track',turmaId,studentName,track}); return response?.ok===true }
+// ── música bloqueada na hora: um clique do professor cala o player da turma inteira, sem mexer na
+// permissão nem nas playlists. Devolve null se não deu para saber (a tela mantém o que já sabia)
+const musicLockKeyFor = (turmaId) => `musiclock:${turmaId || 'sem-turno'}`
+export async function getMusicLock(turmaId, { fresh = false } = {}) {
+  try {
+    const r = await kvCall({ action: 'get', key: musicLockKeyFor(turmaId), ...(fresh ? { fresh: true } : {}) })
+    return r.value === '1'
+  } catch { return null }
+}
+export async function setMusicLock(turmaId, value, auth) {
+  try { return (await kvCall({ action: 'set', key: musicLockKeyFor(turmaId), value: value ? '1' : '0', auth })).ok === true }
   catch { return false }
 }
 

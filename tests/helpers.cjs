@@ -312,9 +312,16 @@ async function mockRoutes(page, kvStore, opts = {}) {
     else if (action === 'submit_music_suggestion') {
       const turma = String(turmaId || 'sem-turno').replace(/[^a-zA-Z0-9-]/g, '');
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      const suggestion = { id, turmaId: turma, studentName: String(studentName || '').trim(), title: String(track?.title || '').trim(), artist: String(track?.artist || '').trim(), url: String(track?.url || ''), createdAt: Date.now() };
+      const suggestion = { id, turmaId: turma, studentName: String(studentName || '').trim(), title: String(track?.title || '').trim(), artist: String(track?.artist || '').trim(), url: String(track?.url || ''), duration: track?.duration, createdAt: Date.now() };
       kvStore.set(`musicsuggestion:${turma}:${id}`, JSON.stringify(suggestion));
       out = { ok: true };
+    }
+    else if (action === 'add_class_music_track') {
+      const turma = String(turmaId || '').replace(/[^a-zA-Z0-9-]/g, '');
+      const meta = JSON.parse(kvStore.get('teachermeta:main') || '{}');
+      const config = meta.musicSettings?.[turma];
+      if (!config?.enabled || !config.studentsCanAdd) out = { ok: false, message: 'O professor não liberou adições na playlist da turma.' };
+      else { config.tracks = [...(config.tracks || []), { ...track, addedBy: studentName }]; kvStore.set('teachermeta:main', JSON.stringify(meta)); out = { ok: true }; }
     }
     else if (action === 'list_music_suggestions') {
       const turma = String(turmaId || 'sem-turno').slice(0, 80);

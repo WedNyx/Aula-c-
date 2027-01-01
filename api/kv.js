@@ -11,13 +11,13 @@ const TABLE = 'kv_store'
 // si aceitava qualquer pedido. Agora, as ações que só o professor deveria poder fazer
 // (apagar tudo, mexer nas configurações da turma) exigem a senha de verdade aqui no
 // servidor, verificada no campo "auth" do pedido.
-const SET_PROTECTED_PREFIXES = ['teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
+const SET_PROTECTED_PREFIXES = ['teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // "errorlog:" e "kbdlock:" faltavam aqui: a leitura já exigia senha (GET_PROTECTED_PREFIXES /
 // SET_PROTECTED_PREFIXES respectivamente), mas sem entrar também em DELETE_PROTECTED_PREFIXES
 // qualquer sessão anônima podia apagar o log de erros inteiro ou destravar o teclado da turma
 // (kbdlock) sem senha nenhuma, chamando "delete" direto — mesmo com o "log_error"/"set" continuando
 // devidamente livres pra quem só está registrando um erro de verdade ou o professor travando
-const DELETE_PROTECTED_PREFIXES = ['student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
+const DELETE_PROTECTED_PREFIXES = ['student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // list_with_values (listagem em massa) é NEGADA por padrão — só esses prefixos continuam
 // listáveis sem senha, porque são dados que o próprio app precisa ler sem professor logado
 // (seletor de perfil na tela de login, /impacto, portfólio público, estado de duelo/parceiro
@@ -1398,8 +1398,8 @@ async function ensureReplicaSeeded() {
 // Contadores passageiros (limite de requisições, tentativas de senha) mudam em TODA requisição e
 // não precisam de cópia: espelhá-los gastava ~4 comandos do Redis por requisição à toa. Ficam só
 // no banco principal; se ele cair, o rateLimitCheck já libera o uso normal (ver o catch dele).
-const NOT_MIRRORED_PREFIXES = ['ratelimit:', 'loginfail:']
-const NOT_MIRRORED = /^(ratelimit:|loginfail:)/
+const NOT_MIRRORED_PREFIXES = ['ratelimit:', 'loginfail:', 'musiccache:']
+const NOT_MIRRORED = /^(ratelimit:|loginfail:|musiccache:)/
 
 // ─── Operações resilientes ───────────────────────────────────────────────────
 const store = {
@@ -1611,13 +1611,26 @@ export async function canStudentUseMusic(turmaId, studentName) {
   const turma = String(turmaId || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)
   const student = safeStudentName(studentName)
   if (!turma || !student) return false
-  const [profile, rawMeta] = await Promise.all([
+  const [profile, rawMeta, bloqueio] = await Promise.all([
     store.get(`student:${turma}:${student}`),
     store.get('teachermeta:main'),
+    store.get(`musiclock:${turma}`),
   ])
   let meta = {}
   try { meta = rawMeta ? JSON.parse(rawMeta) : {} } catch {}
-  return Boolean(profile && meta?.musicSettings?.[turma]?.enabled)
+  return Boolean(profile && bloqueio !== '1' && meta?.musicSettings?.[turma]?.enabled)
+}
+// respostas guardadas da pesquisa de músicas (ver api/music-search.js)
+export async function lerBuscaGuardada(gaveta) { try { return parseStoredObject(await store.get(`musiccache:${gaveta}`)) } catch { return null } }
+export async function guardarBusca(gaveta, dados) { try { await store.set(`musiccache:${gaveta}`, JSON.stringify(dados)) } catch {} }
+// link do YouTube → número do vídeo; qualquer outro endereço é recusado
+function videoDoYouTube(endereco) {
+  let url
+  try { url = new URL(String(endereco || '').trim()) } catch { return '' }
+  if (url.protocol !== 'https:') return ''
+  const casa = url.hostname.replace(/^(www|m|music)\./, '')
+  const id = casa === 'youtu.be' ? url.pathname.slice(1) : casa === 'youtube.com' ? url.searchParams.get('v') : ''
+  return /^[\w-]{11}$/.test(id || '') ? id : ''
 }
 
 // ─── tentativas de login do professor — NÃO tranca de vez (a carreta inteira às vezes divide um
@@ -1658,7 +1671,7 @@ export async function clearLoginFailures(bucketKey) {
 const BACKUP_PREFIX = 'backup:'
 // ficha com o tamanho de cada backup, para o painel mostrar a lista sem reler os backups inteiros
 const BACKUP_INFO_KEY = 'backupinfo:recent'
-const BACKUP_SKIP = ['ratelimit:', 'ai:health', 'loginfail:', 'backup:', 'backupinfo:', 'errorlog:', 'adminlog:', 'student-summary:', 'lobby:']
+const BACKUP_SKIP = ['ratelimit:', 'musiccache:', 'ai:health', 'loginfail:', 'backup:', 'backupinfo:', 'errorlog:', 'adminlog:', 'student-summary:', 'lobby:']
 
 // ─── log de erros de JS não tratados, mandado sozinho por qualquer sessão (aluno ou professor) —
 // ver reportClientError em storage.js / o listener global em App.jsx. Uma lista só, capada nas
@@ -2023,57 +2036,45 @@ export default async function handler(req, res) {
         return res.json(result)
       }
       case 'submit_music_suggestion': {
-        const withinLimit = await rateLimitCheck(`ratelimit:musicsuggestion:${ip}`, 10, 600)
-        if (!withinLimit) return res.status(429).json({ error: 'rate_limited', message: 'Muitas sugestões seguidas. Aguarde um pouco.' })
+        // com a adição direta desligada, a música do aluno vai para a fila de aprovação do professor
         const { turmaId, studentName, track } = req.body || {}
         const turmaKey = String(turmaId || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)
         const title = String(track?.title || '').trim().slice(0, 100)
         const artist = String(track?.artist || '').trim().slice(0, 80)
         const student = safeStudentName(studentName)
-        let parsedUrl
-        try { parsedUrl = new URL(String(track?.url || '').trim()) } catch { return res.status(400).json({ error: 'invalid_track' }) }
-        if (!turmaKey || !title || !student || parsedUrl.protocol !== 'https:') return res.status(400).json({ error: 'invalid_track' })
-        const rawMeta = await store.get('teachermeta:main')
-        let meta = {}
-        try { meta = rawMeta ? JSON.parse(rawMeta) : {} } catch {}
-        const config = meta?.musicSettings?.[turmaId]
-        if (!config?.enabled || !config?.studentsCanAdd) return res.status(403).json({ error: 'suggestions_disabled' })
-        parsedUrl.username = ''; parsedUrl.password = ''
+        const video = videoDoYouTube(track?.url)
+        if (!turmaKey || !title || !student || !video) return res.status(400).json({ error: 'invalid_track' })
+        if (!await rateLimitCheck(`ratelimit:musicsuggestion:${turmaKey}:${student}`, 10, 600)) return res.status(429).json({ error: 'rate_limited', message: 'Muitas sugestões seguidas. Aguarde um pouco.' })
+        if (!await canStudentUseMusic(turmaKey, student)) return res.status(403).json({ error: 'suggestions_disabled', message: 'A música não está liberada agora.' })
         const pending = await store.listWithValues(`musicsuggestion:${turmaKey}:`)
-        if (pending.length >= 50) return res.status(409).json({ error:'suggestion_queue_full' })
-        const duplicate = pending.some(item=>{try{const saved=JSON.parse(item.value);return saved.studentName===student&&saved.url===parsedUrl.href}catch{return false}})
-        if (duplicate) return res.status(409).json({ error:'duplicate_suggestion' })
-        const suggestion = { id:`${Date.now()}-${Math.random().toString(36).slice(2,10)}`, turmaId:turmaKey, studentName:student, title, artist, url:parsedUrl.href, createdAt:Date.now() }
+        if (pending.length >= 50) return res.status(409).json({ error:'suggestion_queue_full', message:'A fila de sugestões está cheia. Espere o professor olhar.' })
+        const url = `https://www.youtube.com/watch?v=${video}`
+        const duplicate = pending.some(item=>{try{return JSON.parse(item.value).url===url}catch{return false}})
+        if (duplicate) return res.status(409).json({ error:'duplicate_suggestion', message:'Essa música já está esperando a aprovação do professor.' })
+        const suggestion = { id:`${Date.now()}-${Math.random().toString(36).slice(2,10)}`, turmaId:turmaKey, studentName:student, title, artist, url, duration:String(track?.duration || '').slice(0, 9), createdAt:Date.now() }
         await store.set(`musicsuggestion:${suggestion.turmaId}:${suggestion.id}`, JSON.stringify(suggestion))
         return res.json({ ok:true })
       }
       case 'add_class_music_track': {
-        const withinLimit = await rateLimitCheck(`ratelimit:classmusic:${ip}`, 12, 600)
-        if (!withinLimit) return res.status(429).json({ error:'rate_limited', message:'Muitas músicas adicionadas. Aguarde um pouco.' })
         const { turmaId, studentName, track } = req.body || {}
         const turma = String(turmaId || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)
         const student = safeStudentName(studentName)
         const title = String(track?.title || '').trim().slice(0, 100)
         const artist = String(track?.artist || '').trim().slice(0, 80)
-        const provider = track?.provider === 'spotify' ? 'spotify' : track?.provider === 'youtube' ? 'youtube' : ''
-        const externalId = String(track?.externalId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40)
-        let parsedUrl
-        try { parsedUrl = new URL(String(track?.url || '')) } catch { return res.status(400).json({ error:'invalid_track' }) }
-        const validHost = provider === 'youtube'
-          ? /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(parsedUrl.hostname)
-          : provider === 'spotify' && /(^|\.)spotify\.com$/.test(parsedUrl.hostname)
-        if (!turma || !student || !title || !externalId || parsedUrl.protocol !== 'https:' || !validHost) return res.status(400).json({ error:'invalid_track' })
-        if (!await store.get(`student:${turma}:${student}`)) return res.status(403).json({ error:'student_not_found' })
+        const externalId = videoDoYouTube(track?.url)
+        if (!turma || !student || !title || !externalId) return res.status(400).json({ error:'invalid_track' })
+        if (!await rateLimitCheck(`ratelimit:classmusic:${turma}:${student}`, 12, 600)) return res.status(429).json({ error:'rate_limited', message:'Muitas músicas adicionadas. Aguarde um pouco.' })
+        if (!await canStudentUseMusic(turma, student)) return res.status(403).json({ error:'student_not_found', message:'A música não está liberada agora.' })
         for (let attempt=0; attempt<8; attempt++) {
           const rawMeta = await store.get('teachermeta:main')
           let meta
           try { meta = rawMeta ? JSON.parse(rawMeta) : {} } catch { return res.status(503).json({ error:'invalid_settings' }) }
           const config = meta?.musicSettings?.[turma]
-          if (!config?.enabled || !config?.studentsCanAdd) return res.status(403).json({ error:'class_add_disabled', message:'O professor não liberou adições na playlist da sala.' })
+          if (!config?.enabled || !config?.studentsCanAdd) return res.status(403).json({ error:'class_add_disabled', message:'O professor não liberou adições na playlist da turma.' })
           const tracks = Array.isArray(config.tracks) ? config.tracks : []
-          if (tracks.length >= 30) return res.status(409).json({ error:'playlist_full', message:'A playlist da sala chegou ao limite de 30 músicas.' })
-          if (tracks.some(item => item.provider === provider && item.externalId === externalId)) return res.status(409).json({ error:'duplicate_track', message:'Essa música já está na playlist da sala.' })
-          const clean = { id:`${provider}:${externalId}`, provider, externalId, title, artist, url:parsedUrl.href, addedBy:student }
+          if (tracks.length >= 30) return res.status(409).json({ error:'playlist_full', message:'A playlist da turma chegou ao limite de 30 músicas.' })
+          if (tracks.some(item => item.provider === 'youtube' && item.externalId === externalId)) return res.status(409).json({ error:'duplicate_track', message:'Essa música já está na playlist da turma.' })
+          const clean = { id:`youtube:${externalId}`, provider:'youtube', externalId, title, artist, url:`https://www.youtube.com/watch?v=${externalId}`, duration:String(track?.duration || '').slice(0, 9), addedBy:student }
           const next = { ...meta, musicSettings:{ ...(meta.musicSettings || {}), [turma]:{ ...config, tracks:[...tracks, clean] } } }
           if (await store.compareAndSet('teachermeta:main', rawMeta, JSON.stringify(next))) return res.json({ ok:true, track:clean })
         }

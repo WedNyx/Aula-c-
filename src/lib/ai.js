@@ -40,7 +40,7 @@ async function fetchClaudeOnce(prompt, system, bodyOpts, signal) {
   }
   if (data.error === 'missing_api_key') {
     const e = new Error('ROBOTKEY_MISSING');
-    e.userMsg = data.message || 'ANTHROPIC_API_KEY não configurada no Vercel.';
+    e.userMsg = data.message || 'O professor precisa configurar a chave da IA no Vercel.';
     throw e;
   }
   if (!resp.ok) throw new Error(data.error || `API ${resp.status}`);

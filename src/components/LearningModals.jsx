@@ -1,3 +1,4 @@
+import { BotaoTocarMusica } from "./Musicas.jsx";
 import { TituloJanela } from "./TituloJanela.jsx";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -43,6 +44,7 @@ export function BossStudyModal({ studyUntil, clockNow, files, summaryHistory, de
         </div>
         <div className="cardfx" style={{ background:"var(--superficie-2)", border:"1px solid var(--borda)", borderRadius:16, padding:18 }}>
           <h3 style={{ color:"#22d3ee", margin:"0 0 10px", fontSize:15 }}>📚 O que você já aprendeu</h3>
+          {dates.length > 0 && <BotaoTocarMusica />}
           {dates.length === 0 ? (
             <p style={{ color:"var(--texto-4)", fontSize:13 }}>Ainda não tem resumo de aula guardado — estude pelo código acima mesmo!</p>
           ) : dates.map(d => {
@@ -252,6 +254,7 @@ export function NotebookModal({ history, detailedHistory, notes = [], onSaveNote
                   <div style={{display:"grid",gap:7}}>{[...(history[sel].deliveryHistory||[])].sort((a,b)=>b.deliveredAt-a.deliveredAt).map(delivery=><div key={delivery.id} style={{color:"var(--texto-2)",fontSize:12,lineHeight:1.5}}><strong style={{color:"#34d399"}}>✓ {delivery.kind==="turma"?"Turma":"Aluno"}: {delivery.targetLabel}</strong><br/><span>{delivery.studentCount||1} aluno{(delivery.studentCount||1)===1?"":"s"} · {new Date(delivery.deliveredAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span></div>)}</div>}
               </section>
             )}
+            {sel && <BotaoTocarMusica />}
             {sel && <SummaryPretty sum={(view==="detalhado" && hasDetailed) ? detailedHistory[sel] : history[sel]} />}
             {sel && Array.isArray(history[sel]?.atividade) && history[sel].atividade.length > 0 && (
               <NotebookActivity key={sel} questions={history[sel].atividade} dateKey={sel} result={activityResults?.[sel]} onSubmit={onSubmitActivity} presente={presente} />
