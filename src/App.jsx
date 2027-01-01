@@ -19,6 +19,7 @@ import { aplicarTema } from "./lib/temas.ts";
 import { KEY_IMAGES, KeyVisual } from "./components/KeyVisual.jsx";
 import { NYX_ITEMS, DEFAULT_NYX_GEAR } from "./components/NyxRobot.jsx";
 import { NyxDisplay as NyxRobot } from "./components/NyxDisplay.jsx";
+import { reacaoDaNota } from "./nyx/nota.js";
 import { PerformanceChart } from "./components/PerformanceChart.jsx";
 import { DEFAULT_AVATAR, Avatar, AvatarPreview, AvatarControls, AvatarBuilder, PetCompanion } from "./components/Avatar.jsx";
 import { AvatarStudio3D } from "./components/AvatarStudio3D.jsx";
@@ -2474,7 +2475,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // conexão, mesmo antes de os provedores responderem ao diagnóstico. Ao normalizar, o Nyx volta
   // à aparência comprada pelo aluno (ou assume Lunar caso ainda haja novidades não vistas).
   const nyxUnavailable = aiDown || connected === false;
-  const effectiveNyxGear = { ...nyxGear, skin: nyxUnavailable ? "skinEclipse" : hasNyxNews ? "skinLunar" : nyxGear.skin };
+  const effectiveNyxGear = { ...nyxGear, skin: nyxUnavailable ? "skinEclipse" : hasNyxNews ? "skinLunar" : nyxGear.skin, skinPropria: nyxGear.skin };
 
   // 🥚 os segredos escondidos ficam espalhados por TODA a área do aluno (programar, resumo,
   // atividade, tela de "concluído") — não só a tela de código — sempre com position:fixed pra
@@ -3191,8 +3192,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       <div className="barra-topo" style={styles.header}><span>🏆 Prova Concluída — {studentName}</span></div>
       <div style={{ maxWidth:500, margin:"50px auto", textAlign:"center", padding:"0 16px" }}>
         <div style={{ background:"linear-gradient(135deg,#34d399,#16a34a)", borderRadius:18, padding:32, boxShadow:"0 12px 30px #34d39944" }}>
-          <div style={{ fontSize:52 }}>🏆</div>
-          <h1 style={{ color:"#fff", fontSize:26, margin:"12px 0" }}>Parabéns, {studentName}!</h1>
+          <NyxRobot state="idle" reacao={reacaoDaNota(examScore ?? 0, (examInfo.questions||[]).length * 10)} size={120} showName={false} gear={nyxGear} />
+          <h1 style={{ color:"#fff", fontSize:26, margin:"12px 0" }}>{reacaoDaNota(examScore ?? 0, (examInfo.questions||[]).length * 10) === "triste" ? `Prova entregue, ${studentName}!` : `Parabéns, ${studentName}!`}</h1>
           <div style={{ fontSize:56, fontWeight:900, color:"#fff", margin:"8px 0" }}>{examScore ?? 0}</div>
           <p style={{ color:"#d1fae5", fontSize:15 }}>pontos de {(examInfo.questions||[]).length * 10}</p>
         </div>
@@ -3380,7 +3381,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {routineBar}
       <div className="barra-topo" style={styles.header}><span>⏳ Preparando — {studentName}</span></div>
       <div className="pop" style={{ maxWidth:440, margin:"70px auto", textAlign:"center", padding:24 }}>
-        <NyxRobot state="thinking" size={116} showName={false} />
+        <NyxRobot state="thinking" reacao="digitar" size={116} showName={false} />
         <h2 style={{ color:"var(--roxo)", margin:"14px 0 6px" }}>Nyx está preparando seu conteúdo...</h2>
         <p style={{ color:"var(--texto-3)", lineHeight:1.7 }}>{generatingMsg}</p>
         <div style={{ marginTop:24, display:"flex", justifyContent:"center", gap:8 }}>
@@ -3784,7 +3785,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
           <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid var(--borda)", borderRadius:22, padding:"26px 24px", maxWidth:440, width:"100%", textAlign:"center", boxShadow:"0 24px 70px rgba(0,0,0,.55), 0 0 44px #c084fc22" }}>
             <div style={{ animation:"nyx-float 3s ease-in-out .8s infinite" }}>
-              <NyxRobot state="ok" size={112} showName={false} />
+              <NyxRobot state="ok" reacao="acenar" size={112} showName={false} />
             </div>
             <div style={{ fontWeight:900, fontSize:14, letterSpacing:3, color:"var(--roxo)", marginTop:4 }}>NYX</div>
             {/* balão de fala */}
@@ -4023,6 +4024,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {studentView === "inicio" && !focusMode && (
         <StudentHome
           name={studentName}
+          nyxGear={nyxGear}
           avatar={avatar}
           nyxPoints={nyxPoints - nyxSpent}
           streak={streakCount}
@@ -4261,8 +4263,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             {companionTab === "nyx" ? (
               <div className="student-companion-stage student-nyx-stage" role="tabpanel" aria-label="Nyx">
                 <div className="student-companion-nyx">
-                  <NyxRobot state={robotState} size={104} gear={effectiveNyxGear} onInteract={handleNyxInteraction} />
-                  <span>Nyx Prisma Orbital</span>
+                  <NyxRobot state={robotState} size={120} gear={effectiveNyxGear} onInteract={handleNyxInteraction} dorme />
                 </div>
               </div>
             ) : (
@@ -4654,8 +4655,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         } else {
           body = (
             <div style={{ textAlign:"center" }}>
-              <div style={{ fontSize:52 }}>🏁</div>
-              <h3 style={{ color:"var(--ouro-claro)", fontSize:22, margin:"8px 0 4px" }}>Quiz encerrado!</h3>
+              <NyxRobot state="idle" reacao={room.primeiro && room.primeiro === studentName ? "superfeliz" : "acenar"} size={96} showName={false} gear={nyxGear} />
+              <h3 style={{ color:"var(--ouro-claro)", fontSize:22, margin:"8px 0 4px" }}>{room.primeiro && room.primeiro === studentName ? "Você ficou em 1º lugar!" : "Quiz encerrado!"}</h3>
               <p style={{ color:"var(--texto)", fontSize:16 }}>Você fez <b style={{ color:"#fbbf24" }}>{myTotal} pontos</b></p>
               <p style={{ color:"var(--texto-3)", fontSize:13, marginTop:8 }}>Olha no telão do professor pra ver o pódio! 🏆</p>
               <button onClick={leaveQuiz} style={{ ...styles.btn("#c084fc"), marginTop:16, padding:"11px 28px", fontSize:14 }}>Sair do quiz</button>
@@ -5154,7 +5155,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   };
   const quizNextQuestion = async () => {
     const next = quizRoom.status === "lobby" ? 0 : quizRoom.qIndex + 1;
-    if (next >= quizRoom.questions.length) { await quizWrite({ ...quizRoom, status: "podium" }); return; }
+    if (next >= quizRoom.questions.length) { await quizWrite({ ...quizRoom, status: "podium", primeiro: quizLeaderboard(quizRoom, students)[0]?.name || null }); return; }
     await quizWrite({ ...quizRoom, status: "question", qIndex: next, startedAts: { ...quizRoom.startedAts, [next]: Date.now() } });
   };
   const quizReveal = async () => { await quizWrite({ ...quizRoom, status: "reveal" }); };
@@ -9195,7 +9196,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                 <div className="cardfx" style={{ ...styles.card, borderColor:"var(--roxo)" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                      <NyxRobot state="thinking" size={44} showName={false} />
+                      <NyxRobot state="thinking" reacao="procurar" size={44} showName={false} />
                       <div>
                         <h4 style={{ color:"var(--roxo)", margin:0 }}>Análise do Nyx — período + prova</h4>
                         <p style={{ color:"var(--texto-3)", fontSize:12, margin:"2px 0 0" }}>Quem foi bem nas aulas e na prova, e quem precisa de atenção — com o porquê.</p>

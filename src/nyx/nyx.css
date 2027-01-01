@@ -1,0 +1,12 @@
+/* A caixa tem a medida do corpo; o desenho passa dela para caber pulo, confete e cenário das skins. */
+.nyx-vivo { position: relative; display: inline-block; width: var(--nyx); height: calc(var(--nyx) * 1.139); vertical-align: bottom; outline: none; }
+.nyx-vivo[role="button"] { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.nyx-vivo[role="button"]:focus-visible { outline: 2px solid #82eeff; outline-offset: 4px; border-radius: 18px; }
+.nyx-vivo > canvas, .nyx-vivo > img { position: absolute; left: 50%; bottom: calc(var(--nyx) * -.075); width: calc(var(--nyx) * 1.8667); height: auto; max-width: none; transform: translateX(-50%); pointer-events: none; }
+.nyx-vivo > canvas { opacity: 0; }
+.nyx-pronto > canvas { opacity: 1; }
+.nyx-pronto > img { visibility: hidden; }
+.nyx-flutua > canvas, .nyx-flutua > img { animation: nyx-boia 4s ease-in-out infinite; }
+@keyframes nyx-boia { 50% { transform: translate(-50%, -4%); } }
+[data-motion="reduced"] .nyx-flutua > *, :root:has(.calm) .nyx-flutua > * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .nyx-flutua > * { animation: none !important; } }

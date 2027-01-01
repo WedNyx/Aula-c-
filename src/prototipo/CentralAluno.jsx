@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { House, Radio, Search, PanelLeftClose, PanelLeftOpen, ChevronRight, Play, Flame, Star, FileCode2, LayoutGrid, UserRound, MoonStar } from "lucide-react";
 import { Avatar } from "../components/Avatar.jsx";
-import { NyxPrismaOrbital } from "../components/NyxPrismaOrbital.jsx";
+import { NyxDisplay } from "../components/NyxDisplay.jsx";
 import { EU, GRUPOS, CONQUISTAS_RECENTES, NOVIDADES, FRASES_NYX, ALUNOS } from "./dados.js";
 import { Icone } from "./Icone.jsx";
 import { useAviso } from "./Prototipo.jsx";
@@ -112,7 +112,7 @@ export function CentralAluno({ irPara }) {
               <button type="button" className="botao fantasma" onClick={() => avisar("A busca (Ctrl+K) acha qualquer bloco, arquivo ou conquista.")}><Search size={16} aria-hidden="true" /> Buscar</button>
             </div>
           </div>
-          <div className="nyx-heroi"><NyxPrismaOrbital state="idle" size={150} showName={false} /></div>
+          <div className="nyx-heroi"><NyxDisplay state="idle" size={150} showName={false} /></div>
         </section>
 
         <div className="aviso-aula" role="status">

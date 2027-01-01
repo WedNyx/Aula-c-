@@ -4,6 +4,7 @@ import { gradeInfo } from "../lib/utils.js";
 import { findLineIndex } from "../lib/languages.ts";
 import { CodeBlock } from "./CodeEditor.jsx";
 import { NyxDisplay as NyxRobot } from "./NyxDisplay.jsx";
+import { reacaoDaNota } from "../nyx/nota.js";
 
 // ════════════════════════════════════════════════════════════════════════════
 //  TOUR DE ERRO DO NYX  (quando "Analisar meu código" encontra erro, aponta pro editor e explica
@@ -160,7 +161,7 @@ export function NyxFeedbackModal({ score, loading, feedback, onClose }) {
     <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.85)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }}>
       <div className="pop" style={{ background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:`1px solid ${g.color}55`, borderRadius:22, padding:"28px 24px", maxWidth:440, width:"100%", textAlign:"center", boxShadow:`0 24px 70px rgba(0,0,0,.55), 0 0 50px ${g.color}22` }}>
         <div style={{ animation:"nyx-float 3s ease-in-out infinite" }}>
-          <NyxRobot state={robotState} size={110} showName={false} />
+          <NyxRobot state={robotState} reacao={reacaoDaNota(score)} size={110} showName={false} />
         </div>
         <div style={{ fontSize:44, marginTop:6, lineHeight:1 }}>{g.emoji}</div>
         <h2 style={{ color:g.color, fontSize:26, margin:"4px 0 2px", fontWeight:900 }}>{g.label}!</h2>
@@ -202,7 +203,7 @@ export function ErrorExplainModal({ sections, encouragement, onClose }) {
 
         <div style={{ textAlign:"center" }}>
           <div style={{ display:"inline-block", animation:"nyx-float 3s ease-in-out infinite" }}>
-            <NyxRobot state={onFinal ? "ok" : "idle"} size={90} showName={false} />
+            <NyxRobot state={onFinal ? "ok" : "idle"} reacao={onFinal ? "comemorar" : "explicar"} size={90} showName={false} />
           </div>
         </div>
 
