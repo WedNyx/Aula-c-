@@ -1,5 +1,12 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.22.1', title: 'O Nyx voltou a responder', date: '2027-01-01', changes: [
+    'O Nyx volta a analisar código, conversar e montar resumos usando o Gemini mais novo.',
+    'Se um modelo de IA sair do ar ou for aposentado, o site passa sozinho para o próximo.',
+    'Quando algo falha, o aviso mostra o motivo de verdade, e não o nome de uma chave de reserva.',
+  ], highlights: [
+    'Pode voltar a clicar em Analisar código: o Nyx está pronto para ajudar.',
+  ] },
   { version: '1.22.0', title: 'O Nyx ganhou vida', date: '2027-01-01', changes: [
     'O Nyx tem corpo novo, com mãos, e se mexe de verdade: acena, pensa, comemora, se preocupa, digita e até cochila.',
     'As orelhas, a antena e o cristal mudam de cor quando ele pensa, acerta ou encontra um erro.',

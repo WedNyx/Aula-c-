@@ -2184,7 +2184,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         lastErr = null;
         break; // deu certo — não precisa tentar o próximo modelo
       } catch (e) {
-        lastErr = e; // guarda e tenta o próximo modelo da lista, sem avisar o aluno ainda
+        // guarda e tenta o próximo modelo, sem avisar o aluno ainda. Uma reserva sem chave não pode
+        // esconder a falha de verdade do modelo principal (era o "ANTHROPIC_API_KEY" na tela do aluno)
+        if (!lastErr || e.message !== "ROBOTKEY_MISSING") lastErr = e;
       }
     }
     // agora sim: UM report geral só, refletindo o resultado FINAL da sequência inteira (não cada
@@ -7941,6 +7943,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                       <b style={{ color:"#fbbf24" }}>⚠ Nyx (IA) sem chave de API</b><br/>
                       <span style={{ color:"var(--texto-3)" }}>
                         Escolha UMA opção e adicione no Vercel → Settings → Environment Variables:<br/>
+                        &nbsp;• <b style={{color:"var(--texto)"}}>Gemini (recomendado, grátis)</b>: aistudio.google.com → adicione <code style={{color:"#60a5fa"}}>GEMINI_API_KEY</code><br/>
                         &nbsp;• <b style={{color:"var(--texto)"}}>NVIDIA</b>: build.nvidia.com → adicione <code style={{color:"#60a5fa"}}>NVIDIA_API_KEY</code> + <code style={{color:"#60a5fa"}}>NVIDIA_MODEL</code><br/>
                         &nbsp;• <b style={{color:"var(--texto)"}}>Claude</b>: console.anthropic.com → adicione <code style={{color:"#60a5fa"}}>ANTHROPIC_API_KEY</code><br/>
                         Depois é só dar <b style={{color:"var(--texto)"}}>Redeploy</b>.

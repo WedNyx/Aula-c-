@@ -9,7 +9,11 @@ import { rateLimitCheck } from './kv.js'
 import { clientIp } from './_ip.js'
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || ''
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+// O Google aposenta modelos (o gemini-2.5-flash passou a dar 404 em contas novas e deixou o Nyx
+// mudo). Por isso é uma fila: se um modelo não existe mais, está sem cota ou fora do ar, a mesma
+// chamada tenta o próximo. GEMINI_MODEL, se configurado, só entra na frente.
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].map(m => String(m || '').trim()).filter(Boolean))]
+const geminiAposentados = new Set() // modelos que já deram 404 nesta instância
 const GEMINI_BASE_URL = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '')
 
 const NVIDIA_KEY = process.env.NVIDIA_API_KEY || ''
@@ -64,28 +68,56 @@ function timeoutFromDeadline(deadlineAt) {
   return Math.max(MIN_RETRY_TIMEOUT_MS, deadlineAt - Date.now())
 }
 
-async function callGemini({ prompt, system, temperature, max_tokens, timeoutMs }) {
-  const response = await fetch(`${GEMINI_BASE_URL}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+const modelosGemini = () => {
+  const vivos = GEMINI_MODELS.filter(m => !geminiAposentados.has(m))
+  return vivos.length ? vivos : GEMINI_MODELS
+}
+
+async function callGeminiModel(model, { prompt, system, temperature, max_tokens, deadlineAt, semRaciocinio }) {
+  const limite = Math.min(Number(max_tokens) || 2000, 6000)
+  // Gemini 3 em diante: o controle é thinkingLevel (temperature foi aposentado), e o raciocínio
+  // gasta do mesmo limite da resposta — a folga evita resposta cortada ou vazia.
+  const novo = !/^gemini-[12](\.|-)/.test(model)
+  const response = await fetch(`${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`, {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'x-goog-api-key':GEMINI_KEY },
     body:JSON.stringify({
       systemInstruction:{ parts:[{ text:system || DEFAULT_SYSTEM }] },
       contents:[{ role:'user', parts:[{ text:String(prompt || '') }] }],
-      generationConfig:{
-        temperature:typeof temperature === 'number' ? temperature : 0.2,
-        maxOutputTokens:Math.min(Number(max_tokens) || 2000, 6000),
-      },
+      generationConfig:novo
+        ? { maxOutputTokens:limite + 2048, ...(semRaciocinio ? {} : { thinkingConfig:{ thinkingLevel:'low' } }) }
+        : { maxOutputTokens:limite, temperature:typeof temperature === 'number' ? temperature : 0.2 },
     }),
-    signal:AbortSignal.timeout(timeoutMs || DEFAULT_TIMEOUT_MS),
+    signal:AbortSignal.timeout(timeoutFromDeadline(deadlineAt)),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     const message = data?.error?.message || `Gemini API error ${response.status}`
+    if (novo && !semRaciocinio && response.status === 400 && /thinking/i.test(message)) {
+      return callGeminiModel(model, { prompt, system, temperature, max_tokens, deadlineAt, semRaciocinio:true })
+    }
     throw Object.assign(new Error(message), { status:response.status })
   }
-  const text = (data?.candidates?.[0]?.content?.parts || []).map(part => part?.text || '').join('')
+  const text = (data?.candidates?.[0]?.content?.parts || []).filter(part => !part?.thought).map(part => part?.text || '').join('')
   if (!text) throw Object.assign(new Error('O Gemini não devolveu texto nesta tentativa.'), { status:502 })
   return { content:[{ type:'text', text }] }
+}
+
+async function callGemini({ timeoutMs, ...args }) {
+  const deadlineAt = Date.now() + (timeoutMs || DEFAULT_TIMEOUT_MS)
+  let primeiroErro
+  for (const model of modelosGemini()) {
+    if (primeiroErro && deadlineAt - Date.now() < MIN_RETRY_TIMEOUT_MS) break
+    try {
+      return await callGeminiModel(model, { ...args, deadlineAt })
+    } catch (e) {
+      if (e.status === 404) geminiAposentados.add(model)
+      if (!primeiroErro || primeiroErro.status === 404) primeiroErro = e
+      // chave errada ou pedido inválido falharia igual nos outros; demora (sem status) já gastou o tempo
+      if (![404, 429, 500, 502, 503].includes(e.status)) break
+    }
+  }
+  throw primeiroErro
 }
 
 async function callNvidiaRaw({ prompt, system, temperature, max_tokens, reasoning, deadlineAt, skipTemperature }) {
@@ -184,7 +216,7 @@ async function callOpenRouter({ prompt, system, temperature, max_tokens, deadlin
   return { content: [{ type: 'text', text }] }
 }
 
-async function callAnthropic({ prompt, system, temperature, max_tokens, timeoutMs }) {
+async function callAnthropic({ prompt, system, max_tokens, timeoutMs }) {
   const resp = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -195,7 +227,8 @@ async function callAnthropic({ prompt, system, temperature, max_tokens, timeoutM
     body: JSON.stringify({
       model: 'claude-sonnet-5',
       max_tokens: Math.min(Number(max_tokens) || 2000, 4000),
-      temperature: typeof temperature === 'number' ? temperature : 0.2,
+      // o Sonnet 5 recusa temperature com erro 400; sem raciocínio, responde dentro do tempo da reserva
+      thinking: { type: 'disabled' },
       system: system || DEFAULT_SYSTEM,
       messages: [{ role: 'user', content: prompt }],
     }),
@@ -237,7 +270,7 @@ export default async function handler(req, res) {
       configured: !!PROVIDER || !!OPENROUTER_KEY,
       provider: PROVIDER,
       hasGemini: !!GEMINI_KEY,
-      geminiModel: GEMINI_KEY ? GEMINI_MODEL : null,
+      geminiModel: GEMINI_KEY ? modelosGemini()[0] : null,
       hasNvidiaKey: !!NVIDIA_KEY,
       hasNvidiaModel: !!NVIDIA_MODEL,
       hasOpenRouter: !!OPENROUTER_KEY,
