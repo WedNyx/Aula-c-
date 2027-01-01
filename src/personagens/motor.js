@@ -122,7 +122,7 @@ export class Personagem {
   // olhos e boca: troca só os pedacinhos do rosto e redesenha quando muda
   rosto(p) {
     const folha = this.folhas[p.pose]; if (!folha || !this.rostos) return;
-    const f = p.pisca > 0.88 ? 3 : p.pisca > 0.6 ? 2 : p.pisca > 0.25 ? 1 : 0, lx = f < 2 ? Math.round(p.olhoX * 2) / 2 : 0, ly = f < 2 ? Math.round(p.olhoY * 2) / 2 : 0;
+    const f = p.pisca > 0.88 ? 3 : p.pisca > 0.6 ? 2 : p.pisca > 0.25 ? 1 : 0, lx = f < 1 ? Math.round(p.olhoX * 2) / 2 : 0, ly = f < 1 ? Math.round(p.olhoY * 2) / 2 : 0;
     const { o: [ox, oy], iris, olhos, boca } = this.p.rosto, m = MEDIDA, meia = boca ? p.boca : 0;
     const chave = `${f},${lx},${ly},${meia}`; if (chave === (this.ultimoRosto[p.pose] || '0,0,0,0')) return; this.ultimoRosto[p.pose] = chave;
     const c = folha.c.getContext('2d');
@@ -135,7 +135,7 @@ export class Personagem {
     }
     for (const [x, y, w, h] of boca || []) {
       const area = [(ox + x) * m, (oy + y) * m, w * m, h * m]; c.clearRect(...area);
-      if (meia) c.drawImage(this.rostos, (400 * 4 + x) * m, y * m, w * m, h * m, ...area); else c.drawImage(folha.corpo, ...area, ...area);
+      if (meia) c.drawImage(this.rostos, (400 * (3 + meia) + x) * m, y * m, w * m, h * m, ...area); else c.drawImage(folha.corpo, ...area, ...area);
     }
     const g = this.g; g.bindTexture(g.TEXTURE_2D, this.texturas[p.pose].corpo); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, folha.c);
   }

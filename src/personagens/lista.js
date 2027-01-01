@@ -3,7 +3,7 @@
 //   busto.webp    rosto e ombros, usado nas bolinhas pequenas do site
 //   parada.webp, acenando.webp...  uma imagem 640x960 por reação, com os pés na mesma altura
 //   rostos.webp   o rosto da pose parada em 4 desenhos: olho aberto, dois meios e fechado.
-//                 Com `boca`, tem um quinto: boca meio aberta, a passagem entre fechada e aberta
+//                 Com `boca`, tem mais dois: boca meio aberta (passagem entre fechada e aberta) e boca séria
 //   linhas.webp, mao.webp  peças que se mexem separadas do corpo
 // As medidas abaixo usam a tela de 1024x1536 em que as poses foram montadas (chão em y=1525).
 export const TELA = { w: 1024, h: 1536, chao: 1525 };

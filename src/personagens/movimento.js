@@ -23,7 +23,7 @@ export function posicao(reacao, t, T, deperto = false) {
     respira: sin(T * TAU / 3.6), cabeca: 1.3 * sin(T * 0.9), inclina: 0.5 * sin(T * 0.62), pisca: piscada(T + 1.4),
     olhoX: 2.6 * (pulso(olhar, 1.8, 2, 3, 3.2) - pulso(olhar, 4.4, 4.6, 5.5, 5.7)), olhoY: 0, pulo: 0, aperta: 0, boca: 0,
   };
-  // boca meio aberta logo antes e logo depois de uma pose de boca aberta
+  // boca: 0 a da pose, 1 meio aberta (logo antes e logo depois de uma pose de boca aberta), 2 séria
   const meiaBoca = (abre, volta) => { if ((t >= abre - 0.1 && t < abre) || (t >= volta && t < volta + 0.12)) p.boca = 1; };
   const fecha = (...v) => { p.pisca = Math.max(p.pisca, ...v); };
 
@@ -56,6 +56,7 @@ export function posicao(reacao, t, T, deperto = false) {
   if (reacao === 'pensar') {
     const olha = suave(0, 0.2, t) * (1 - suave(3.45, 3.7, t));
     if (t >= 0.32 && t < 3.45) { p.pose = 'pensando'; p.inclina = 2.2 * sin((t - 0.32) * 1.9); }
+    if (t >= 0.2 && t < 3.6) p.boca = 2;
     p.ideia = suave(0.3, 0.9, t) * (1 - suave(3, 3.45, t));
     p.aperta = 0.55 * pulso(t, 0, 0.16, 0.24, 0.34) - 0.45 * pulso(t, 0.31, 0.32, 0.38, 0.58) + 0.16 * pulso(t, 0.5, 0.64, 0.66, 0.82) + 0.4 * pulso(t, 3.43, 3.46, 3.5, 3.7);
     p.olhoX = mistura(p.olhoX, 3, olha); p.olhoY = -2.4 * olha; fecha(pulso(t, 0.24, 0.3, 0.34, 0.4), pulso(t, 3.4, 3.44, 3.48, 3.6));
@@ -64,6 +65,7 @@ export function posicao(reacao, t, T, deperto = false) {
     if (t >= 1.05 && t < 4.1) { p.pose = 'cochilando'; p.inclina = 1.8 * sin((t - 1.05) * 1.7); }
     else p.cabeca += 7 * (t < 2 ? suave(0.2, 1.05, t) : 1 - suave(4.1, 4.45, t));
     fecha(pulso(t, 0.2, 0.45, 0.5, 0.7) * 0.8, t < 1.05 ? suave(0.75, 0.98, t) : 1 - suave(4.3, 4.5, t));
+    if (t >= 0.35 && t < 4.4) p.boca = 2;
     p.respira = 2 * sin(t * TAU / 2.6); p.sono = pulso(t, 1.3, 1.8, 3.7, 4.1);
     p.aperta = 0.45 * suave(0.3, 1.05, t) * (t < 1.05 ? 1 : 0) - 0.3 * pulso(t, 1.04, 1.05, 1.12, 1.4) + 0.35 * pulso(t, 4.08, 4.11, 4.15, 4.4);
   }
@@ -93,7 +95,7 @@ export function posicao(reacao, t, T, deperto = false) {
       p.estica = 0.12 * (1 - suave(0.9, 1.3, t)) - 0.04 * pulso(t, 1.2, 1.34, 1.38, 1.6) + 0.008 * sin(t * TAU / 2.4) + 0.014 * soluco;
     } else {
       const e = t < 0.9 ? suave(0, 0.85, t) : 1 - suave(4.2, 4.7, t);
-      p.cabeca += 8 * e; p.aperta = 0.9 * e; fecha(e > 0.55 ? suave(0.5, 0.85, e) : e * 0.5); p.olhoX = 0; p.olhoY = 2 * e;
+      p.cabeca += 8 * e; p.aperta = 0.9 * e; fecha(e > 0.55 ? suave(0.5, 0.85, e) : e * 0.5); p.olhoX = 0; p.olhoY = 2 * e; if (e > 0.1) p.boca = 2;
     }
   }
   return p;
