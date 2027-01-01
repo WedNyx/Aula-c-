@@ -35,10 +35,12 @@ function mockRes() {
 
 const { default: kvHandler } = await import(pathToFileURL(path.join(__dirname, '../../api/kv.js')).href);
 
-async function seedBucket(bucket, ip, count) {
-  const key = `ratelimit:${bucket}:${ip}`;
-  const value = JSON.stringify({ count, resetAt: Date.now() + 60000 });
-  await kvHandler(mockReq({ action: 'set', key, value }, '0.0.0.1'), mockRes());
+// o contador fica na memória do servidor (no banco, custava duas consultas em todo pedido): enche
+// com chamadas de verdade
+async function encheBucket(action, ip, count) {
+  for (let feitas = 0; feitas < count; feitas += 100) {
+    await Promise.all(Array.from({ length: Math.min(100, count - feitas) }, () => kvHandler(mockReq(action(), ip), mockRes())));
+  }
 }
 
 const CASES = [
@@ -51,7 +53,7 @@ const CASES = [
 for (const { bucket, max, action } of CASES) {
   const ip = `7.7.7.${Math.floor(Math.random() * 200) + 1}`;
   // já no limite: a PRÓXIMA chamada estoura
-  await seedBucket(bucket, ip, max);
+  await encheBucket(action, ip, max);
   const res = mockRes();
   await kvHandler(mockReq(action(), ip), res);
   check(`${bucket}: cai no limite (429) depois de ${max} chamadas do mesmo IP`, res._status === 429, JSON.stringify(res._body));

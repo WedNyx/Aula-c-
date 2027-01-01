@@ -1,6 +1,7 @@
 import { TituloJanela } from "./TituloJanela.jsx";
 import { useState, useEffect, useRef } from "react";
 import { listStudents, listStudentSummaries, listDuels, setDuel, clearDuel, getDuel, gradeDuel, listTeamDuels, getTeamDuel, setTeamDuel, clearTeamDuel, gradeTeamDuel } from "../storage.js";
+import { ONLINE_MS } from "../lib/studentStatus.ts";
 import { playSound } from "../lib/sound.ts";
 import { weekKey } from "../lib/schedule.ts";
 import { generateDuelQuestions, generateKnowledgeTestQuestions, generateFreeBuildPlan } from "../lib/aiChallenges.js";
@@ -212,7 +213,7 @@ export function DuelModal({ shift, myName, myAvatar, questionContext, onAward, o
   const refresh = async () => {
     try {
       const all = await listStudentSummaries();
-      const online = all.filter(s => (s.shift||"sem-turno")===(shift||"sem-turno") && s.name!==myName && s.lastSeen && (Date.now()-s.lastSeen)<30000);
+      const online = all.filter(s => (s.shift||"sem-turno")===(shift||"sem-turno") && s.name!==myName && s.lastSeen && (Date.now()-s.lastSeen)<ONLINE_MS);
       setOpponents(online);
     } catch {}
     try {
@@ -429,7 +430,7 @@ export function TeamDuelModal({ shift, myName, myAvatar, questionContext, onAwar
   const refresh = async () => {
     try {
       const all = await listStudentSummaries();
-      const online = all.filter(s => (s.shift||"sem-turno")===(shift||"sem-turno") && s.name!==myName && s.lastSeen && (Date.now()-s.lastSeen)<30000);
+      const online = all.filter(s => (s.shift||"sem-turno")===(shift||"sem-turno") && s.name!==myName && s.lastSeen && (Date.now()-s.lastSeen)<ONLINE_MS);
       setOpponents(online);
     } catch {}
     try {

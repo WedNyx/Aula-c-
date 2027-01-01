@@ -46,9 +46,12 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
   const editorValue = await page.locator('[data-tour="editor"] textarea').inputValue();
   check('O texto colado realmente entrou no editor (chegou a 100+ linhas no total)', editorValue.split('\n').filter(l => l.trim()).length >= 100);
 
-  // espera o próximo autosave/tick (a cada 12s) reavaliar a conquista com o código já colado
-  await page.waitForTimeout(13000);
+  // espera o próximo autosave/tick (a cada 20s) reavaliar a conquista com o código já colado
+  await page.waitForTimeout(23000);
 
+  // mudança só no código é salva no servidor em até 1 min (ver persist em App.jsx): espera esse salvamento
+  const prazo = Date.now() + 70000;
+  while (!(JSON.parse(kvStore.get('student:matutino:AlunoColou')).pastedLines > 0) && Date.now() < prazo) await page.waitForTimeout(500);
   const afterPaste = JSON.parse(kvStore.get('student:matutino:AlunoColou'));
   check('Colar 100+ linhas prontas NÃO desbloqueia "Arquiteto de Código" sozinho', !(afterPaste.achievements || []).includes('cem-linhas'), JSON.stringify(afterPaste.achievements));
   check('O contador de linhas coladas registrou o que foi colado', (afterPaste.pastedLines || 0) >= 100, String(afterPaste.pastedLines));
@@ -62,7 +65,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
     nativeSetter.call(ta, ta.value + text);
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }, typedExtra);
-  await page.waitForTimeout(13000);
+  await page.waitForTimeout(23000);
 
   const afterTyping = JSON.parse(kvStore.get('student:matutino:AlunoColou'));
   check('Depois de digitar de verdade o suficiente, a conquista destrava normalmente', (afterTyping.achievements || []).includes('cem-linhas'), JSON.stringify(afterTyping.achievements));
