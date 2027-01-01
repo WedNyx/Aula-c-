@@ -54,7 +54,7 @@ function olho(c, x, y, E, e, cor, lado) {
 
 /** e: { nome, abre 0..1, x, y (para onde olha), boca: medidas já suavizadas, t } */
 export function desenhaRosto(c, e, visor) {
-  const E = EXPRESSOES[e.nome] || EXPRESSOES.normal, cor = CORES[E.cor];
+  const E = EXPRESSOES[e.nome] || EXPRESSOES.normal, cor = E.cor === 'calmo' && e.calmo ? [...e.calmo, CORES.calmo[3]] : CORES[E.cor];
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, FACE.w, FACE.h); c.translate(FACE.w / 2, FACE.h / 2);
   // esta imagem cobre a telinha inteira; aqui desfaz o achatamento para o desenho ficar na proporção certa
   const u = Math.min(visor[2] / 166, visor[3] / 103); c.scale(FACE.w / visor[2] * u, FACE.h / visor[3] * u); c.lineCap = 'round'; c.lineJoin = 'round';
