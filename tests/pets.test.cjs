@@ -91,6 +91,12 @@ const RAIZ = path.resolve(__dirname, '..');
     if (process.env.FOTO) { await pausa(1500); await aula.locator('.student-companion-card').screenshot({ path: `${process.env.FOTO}/${id}-aula.png` }); }
     await botao.dblclick();
     check(`${id}: dois toques mostram a reação especial`, (await aula.locator('.pet-vivo-fala').textContent()).includes('reação especial'));
+    // liga e desliga o modo calmo com o pet já na tela
+    const some = alvo => aula.locator('.student-profile-stage .pet-animado canvas').first().waitFor({ state: alvo, timeout: 15000 }).then(() => true, () => false);
+    await aula.click('text=Preciso de um ajuste hoje?'); await aula.click('button:has-text("Sensorial")');
+    check(`${id}: ligar o modo calmo para o pet na hora, e fica o retrato`, await some('detached') && await aula.locator('.student-profile-stage .pet-animado img').isVisible());
+    await aula.click('button:has-text("Sensorial")');
+    check(`${id}: desligar o modo calmo anima o pet de novo`, await some('attached'));
     check(`${id}: nenhum erro de JS na aula`, errosAula.length === 0, errosAula.slice(0, 3).join(' | '));
     await aula.context().close();
   }));

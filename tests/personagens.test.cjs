@@ -66,6 +66,11 @@ async function abreEscolha(browser, opcoes = {}) {
   const calmo = await abreEscolha(browser, { reducedMotion: 'reduce' });
   await calmo.page.waitForTimeout(800);
   check('com menos movimento, fica o retrato parado', await calmo.page.locator('.personagem canvas').count() === 0 && await calmo.page.locator('.avatar-studio-stage .personagem-retrato').isVisible());
+  const desenho = alvo => calmo.page.locator('.personagem canvas').first().waitFor({ state: alvo, timeout: 15000 }).then(() => true, () => false);
+  await calmo.page.emulateMedia({ reducedMotion: 'no-preference' });
+  check('sem o pedido de menos movimento, volta a animar na mesma tela', await desenho('attached'));
+  await calmo.page.emulateMedia({ reducedMotion: 'reduce' });
+  check('pedir menos movimento para a animação na hora', await desenho('detached'));
   await calmo.ctx.close();
 
   // aluno que segue sem clicar em nenhum cartão: salva o que a tela mostra como selecionado

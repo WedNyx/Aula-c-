@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useModoCalmo } from "../lib/modoCalmo.js";
 import { PETS_ANIMADOS } from "../pets/lista.js";
 import "../pets/pet.css";
 
-const querPoucoMovimento = el => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || el?.closest?.(".calm"));
 const nasce = el => { const c = document.createElement("canvas"); c.width = 416; c.height = 528; c.setAttribute("aria-hidden", "true"); el.append(c); return c; };
 
 /**
@@ -12,12 +12,12 @@ const nasce = el => { const c = document.createElement("canvas"); c.width = 416;
  */
 export function PetAnimado({ id, pedido = null, sozinho = false, nome = "", className = "" }) {
   const caixa = useRef(null), motor = useRef(null), ultimo = useRef(pedido);
-  const [pronto, setPronto] = useState(false);
+  const [pronto, setPronto] = useState(false), calmo = useModoCalmo(caixa);
   const pet = PETS_ANIMADOS[id];
   ultimo.current = pedido;
 
   useEffect(() => {
-    if (!pet || querPoucoMovimento(caixa.current)) return undefined;
+    if (!pet || calmo !== false) return undefined;
     const el = caixa.current, telas = [nasce(el), nasce(el)];
     let vivo = true, eu = null, naTela = true;
     const pausa = () => { if (eu) eu.pausado = !naTela || document.hidden; };
@@ -32,7 +32,7 @@ export function PetAnimado({ id, pedido = null, sozinho = false, nome = "", clas
       if (ultimo.current) eu.reage(ultimo.current.id).catch(() => {});
     }).catch(acaba);
     return acaba;
-  }, [pet]);
+  }, [pet, calmo]);
 
   useEffect(() => { if (pedido) motor.current?.reage(pedido.id).catch(() => {}); }, [pedido]);
 
