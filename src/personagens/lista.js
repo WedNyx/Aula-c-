@@ -2,15 +2,17 @@
 //   retrato.webp  quadro 3:4 de corpo inteiro, usado na lista e enquanto a animação carrega
 //   busto.webp    rosto e ombros, usado nas bolinhas pequenas do site
 //   parada.webp, acenando.webp...  uma imagem 640x960 por reação, com os pés na mesma altura
-//   rostos.webp   o rosto da pose parada em 4 desenhos: olho aberto, dois meios e fechado
+//   rostos.webp   o rosto da pose parada em 4 desenhos: olho aberto, dois meios e fechado.
+//                 Com `boca`, tem um quinto: boca meio aberta, a passagem entre fechada e aberta
 //   linhas.webp, mao.webp  peças que se mexem separadas do corpo
 // As medidas abaixo usam a tela de 1024x1536 em que as poses foram montadas (chão em y=1525).
 export const TELA = { w: 1024, h: 1536, chao: 1525 };
 
 // x: centro do rosto; n: altura do pescoço; f: até onde o cabelo comprido desce;
 // cab: quanto a cabeça gira sozinha (0 quando a mão encosta no rosto)
+// rosto.poses: poses que têm o rosto na mesma posição, e por isso também piscam
 const MENINA = {
-  rosto: { o: [352, 168], iris: [[144, 118, 17, 18], [226, 142, 19, 19]], olhos: [[104, 88, 64, 64], [192, 104, 88, 72]] },
+  rosto: { poses: ['parada', 'acenando'], boca: [[128, 160, 64, 56], [192, 176, 16, 40]], o: [352, 168], iris: [[144, 118, 17, 18], [226, 142, 19, 19]], olhos: [[104, 88, 64, 64], [192, 104, 88, 72]] },
   poses: {
     parada: { x: 559, n: 430, f: 790, cab: 1, corrente: [600, 735, 735, 925] },
     acenando: { x: 559, n: 430, f: 790, cab: 1, corrente: [600, 735, 735, 925], mao: { pivo: [332, 465], giro: 13 } },
@@ -27,7 +29,7 @@ const MENINA = {
 };
 
 const MENINO = {
-  rosto: { o: [312, 64], iris: [[159, 126, 14, 14], [238, 125, 14, 14]], olhos: [[112, 88, 80, 64], [200, 88, 88, 64]] },
+  rosto: { poses: ['parada'], o: [312, 64], iris: [[159, 126, 14, 14], [238, 125, 14, 14]], olhos: [[112, 88, 80, 64], [200, 88, 88, 64]] },
   poses: {
     parada: { x: 512, n: 292, cab: 1, corrente: [575, 725, 775, 975] },
     acenando: { x: 555, n: 313, cab: 0.6, giro: 9, pecas: [

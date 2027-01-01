@@ -21,12 +21,15 @@ export function posicao(reacao, t, T, deperto = false) {
   const p = {
     pose: 'parada', some: 0, estica: 0, zoom: 1, brilho: -1, confete: -1, lagrimas: 0, sono: 0, ideia: 0, mao: 0,
     respira: sin(T * TAU / 3.6), cabeca: 1.3 * sin(T * 0.9), inclina: 0.5 * sin(T * 0.62), pisca: piscada(T + 1.4),
-    olhoX: 2.6 * (pulso(olhar, 1.8, 2, 3, 3.2) - pulso(olhar, 4.4, 4.6, 5.5, 5.7)), olhoY: 0, pulo: 0, aperta: 0,
+    olhoX: 2.6 * (pulso(olhar, 1.8, 2, 3, 3.2) - pulso(olhar, 4.4, 4.6, 5.5, 5.7)), olhoY: 0, pulo: 0, aperta: 0, boca: 0,
   };
+  // boca meio aberta logo antes e logo depois de uma pose de boca aberta
+  const meiaBoca = (abre, volta) => { if ((t >= abre - 0.1 && t < abre) || (t >= volta && t < volta + 0.12)) p.boca = 1; };
   const fecha = (...v) => { p.pisca = Math.max(p.pisca, ...v); };
 
   if (reacao === 'acenar') {
     const na = t >= 0.3 && t < 2.95; if (na) p.pose = 'acenando';
+    meiaBoca(0.3, 2.95); if (t >= 1.75 && t < 2.95) p.boca = 1;
     p.aperta = 0.7 * pulso(t, 0, 0.17, 0.22, 0.32) - 0.65 * pulso(t, 0.28, 0.3, 0.38, 0.58) + 0.18 * pulso(t, 0.54, 0.64, 0.67, 0.84) + 0.6 * pulso(t, 2.92, 2.96, 3, 3.2);
     p.mao = sin((t - 0.45) * TAU * 1.9) * pulso(t, 0.42, 0.62, 2.55, 2.85);
     p.cabeca += na ? 1.8 * sin((t - 0.55) * TAU * 0.95) * pulso(t, 0.4, 0.7, 2.5, 2.9) : -3 * suave(0, 0.28, t) * (1 - suave(3, 3.3, t));
@@ -39,6 +42,7 @@ export function posicao(reacao, t, T, deperto = false) {
       aperta += pulso(t, s - 0.22, s - 0.06, s - 0.03, s + 0.07) - 0.55 * pulso(t, s, s + 0.1, s + 0.16, s + 0.3) + 0.65 * pulso(t, s + 0.5, s + 0.57, s + 0.6, s + 0.72);
     }
     const na = t >= 0.36 && t < 2.66; if (na) p.pose = 'comemorando';
+    meiaBoca(0.36, 2.66);
     p.aperta = clamp(aperta + 0.5 * pulso(t, 2.62, 2.67, 2.72, 2.95), -0.6, 1);
     p.mao = sin(t * TAU * 3.2) * pulso(t, 0.4, 0.55, 2.4, 2.6); p.cabeca = na ? 1.6 * sin(t * 8.4) : 0; p.confete = t - 0.42;
     fecha(pulso(t, 0.18, 0.3, 0.36, 0.42), pulso(t, 2.6, 2.66, 2.72, 2.86));
@@ -47,7 +51,7 @@ export function posicao(reacao, t, T, deperto = false) {
     if (t >= 0.24 && t < 2.45) { p.pose = 'sorrindo'; p.cabeca += 2.4 * pulso(t, 0.3, 0.6, 1.9, 2.3); }
     p.aperta = 0.6 * pulso(t, 0, 0.12, 0.18, 0.28) - 0.65 * pulso(t, 0.23, 0.24, 0.3, 0.5) + 0.2 * pulso(t, 0.42, 0.55, 0.56, 0.72)
       + 0.3 * pulso(t, 0.95, 1.05, 1.08, 1.25) + 0.3 * pulso(t, 1.4, 1.5, 1.53, 1.7) + 0.45 * pulso(t, 2.43, 2.46, 2.5, 2.7);
-    p.brilho = t - 0.34; fecha(pulso(t, 0.1, 0.2, 0.26, 0.3), pulso(t, 2.38, 2.44, 2.5, 2.66));
+    meiaBoca(0.24, 2.45); p.brilho = t - 0.34; fecha(pulso(t, 0.1, 0.2, 0.26, 0.3), pulso(t, 2.38, 2.44, 2.5, 2.66));
   }
   if (reacao === 'pensar') {
     const olha = suave(0, 0.2, t) * (1 - suave(3.45, 3.7, t));
@@ -65,6 +69,7 @@ export function posicao(reacao, t, T, deperto = false) {
   }
   if (reacao === 'feliz') {
     const na = t >= 0.34 && t < 3.1; if (na) p.pose = 'feliz';
+    meiaBoca(0.34, 3.1);
     fecha(pulso(t, 0.14, 0.24, 0.34, 0.4), pulso(t, 3, 3.08, 3.14, 3.3));
     p.aperta = suave(0.02, 0.24, t) * (t < 0.34 ? 1 : 0) + 0.7 * pulso(t, 3.08, 3.11, 3.15, 3.4);
     if (na && deperto) {

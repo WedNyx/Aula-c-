@@ -77,7 +77,7 @@ export class Personagem {
   /** Lança erro quando o aparelho não tem WebGL: quem chama mostra o retrato parado. */
   constructor(canvas, svg, personagem, { aoFicarLento } = {}) {
     this.canvas = canvas; this.svg = svg; this.p = personagem; this.aoFicarLento = aoFicarLento;
-    this.texturas = {}; this.pedidos = {}; this.reacao = null; this.inicio = 0; this.relogio = 0; this.atraso = 0; this.vel = 0; this.antes = 0; this.pulo = 0; this.empurra = 0; this.ultimoRosto = '0'; this.vivo = true;
+    this.texturas = {}; this.pedidos = {}; this.reacao = null; this.inicio = 0; this.relogio = 0; this.atraso = 0; this.vel = 0; this.antes = 0; this.pulo = 0; this.empurra = 0; this.folhas = {}; this.ultimoRosto = {}; this.vivo = true;
     const g = this.g = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
     if (!g) throw new Error('sem WebGL');
     const programa = g.createProgram();
@@ -113,16 +113,19 @@ export class Personagem {
         const t = tela(), y = t.getContext('2d'); contorno(y, peca.pts); y.fill(); y.lineWidth = 18 * MEDIDA; y.lineJoin = 'round'; y.stroke(); y.globalCompositeOperation = 'source-in'; y.drawImage(corpo, 0, 0);
         x.save(); x.globalCompositeOperation = 'destination-out'; contorno(x, peca.pts); x.fill(); x.restore(); pecas.push({ ...peca, tx: this.textura(t) });
       }
-      if (pose === 'parada') { this.parada = corpo; this.rostos = extra; this.folha = c; }
+      if (pose === 'parada') this.rostos = extra;
+      if (this.p.rosto.poses.includes(pose)) this.folhas[pose] = { c, corpo };
       this.texturas[pose] = { corpo: this.textura(c), pecas, extra: extra && pose !== 'parada' ? this.textura(extra) : null };
     })().catch(erro => { delete this.pedidos[pose]; throw erro; });
   }
 
-  // olhos da pose parada: troca só o pedacinho dos olhos e redesenha quando muda
+  // olhos e boca: troca só os pedacinhos do rosto e redesenha quando muda
   rosto(p) {
+    const folha = this.folhas[p.pose]; if (!folha || !this.rostos) return;
     const f = p.pisca > 0.88 ? 3 : p.pisca > 0.6 ? 2 : p.pisca > 0.25 ? 1 : 0, lx = f < 2 ? Math.round(p.olhoX * 2) / 2 : 0, ly = f < 2 ? Math.round(p.olhoY * 2) / 2 : 0;
-    const chave = lx || ly ? `${f},${lx},${ly}` : `${f}`; if (chave === this.ultimoRosto) return; this.ultimoRosto = chave;
-    const c = this.folha.getContext('2d'), { o: [ox, oy], iris, olhos } = this.p.rosto, m = MEDIDA;
+    const { o: [ox, oy], iris, olhos, boca } = this.p.rosto, m = MEDIDA, meia = boca ? p.boca : 0;
+    const chave = `${f},${lx},${ly},${meia}`; if (chave === (this.ultimoRosto[p.pose] || '0,0,0,0')) return; this.ultimoRosto[p.pose] = chave;
+    const c = folha.c.getContext('2d');
     for (const [x, y, w, h] of olhos) {
       const area = [(ox + x) * m, (oy + y) * m, w * m, h * m]; c.clearRect(...area); c.drawImage(this.rostos, (400 * f + x) * m, y * m, w * m, h * m, ...area);
     }
@@ -130,7 +133,11 @@ export class Personagem {
       const r = 26; c.save(); c.beginPath(); c.ellipse((ox + cx + lx * 0.4) * m, (oy + cy + ly * 0.4) * m, (rx - 3) * m, (ry - 3) * m, 0, 0, 7); c.clip();
       c.drawImage(this.rostos, (cx - r) * m, (cy - r) * m, 2 * r * m, 2 * r * m, (ox + cx - r + lx) * m, (oy + cy - r + ly) * m, 2 * r * m, 2 * r * m); c.restore();
     }
-    const g = this.g; g.bindTexture(g.TEXTURE_2D, this.texturas.parada.corpo); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, this.folha);
+    for (const [x, y, w, h] of boca || []) {
+      const area = [(ox + x) * m, (oy + y) * m, w * m, h * m]; c.clearRect(...area);
+      if (meia) c.drawImage(this.rostos, (400 * 4 + x) * m, y * m, w * m, h * m, ...area); else c.drawImage(folha.corpo, ...area, ...area);
+    }
+    const g = this.g; g.bindTexture(g.TEXTURE_2D, this.texturas[p.pose].corpo); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, folha.c);
   }
 
   malha(textura, f) {
@@ -155,7 +162,7 @@ export class Personagem {
     const m = p.cabeca + p.inclina * 2.2, v = dt ? clamp((m - this.antes) / dt, -60, 60) : 0; this.antes = m;
     this.vel += (-this.atraso * 95 - this.vel * 8 - v * 1.9 + p.aperta * 10 * sin(T * 7)) * dt; this.atraso = clamp(this.atraso + this.vel * dt, -3.2, 3.2);
     const alvo = dt ? clamp((p.pulo - this.pulo) / dt / 4, -1.4, 1.4) : 0; this.pulo = p.pulo; this.empurra += (alvo - this.empurra) * clamp(dt * 14);
-    if (p.pose === 'parada') this.rosto(p);
+    this.rosto(p);
     const g = this.g, leva = (x, y) => dobra(x, y, p, P, T, this.atraso, this.empurra);
     g.viewport(0, 0, this.canvas.width, this.canvas.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
     for (const q of X.pecas) this.malha(q.tx, (x, y) => leva(...gira(x, y, q.pivo[0], q.pivo[1], p.mao * P.giro * q.sentido)));
