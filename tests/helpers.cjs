@@ -123,6 +123,7 @@ const STUDENT_SUMMARY_FIELDS = [
   'nyxPoints', 'hasError', 'feedback', 'helpAt', 'wantsPartner', 'selfSupport', 'errorAt',
   'errorMsg', 'examReady', 'examScore', 'examDone', 'examAppeal', 'typingBest', 'duelWins',
   'tourneyAnswer', 'portfolioPublic', 'portfolioActivatedAt',
+  'quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw',
 ];
 
 // cria um kvStore (Map) em memória compartilhável entre chamadas do mesmo teste, e liga as rotas

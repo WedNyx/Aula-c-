@@ -56,6 +56,8 @@ export function NyxVivo({ state = "idle", size = 100, showName = true, gear, onI
 
   // Nyx animado
   useEffect(() => {
+    // na primeira montagem a tela calma ainda não existia quando o estado foi lido: confere de novo antes de animar
+    if (!quieto && querCalma()) { setCalma(true); return undefined; }
     if (quieto) { setModo("retrato"); return undefined; }
     let vivo = true, eu = null; setModo("espera"); caixa.current.querySelectorAll("canvas").forEach(c => c.remove());
     const tela = document.createElement("canvas"), l = Math.round(Math.min(900, Math.max(420, size * 1.8667 * (window.devicePixelRatio || 1))));

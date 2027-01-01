@@ -5155,7 +5155,11 @@ function TeacherView({ onLogout, teacherAuth }) {
   };
   const quizNextQuestion = async () => {
     const next = quizRoom.status === "lobby" ? 0 : quizRoom.qIndex + 1;
-    if (next >= quizRoom.questions.length) { await quizWrite({ ...quizRoom, status: "podium", primeiros: quizPrimeiros(quizLeaderboard(quizRoom, students)) }); return; }
+    if (next >= quizRoom.questions.length) {
+      const fichas = await refreshStudentSummaries(); // o pódio sai com a última resposta que chegou, não com a tela de segundos atrás
+      await quizWrite({ ...quizRoom, status: "podium", primeiros: quizPrimeiros(quizLeaderboard(quizRoom, fichas.length ? fichas : students)) });
+      return;
+    }
     await quizWrite({ ...quizRoom, status: "question", qIndex: next, startedAts: { ...quizRoom.startedAts, [next]: Date.now() } });
   };
   const quizReveal = async () => { await quizWrite({ ...quizRoom, status: "reveal" }); };
@@ -5277,7 +5281,7 @@ function TeacherView({ onLogout, teacherAuth }) {
 
   const refreshStudentSummaries = useCallback(async () => {
     const summaries = await listStudentSummaries(teacherAuth);
-    if (!summaries.length) return;
+    if (!summaries.length) return summaries;
     markClassDayFromStudents(summaries);
     setStudents(current => {
       const byKey = new Map(current.map(student => [`${student.shift || "sem-turno"}::${student.name}`, student]));
@@ -5289,7 +5293,16 @@ function TeacherView({ onLogout, teacherAuth }) {
       return [...byKey.values()];
     });
     setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
+    return summaries;
   }, [teacherAuth]);
+
+  // com o quiz na tela o telão precisa acompanhar a turma de perto; fora dele, 10 s bastam
+  const quizRolando = tab === "quiz" && Boolean(quizRoom && quizRoom.status !== "podium");
+  useEffect(() => {
+    if (!quizRolando) return undefined;
+    const iv = setInterval(() => { if (document.visibilityState !== "hidden") refreshStudentSummaries(); }, 3000);
+    return () => clearInterval(iv);
+  }, [quizRolando, refreshStudentSummaries]);
 
   useEffect(() => {
     let active = true;

@@ -83,6 +83,8 @@ function studentSummary(student) {
     'nyxPoints', 'hasError', 'feedback', 'helpAt', 'wantsPartner', 'selfSupport', 'errorAt',
     'errorMsg', 'examReady', 'examScore', 'examDone', 'examAppeal', 'typingBest', 'duelWins',
     'tourneyAnswer', 'portfolioPublic', 'portfolioActivatedAt',
+    // o painel acompanha estes ao vivo: sala do quiz e saídas da prova
+    'quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw',
   ]
   return Object.fromEntries(fields.filter(field => Object.hasOwn(student, field)).map(field => [field, student[field]]))
 }

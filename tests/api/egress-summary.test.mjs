@@ -50,6 +50,12 @@ check('Projeção é muito menor que o perfil completo', JSON.stringify(summary)
 
 const removed = await call({ action: 'delete', key, auth: 'senha-de-teste-123' })
 const afterDelete = await call({ action: 'list_with_values', prefix: 'student-summary:' })
+// o painel acompanha quiz e prova pela ficha resumida: a cópia usada nos testes de tela precisa ser igual à do servidor
+const fs = await import('node:fs');
+const campos = (arquivo, ini, fim) => { const t = fs.readFileSync(new URL(arquivo, import.meta.url), 'utf8'); const i = t.indexOf(ini); return [...t.slice(i, t.indexOf(fim, i)).matchAll(/'(\w+)'/g)].map(m => m[1]); };
+const servidor = campos('../../api/kv.js', 'const fields = [', '  ]'), simulado = campos('../helpers.cjs', 'const STUDENT_SUMMARY_FIELDS = [', '];');
+check('Ficha resumida leva o quiz e as saídas da prova', ['quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw'].every(c => servidor.includes(c)));
+check('Ficha do servidor e a dos testes de tela têm os mesmos campos', JSON.stringify(servidor) === JSON.stringify(simulado));
 check('Excluir aluno remove também sua projeção', removed._body?.ok === true && afterDelete._body?.items?.length === 0)
 
 console.log(`\n=== EGRESS SUMMARY TEST: ${pass}/${pass + fail} passed ===`)

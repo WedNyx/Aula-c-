@@ -6,6 +6,7 @@ export const RELEASES = [
     'Ele reage à sua nota na atividade e na prova, e comemora com quem fica em 1º lugar no quiz.',
     'As 7 aparências e os 52 acessórios foram refeitos para o corpo novo. O que você já comprou continua seu.',
     'No modo calmo ele fica parado, e em computador fraco só se mexe nas reações.',
+    'Quiz ao vivo: quem entra na sala volta a aparecer na hora na tela do professor.',
   ], highlights: [
     'Clique no Nyx, clique duas ou três vezes, ou segure: cada toque tem uma resposta.',
   ] },
