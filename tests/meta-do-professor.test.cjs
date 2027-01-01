@@ -7,7 +7,7 @@ const CHAVE = 'teachermeta:main';
   const novo = async () => {
     const kv = baseKvStore();
     const meta = JSON.parse(kv.get(CHAVE));
-    const turma = { enabled: true, studentsCanAdd: true, tracks: [{ id: 'youtube:a', provider: 'youtube', externalId: 'a', title: 'Primeira', artist: '', url: 'https://www.youtube.com/watch?v=a' }] };
+    const turma = { enabled: true, studentsCanAdd: true, tracks: [{ id: 'youtube:a', provider: 'youtube', externalId: 'a', title: 'Primeira', artist: '', url: 'https://www.youtube.com/watch?v=videoDaAula' }] };
     kv.set(CHAVE, JSON.stringify({ ...meta, city: 'Cidade Guardada', musicSettings: { matutino: turma } }));
     const page = await (await browser.newContext({ viewport: { width: 1366, height: 800 } })).newPage();
     page.setDefaultTimeout(12000);
@@ -26,7 +26,7 @@ const CHAVE = 'teachermeta:main';
     const { kv, page, erros, turma, salvo } = await novo();
     await loginTeacher(page); await page.waitForTimeout(800);
     // o aluno põe uma música direto no servidor, com o painel aberto
-    const nova = { ...turma.tracks[0], id: 'youtube:b', externalId: 'b', title: 'Do aluno', addedBy: 'Lia' };
+    const nova = { ...turma.tracks[0], id: 'youtube:b', externalId: 'videoDoLiaB', url: 'https://www.youtube.com/watch?v=videoDoLiaB', title: 'Do aluno', addedBy: 'Lia' };
     kv.set(CHAVE, JSON.stringify({ ...salvo(), musicSettings: { matutino: { ...turma, tracks: [...turma.tracks, nova] } } }));
     await adicionarSite(page);
     check('Salvar um site não apaga a música do aluno', salvo().musicSettings.matutino.tracks.length === 2 && salvo().resourceLinks.matutino.length === 1, JSON.stringify(salvo()));

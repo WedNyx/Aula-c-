@@ -1,11 +1,16 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
-  { version: '1.22.1', title: 'O Nyx voltou a responder', date: '2027-01-01', changes: [
-    'O Nyx volta a analisar código, conversar e montar resumos usando o Gemini mais novo.',
-    'Se um modelo de IA sair do ar ou for aposentado, o site passa sozinho para o próximo.',
-    'Quando algo falha, o aviso mostra o motivo de verdade, e não o nome de uma chave de reserva.',
+  { version: '1.23.0', title: 'Música no site inteiro e o Nyx de volta', date: '2027-01-01', changes: [
+    'A música continua tocando em qualquer página, em um player que recolhe, troca, volta, pausa e para.',
+    'A Central de músicas ficou nova: pesquisa no YouTube com a capa dos vídeos, playlist da turma e a sua playlist.',
+    'Ao adicionar, você escolhe se a música vai para a sua playlist ou para a da turma.',
+    'Todo resumo tem um botão para escolher qual playlist toca enquanto você lê.',
+    'O professor pode bloquear a música da turma na hora.',
+    'O Nyx voltou a analisar código, conversar e montar resumos, usando o Gemini mais novo.',
+    'Se um modelo de IA sair do ar, o site passa sozinho para o próximo.',
   ], highlights: [
-    'Pode voltar a clicar em Analisar código: o Nyx está pronto para ajudar.',
+    'Abra a Central de músicas, monte a sua playlist e continue ouvindo enquanto programa.',
+    'O Nyx está pronto de novo: clique em Analisar código.',
   ] },
   { version: '1.22.0', title: 'O Nyx ganhou vida', date: '2027-01-01', changes: [
     'O Nyx tem corpo novo, com mãos, e se mexe de verdade: acena, pensa, comemora, se preocupa, digita e até cochila.',
