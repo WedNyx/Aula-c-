@@ -5156,7 +5156,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   const quizNextQuestion = async () => {
     const next = quizRoom.status === "lobby" ? 0 : quizRoom.qIndex + 1;
     if (next >= quizRoom.questions.length) {
-      const fichas = await refreshStudentSummaries(); // o pódio sai com a última resposta que chegou, não com a tela de segundos atrás
+      const fichas = await refreshStudentSummaries({ fresh: true }); // o pódio sai com a última resposta que chegou, não com a tela de segundos atrás
       await quizWrite({ ...quizRoom, status: "podium", primeiros: quizPrimeiros(quizLeaderboard(quizRoom, fichas.length ? fichas : students)) });
       return;
     }
@@ -5279,8 +5279,8 @@ function TeacherView({ onLogout, teacherAuth }) {
     markClassDayFromStudents(arr);
   }, []);
 
-  const refreshStudentSummaries = useCallback(async () => {
-    const summaries = await listStudentSummaries(teacherAuth);
+  const refreshStudentSummaries = useCallback(async (opcoes) => {
+    const summaries = await listStudentSummaries(teacherAuth, opcoes);
     if (!summaries.length) return summaries;
     markClassDayFromStudents(summaries);
     setStudents(current => {
