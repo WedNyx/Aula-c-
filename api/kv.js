@@ -49,7 +49,16 @@ function needsTeacherAuth(action, key) {
 // O nascimento continua privado. CPF não faz mais parte da plataforma: leituras o
 // removem inclusive para o professor e escritas antigas não conseguem reintroduzi-lo.
 const SENSITIVE_STUDENT_FIELDS = ['birthDate']
+// na ficha resumida, que qualquer um pode listar, isto vai só para o painel do professor
+const TEACHER_SUMMARY_FIELDS = ['quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw']
 function redactStudentValue(key, value, authorized) {
+  if (value != null && !authorized && String(key).startsWith('student-summary:')) {
+    try {
+      const ficha = studentObject(value)
+      for (const f of TEACHER_SUMMARY_FIELDS) delete ficha[f]
+      return JSON.stringify(ficha)
+    } catch { return null }
+  }
   if (value == null || !String(key).startsWith('student:')) return value
   try {
     const obj = studentObject(value)
@@ -84,7 +93,7 @@ function studentSummary(student) {
     'errorMsg', 'examReady', 'examScore', 'examDone', 'examAppeal', 'typingBest', 'duelWins',
     'tourneyAnswer', 'portfolioPublic', 'portfolioActivatedAt',
     // o painel acompanha estes ao vivo: sala do quiz e saídas da prova
-    'quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw',
+    ...TEACHER_SUMMARY_FIELDS,
   ]
   return Object.fromEntries(fields.filter(field => Object.hasOwn(student, field)).map(field => [field, student[field]]))
 }
@@ -2167,7 +2176,7 @@ export default async function handler(req, res) {
           await Promise.all(liberadas.map(async k => { values[k] = await readForClient(k, authorized) }))
           if (aluno) extras.presence = await marcaPresenca(aluno, await store.get(studentSummaryKey(aluno)))
         }
-        if (listas.length) extras.lists = Object.fromEntries(await lendoListas)
+        if (listas.length) extras.lists = Object.fromEntries((await lendoListas).map(([p, itens]) => [p, itens.map(i => ({ key: i.key, value: ocultaParaCliente(i.key, i.value, authorized) }))]))
         return res.json({ values, denied, ...extras })
       }
       case 'grade_exam': {

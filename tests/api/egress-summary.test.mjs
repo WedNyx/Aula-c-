@@ -50,10 +50,23 @@ check('Projeção é muito menor que o perfil completo', JSON.stringify(summary)
 
 const removed = await call({ action: 'delete', key, auth: 'senha-de-teste-123' })
 const afterDelete = await call({ action: 'list_with_values', prefix: 'student-summary:' })
+// sem a senha do professor, nenhuma forma de ler a ficha entrega quiz, saídas da prova ou nota bruta
+await call({ action: 'set', key, value: JSON.stringify({ ...profile, quizJoin: { code: '123456' }, quizAnswers: { 0: { opt: 1, at: 1 } }, examExits: 2, examScoreRaw: 90 }) });
+const ficha = 'student-summary:vespertino:Aluno_Teste', soDoProfessor = ['quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw'];
+const lida = async extra => [
+  (await call({ action: 'list_with_values', prefix: 'student-summary:', ...extra }))._body?.items?.[0]?.value,
+  (await call({ action: 'get', key: ficha, ...extra }))._body?.value,
+  (await call({ action: 'mget', keys: [ficha], ...extra }))._body?.values?.[ficha],
+  (await call({ action: 'mget', keys: ['k:x'], lists: ['student-summary:'], ...extra }))._body?.lists?.['student-summary:']?.[0]?.value,
+];
+const publicas = await lida({}), doProfessor = await lida({ auth: process.env.TEACHER_PASSWORD });
+check('Sem senha a ficha vem sem os dados do professor em todas as leituras', publicas.every(v => v && JSON.parse(v).name && soDoProfessor.every(c => !(c in JSON.parse(v)))), JSON.stringify(publicas));
+check('Com a senha o painel recebe quiz e saídas da prova', soDoProfessor.every(c => c in JSON.parse(doProfessor[0] || '{}')), JSON.stringify(doProfessor[0]));
+
 // o painel acompanha quiz e prova pela ficha resumida: a cópia usada nos testes de tela precisa ser igual à do servidor
 const fs = await import('node:fs');
 const campos = (arquivo, ini, fim) => { const t = fs.readFileSync(new URL(arquivo, import.meta.url), 'utf8'); const i = t.indexOf(ini); return [...t.slice(i, t.indexOf(fim, i)).matchAll(/'(\w+)'/g)].map(m => m[1]); };
-const servidor = campos('../../api/kv.js', 'const fields = [', '  ]'), simulado = campos('../helpers.cjs', 'const STUDENT_SUMMARY_FIELDS = [', '];');
+const servidor = [...campos('../../api/kv.js', 'const fields = [', '  ]'), ...campos('../../api/kv.js', 'const TEACHER_SUMMARY_FIELDS = [', ']')], simulado = campos('../helpers.cjs', 'const STUDENT_SUMMARY_FIELDS = [', '];');
 check('Ficha resumida leva o quiz e as saídas da prova', ['quizJoin', 'quizAnswers', 'examExits', 'examScoreRaw'].every(c => servidor.includes(c)));
 check('Ficha do servidor e a dos testes de tela têm os mesmos campos', JSON.stringify(servidor) === JSON.stringify(simulado));
 check('Excluir aluno remove também sua projeção', removed._body?.ok === true && afterDelete._body?.items?.length === 0)
