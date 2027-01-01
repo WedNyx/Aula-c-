@@ -87,7 +87,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   await lockBtn.click();
   await pageT.waitForTimeout(500);
   check('Botão volta a "Travar teclado" depois de liberar', (await matutinoGroup.locator('button:has-text("Travar teclado")').count()) > 0);
-  await pageM.waitForTimeout(4500);
+  await pageM.waitForTimeout(9000); // travado, o aluno pergunta ao servidor a cada 8s
   check('Depois de liberado, o aviso some da tela do AlunoM', (await pageM.locator('text=/professor travou o teclado/').count()) === 0);
   check('Depois de liberado, a textarea do AlunoM volta a ser editável', !(await textareaM.evaluate(el => el.readOnly)));
 

@@ -27,7 +27,7 @@ const semRede = e => !/ERR_FAILED|Failed to fetch|Failed to load|NetworkError/.t
     await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
     await page.click('text=Aluno'); await page.click('text=☀️ Matutino'); await page.click('text=Lia Souza');
     check('Aluna: sem conexão, o site avisa que o perfil está guardado', await page.waitForSelector('text=Seu perfil está guardado', { timeout: 6000 }).then(() => true, () => false));
-    await page.waitForTimeout(14000); // passa do autosave de 12 s
+    await page.waitForTimeout(24000); // passa da batida de 20 s
     const no = JSON.parse(kv.get(ALUNA));
     check('Aluna: pontos e código continuam guardados', no.nyxPoints === 240 && /guardado/.test(no.files[0].code), JSON.stringify([no.nyxPoints, no.files]));
     rede.caida = false;

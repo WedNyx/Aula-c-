@@ -99,7 +99,9 @@ async function syncStudentSummary(key, student) {
 async function saveStudentPrivate(key, value, authorized) {
   const incoming = studentObject(value)
   for (let attempt = 0; attempt < 8; attempt++) {
-    const raw = await store.get(key)
+    // a 1ª tentativa parte da cópia em memória, sem reler o perfil: se ela estiver velha, a gravação
+    // (que confere a versão) recusa e a 2ª tentativa relê do banco
+    const raw = (attempt === 0 && USA_VERSAO && lembrado(key)?.value) || await store.get(key)
     const current = raw == null ? null : studentObject(raw)
     const next = { ...incoming }
     delete next.cpf
@@ -133,10 +135,31 @@ async function saveStudentPrivate(key, value, authorized) {
     }
     if (await store.compareAndSet(key, raw, JSON.stringify(next))) {
       await syncStudentSummary(key, next)
-      return true
+      return next
     }
   }
-  return false
+  return null
+}
+
+// 👋 sinal de presença: o aluno que não mudou nada não regrava mais o perfil inteiro. A batida dele só
+// atualiza o "visto por último" na ficha pequena, que é a que o painel do professor acompanha.
+const PRESENCA_MS = 15_000
+async function marcaPresenca(key, raw) {
+  const ficha = parseStoredObject(raw)
+  if (!ficha?.name) return false
+  if (Date.now() - (Number(ficha.lastSeen) || 0) < PRESENCA_MS) return true
+  // se outra gravação chegou no meio, ela já trouxe um "visto por último" mais novo
+  await store.compareAndSet(studentSummaryKey(key), raw, JSON.stringify({ ...ficha, lastSeen: Date.now() }))
+  return true
+}
+
+// o que o servidor guardou de diferente do que o aluno mandou (correção de chamada, nota já dada):
+// com isso o navegador monta a cópia dele sem baixar o perfil de novo
+function diferencas(key, value, next) {
+  const enviado = JSON.parse(value), guardado = JSON.parse(redactStudentValue(key, JSON.stringify(next), false))
+  const patch = {}
+  for (const campo of Object.keys(guardado)) if (JSON.stringify(guardado[campo]) !== JSON.stringify(enviado[campo])) patch[campo] = guardado[campo]
+  return { patch, removed: Object.keys(enviado).filter(campo => !Object.hasOwn(guardado, campo)) }
 }
 
 // ─── gabarito da prova ("exam:config:<turno>") nunca pode ir pro navegador do aluno ──
@@ -897,11 +920,11 @@ const startsWithAny = (key, prefixes) => prefixes.some(p => key.startsWith(p))
 // O Supabase devolve no máximo 1.000 linhas por consulta e não avisa que cortou o resto. Busca
 // página por página, a partir da última chave recebida, até vir uma página incompleta.
 const SUPABASE_PAGE = 1000
-async function listSupabaseRows(columns, prefix, skip = []) {
+async function listSupabaseRows(columns, prefix, skip = [], suffix = '') {
   await ensureTable()
   const rows = []
   for (let last = null; ;) {
-    let query = supabase.from(TABLE).select(columns).like('key', `${prefix}%`)
+    let query = supabase.from(TABLE).select(columns).like('key', `${prefix}%${suffix}`)
     for (const p of skip) query = query.not('key', 'like', `${p}%`)
     if (last != null) query = query.gt('key', last)
     const { data, error } = await query.order('key').limit(SUPABASE_PAGE)
@@ -912,21 +935,141 @@ async function listSupabaseRows(columns, prefix, skip = []) {
   }
 }
 
+// ─── memória por versão ──────────────────────────────────────────────────────────────────────────
+// A cota do Supabase conta o que SAI do banco. Cada linha tem uma versão (updated_at), que toda
+// gravação troca: perguntar só a versão custa ~100 bytes, e o conteúdo só é buscado de novo quando
+// ela mudou. O banco continua sendo consultado sempre, então a resposta nunca é uma cópia velha.
+const memoria = new Map() // chave -> { rev, bruto, value, at }
+let memoriaTamanho = 0
+const MEMORIA_MAX = 24_000_000 // caracteres
+const MEMORIA_ITEM_MAX = 1_000_000 // backups não entram
+const MEMORIA_VALIDADE = 10 * 60_000 // linha editada à mão no painel do Supabase não troca a versão
+const USA_VERSAO = PRIMARY_BACKEND === 'supabase' && !REPLICA_BACKEND
+
+// o banco devolve "…:00.12+00:00" para o que foi gravado como "…:00.120000Z": mesma versão
+export function normalizaRev(bruto) {
+  const m = /^(.+?)(?:\.(\d+))?(Z|[+-]\d\d:?\d\d)$/.exec(String(bruto || ''))
+  if (!m) return String(bruto || '')
+  return `${Date.parse(m[1].replace(' ', 'T') + m[3]) / 1000}.${(m[2] || '').padEnd(6, '0').slice(0, 6)}`
+}
+// milésimos do relógio + 3 casas sorteadas: duas gravações no mesmo milésimo têm versões diferentes
+function novaRev() {
+  return `${new Date().toISOString().slice(0, -1)}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}Z`
+}
+function esquece(key) {
+  const velho = memoria.get(key)
+  if (velho) { memoriaTamanho -= velho.value.length; memoria.delete(key) }
+}
+function lembra(key, bruto, value) {
+  esquece(key)
+  if (!bruto || typeof value !== 'string' || value.length > MEMORIA_ITEM_MAX) return
+  memoria.set(key, { rev: normalizaRev(bruto), bruto, value, at: Date.now() })
+  memoriaTamanho += value.length
+  for (const k of memoria.keys()) { if (memoriaTamanho <= MEMORIA_MAX) break; esquece(k) }
+}
+function lembrado(key, rev) {
+  const m = memoria.get(key)
+  if (!m || Date.now() - m.at > MEMORIA_VALIDADE || (rev != null && m.rev !== rev)) return null
+  return m
+}
+
+// endereço da consulta tem limite (~16 KB no Supabase): listas de chaves vão em pedaços
+async function buscaLinhas(columns, keys) {
+  const pedacos = []
+  let atual = [], tamanho = 0
+  for (const k of keys) {
+    const n = encodeURIComponent(k).length + 3
+    if (atual.length && tamanho + n > 5000) { pedacos.push(atual); atual = []; tamanho = 0 }
+    atual.push(k); tamanho += n
+  }
+  if (atual.length) pedacos.push(atual)
+  const respostas = await Promise.all(pedacos.map(async lote => {
+    const { data, error } = await supabase.from(TABLE).select(columns).in('key', lote)
+    if (error) throw new Error(`Supabase get: ${error.message}`)
+    return data || []
+  }))
+  return respostas.flat()
+}
+
+// lê várias chaves de uma vez: Map chave -> { value, rev } (chave que não existe fica de fora).
+// "conhecidas" são as versões que o navegador já tem: se não mudou, o conteúdo nem sai do banco.
+async function leVarias(keys, conhecidas = {}) {
+  await ensureTable()
+  // aspas e barra invertida confundem a lista do filtro: essas vão uma a uma
+  const simples = keys.filter(k => !/["\\]/.test(k)), estranhas = keys.filter(k => /["\\]/.test(k))
+  const out = new Map()
+  const guarda = row => { lembra(row.key, row.updated_at, row.value); out.set(row.key, { value: row.value, rev: normalizaRev(row.updated_at) }) }
+  const temVersao = simples.some(k => conhecidas[k] || lembrado(k))
+  if (!temVersao && simples.length) for (const row of await buscaLinhas('key, value, updated_at', simples)) guarda(row)
+  else if (simples.length) {
+    const faltam = []
+    for (const row of await buscaLinhas('key, updated_at', simples)) {
+      const rev = normalizaRev(row.updated_at), m = lembrado(row.key, rev)
+      if (rev && conhecidas[row.key] === rev) out.set(row.key, { value: m?.value, rev, igual: true })
+      else if (rev && m) out.set(row.key, { value: m.value, rev })
+      else faltam.push(row.key)
+    }
+    if (faltam.length) for (const row of await buscaLinhas('key, value, updated_at', faltam)) guarda(row)
+  }
+  await Promise.all(estranhas.map(async k => {
+    const value = await primaryStore.get(k)
+    if (value != null) out.set(k, { value, rev: lembrado(k)?.rev || '' })
+  }))
+  return out
+}
+
+// listagem que só busca o conteúdo do que mudou desde a última vez
+async function listaPorVersao(prefix, suffix = '') {
+  const jaTem = [...memoria.keys()].some(k => k.startsWith(prefix))
+  const completa = async () => {
+    const rows = await listSupabaseRows('key, value, updated_at', prefix, [], suffix)
+    for (const row of rows) lembra(row.key, row.updated_at, row.value)
+    return rows.map(row => ({ key: row.key, value: row.value }))
+  }
+  if (!jaTem) return completa()
+  const rows = await listSupabaseRows('key, updated_at', prefix, [], suffix)
+  const valores = new Map(), faltam = []
+  for (const row of rows) {
+    const m = lembrado(row.key, normalizaRev(row.updated_at))
+    if (m) valores.set(row.key, m.value); else faltam.push(row.key)
+  }
+  if (faltam.length > 20 && faltam.length > rows.length * 0.7) return completa()
+  if (faltam.some(k => /["\\]/.test(k))) return completa()
+  if (faltam.length) for (const row of await buscaLinhas('key, value, updated_at', faltam)) {
+    lembra(row.key, row.updated_at, row.value); valores.set(row.key, row.value)
+  }
+  return rows.filter(row => valores.has(row.key)).map(row => ({ key: row.key, value: valores.get(row.key) }))
+}
+
 const primaryStore = {
   async compareAndSet(key, expected, value) {
     if (PRIMARY_BACKEND === 'firebase') return firebaseStore.compareAndSet(key, expected, value)
     if (PRIMARY_BACKEND === 'supabase') {
       await ensureTable()
       if (expected == null) {
-        const { error } = await supabase.from(TABLE).insert({ key, value, updated_at: new Date().toISOString() })
-        if (error?.code === '23505') return false
+        const rev = novaRev()
+        const { error } = await supabase.from(TABLE).insert({ key, value, updated_at: rev })
+        if (error?.code === '23505') { esquece(key); return false }
         if (error) throw new Error('student_write_failed')
+        lembra(key, rev, value)
         if (SHADOW_FIREBASE) await firestoreShadowWrite(key, value, `${new Date().toISOString()}-${randomUUID()}`)
         return true
       }
-      const { data, error } = await supabase.from(TABLE).update({ value, updated_at: new Date().toISOString() }).eq('key', key).eq('value', expected).select('key')
-      if (error) throw new Error('student_write_failed')
+      // Confere pela VERSÃO da linha. Antes o perfil inteiro ia no endereço da consulta, e o Supabase
+      // recusa endereços acima de ~16 KB: um aluno com muito código guardado não conseguia salvar.
+      let bruto = memoria.get(key)?.value === expected ? memoria.get(key).bruto : null
+      if (!bruto) {
+        const { data: linha, error: erroLeitura } = await supabase.from(TABLE).select('value, updated_at').eq('key', key).maybeSingle()
+        if (erroLeitura) throw new Error('student_write_failed')
+        if (!linha || linha.value !== expected) return false
+        bruto = linha.updated_at
+      }
+      const rev = novaRev()
+      const gravacao = supabase.from(TABLE).update({ value, updated_at: rev }).eq('key', key)
+      const { data, error } = await (bruto ? gravacao.eq('updated_at', bruto) : gravacao.is('updated_at', null)).select('key')
+      if (error) { esquece(key); throw new Error('student_write_failed') }
       const changed = data.length > 0
+      if (changed) lembra(key, rev, value); else esquece(key)
       if (changed && SHADOW_FIREBASE) await firestoreShadowWrite(key, value, `${new Date().toISOString()}-${randomUUID()}`)
       return changed
     }
@@ -949,10 +1092,12 @@ const primaryStore = {
     if (PRIMARY_BACKEND === 'firebase') return firebaseStore.set(key, value)
     if (PRIMARY_BACKEND === 'supabase') {
       await ensureTable()
+      const rev = novaRev()
       const { error } = await supabase
         .from(TABLE)
-        .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' })
-      if (error) throw new Error(`Supabase set: ${error.message}`)
+        .upsert({ key, value, updated_at: rev }, { onConflict: 'key' })
+      if (error) { esquece(key); throw new Error(`Supabase set: ${error.message}`) }
+      lembra(key, rev, value)
     } else if (PRIMARY_BACKEND === 'pg') {
       await withPg(c => c.query(
         `INSERT INTO ${TABLE}(key,value,updated_at) VALUES($1,$2,NOW()) ON CONFLICT(key) DO UPDATE SET value=$2,updated_at=NOW()`,
@@ -968,8 +1113,9 @@ const primaryStore = {
     if (PRIMARY_BACKEND === 'firebase') return firebaseStore.get(key)
     if (PRIMARY_BACKEND === 'supabase') {
       await ensureTable()
-      const { data, error } = await supabase.from(TABLE).select('value').eq('key', key).maybeSingle()
+      const { data, error } = await supabase.from(TABLE).select('value, updated_at').eq('key', key).maybeSingle()
       if (error) throw new Error(`Supabase get: ${error.message}`)
+      if (data) lembra(key, data.updated_at, data.value); else esquece(key)
       return data?.value ?? null
     }
     if (PRIMARY_BACKEND === 'pg') {
@@ -1011,7 +1157,9 @@ const primaryStore = {
     if (PRIMARY_BACKEND === 'firebase') return firebaseStore.delete(key)
     if (PRIMARY_BACKEND === 'supabase') {
       await ensureTable()
+      esquece(key)
       const { error } = await supabase.from(TABLE).delete().eq('key', key)
+      esquece(key)
       if (error) throw new Error(`Supabase delete: ${error.message}`)
     } else if (PRIMARY_BACKEND === 'pg') {
       await withPg(c => c.query(`DELETE FROM ${TABLE} WHERE key=$1`, [key]))
@@ -1027,6 +1175,7 @@ const primaryStore = {
     if (PRIMARY_BACKEND === 'supabase') {
       await ensureTable()
       const { data, error } = await supabase.from(TABLE).delete().like('key', `${prefix}%`).select('key')
+      for (const k of [...memoria.keys()]) if (k.startsWith(prefix)) esquece(k)
       if (error) throw new Error(`Supabase deleteByPrefix: ${error.message}`)
       deletedKeys = (data || []).map(row => row.key)
     } else if (PRIMARY_BACKEND === 'pg') {
@@ -1408,6 +1557,21 @@ export async function rateLimitCheck(bucketKey, max, windowSeconds) {
   }
 }
 
+// Limite das leituras e gravações comuns: conta na memória desta instância. Guardar o contador no banco
+// custava duas consultas a mais em TODO pedido. Serve só para frear um laço descontrolado; os limites
+// que protegem nota, senha e IA continuam no banco (rateLimitCheck).
+const contadores = new Map()
+function limiteNaMemoria(bucketKey, max, windowSeconds) {
+  const now = Date.now()
+  let data = contadores.get(bucketKey)
+  if (!data || now > data.resetAt) {
+    if (contadores.size > 5000) for (const [k, v] of contadores) if (now > v.resetAt) contadores.delete(k)
+    data = { count: 0, resetAt: now + windowSeconds * 1000 }
+    contadores.set(bucketKey, data)
+  }
+  return ++data.count <= max
+}
+
 function safeStudentName(name) {
   return String(name || '').trim().replace(/\s+/g, '_').replace(/["'\/\\:]/g, '').slice(0, 80)
 }
@@ -1499,6 +1663,20 @@ const ERROR_LOG_MAX = 50
 // única capada do log de erros acima; nunca guarda o valor em si, só a ação/chave/IP/quando ──
 const ADMIN_LOG_KEY = 'adminlog:recent'
 const ADMIN_LOG_MAX = 300
+// O painel consulta a sala de embarque, os apoios e os check-ins sozinho, várias vezes por minuto.
+// Anotar cada consulta enchia as 300 linhas em minutos (sumindo com o que importa) e relia e regravava
+// a lista inteira toda vez. Mudanças são sempre anotadas; consultas, uma vez por hora de cada lugar.
+const SO_CONSULTA = new Set(['get', 'mget', 'list_with_values', 'lobby_list', 'list_music_suggestions', 'storage_health', 'get_recent_errors'])
+const consultasAnotadas = new Map()
+function valeRegistrar(action, key, ip) {
+  if (action === 'get_admin_log') return false
+  if (!SO_CONSULTA.has(action)) return true
+  const id = `${action}|${key || ''}|${ip}`, now = Date.now()
+  if (now - (consultasAnotadas.get(id) || 0) < 3_600_000) return false
+  if (consultasAnotadas.size > 2000) consultasAnotadas.clear()
+  consultasAnotadas.set(id, now)
+  return true
+}
 async function recordAdminAction(action, key, ip) {
   try {
     const raw = await store.get(ADMIN_LOG_KEY)
@@ -1549,7 +1727,7 @@ async function checkTeacherAuth(ip, auth) {
   const fails = await loginFailCount(bucketKey)
   if (fails > 0) await new Promise(r => setTimeout(r, Math.min(400 + fails * 500, 6000)))
   const ok = isValidTeacherPassword(auth)
-  if (ok) await clearLoginFailures(bucketKey)
+  if (ok) { if (fails > 0) await clearLoginFailures(bucketKey) }
   else await recordLoginFailure(bucketKey, 600)
   return ok
 }
@@ -1563,15 +1741,33 @@ const KV_RATE_LIMITS = { kvset: [600, 60], kvget: [1200, 60], kvdelete: [300, 60
 // leitura de uma chave do jeito que o cliente pode ver: cadastro sem data de nascimento/CPF,
 // prova/quiz/torneio/duelo sem gabarito (quando não é o professor). Usada pelo 'get' e pelo 'mget'.
 async function readForClient(key, authorized) {
-  const raw = redactStudentValue(key, await store.get(key), authorized)
+  const value = USA_VERSAO ? (await leVarias([key])).get(key)?.value ?? null : await store.get(key)
+  return ocultaParaCliente(key, value, authorized)
+}
+function ocultaParaCliente(key, value, authorized) {
+  const raw = redactStudentValue(key, value, authorized)
   return redactDuelQuestions(key, redactTourneyConfig(key, redactQuizRoom(key, redactExamConfig(key, raw, authorized), authorized), authorized), authorized)
 }
+// listagens públicas que dezenas de alunos pedem o tempo todo: uma resposta vale por 8 s para todos
+// (qualquer gravação feita por aqui no mesmo grupo joga a cópia fora na hora)
+const LISTAS_NO_LOTE = ['partner:', 'student-summary:']
+const listasCurtas = new Map()
+async function listaCurta(prefix, authorized) {
+  const guardada = listasCurtas.get(prefix)
+  if (!authorized && guardada && Date.now() - guardada.at < 8000) return guardada.itens
+  const entrada = { at: Date.now(), itens: (USA_VERSAO ? listaPorVersao(prefix) : store.listWithValues(prefix)).then(itens => itens.map(i => ({ key: i.key, value: i.value }))) }
+  listasCurtas.set(prefix, entrada)
+  if (listasCurtas.size > 60) listasCurtas.delete(listasCurtas.keys().next().value)
+  entrada.itens.catch(() => listasCurtas.delete(prefix))
+  return entrada.itens
+}
+function mudouLista(key) { for (const p of listasCurtas.keys()) if (String(key).startsWith(p) || p.startsWith(String(key))) listasCurtas.delete(p) }
 // a batida do aluno usa ~30 chaves; o teto evita que um pedido só vire uma varredura do banco
 const MGET_MAX_KEYS = 40
 
 async function checkKvRateLimit(res, bucket, ip) {
   const [max, windowSeconds] = KV_RATE_LIMITS[bucket]
-  const within = await rateLimitCheck(`ratelimit:${bucket}:${ip}`, max, windowSeconds)
+  const within = limiteNaMemoria(`ratelimit:${bucket}:${ip}`, max, windowSeconds)
   if (!within) { res.status(429).json({ error: 'rate_limited', message: 'Muitos pedidos seguidos desse mesmo lugar. Aguarde um pouco e tente de novo.' }); return false }
   return true
 }
@@ -1668,7 +1864,7 @@ export default async function handler(req, res) {
     // guardar o valor em si. "get_admin_log" fica de fora de propósito: só consultar o próprio log
     // não é uma ação administrativa que valha a pena registrar (senão cada consulta gerava uma
     // entrada nova só de olhar a lista)
-    if (action !== 'get_admin_log') await recordAdminAction(action, authKey, ip)
+    if (valeRegistrar(action, authKey, ip)) await recordAdminAction(action, authKey, ip)
   }
 
   if (action === 'check') {
@@ -1704,7 +1900,7 @@ export default async function handler(req, res) {
   try {
     switch (action) {
       case 'lobby_join': {
-        const withinLimit = await rateLimitCheck(`ratelimit:lobby:${ip}`, 900, 60)
+        const withinLimit = limiteNaMemoria(`ratelimit:lobby:${ip}`, 900, 60)
         if (!withinLimit) return res.status(429).json({ error: 'rate_limited' })
         const turma = safeLobbyTurma(req.body?.turmaId)
         const student = safeStudentName(req.body?.studentName)
@@ -1918,8 +2114,13 @@ export default async function handler(req, res) {
         if (String(key).startsWith('student:')) {
           try { studentObject(value) } catch { return res.status(400).json({ error: 'invalid_student' }) }
           const authorized = await checkTeacherAuth(ip, auth)
-          if (!(await saveStudentPrivate(key, value, authorized))) return res.status(409).json({ error: 'student_write_conflict' })
-        } else await store.set(key, value)
+          const next = await saveStudentPrivate(key, value, authorized)
+          if (!next) return res.status(409).json({ error: 'student_write_conflict' })
+          if (!USA_VERSAO || authorized) return res.json({ ok: true })
+          return res.json({ ok: true, rev: lembrado(key)?.rev, ...diferencas(key, value, next) })
+        }
+        await store.set(key, value)
+        mudouLista(key)
         return res.json({ ok: true })
       }
       case 'get': {
@@ -1938,12 +2139,34 @@ export default async function handler(req, res) {
         if (!keys.length || keys.length > MGET_MAX_KEYS) return res.status(400).json({ error: 'invalid_keys', max: MGET_MAX_KEYS })
         const authorized = await checkTeacherAuth(ip, auth)
         const values = {}
-        const denied = []
-        await Promise.all(keys.map(async k => {
-          if (!authorized && needsTeacherAuth('get', k)) { denied.push(k); return }
-          values[k] = await readForClient(k, authorized)
-        }))
-        return res.json({ values, denied })
+        const denied = authorized ? [] : keys.filter(k => needsTeacherAuth('get', k))
+        const liberadas = keys.filter(k => !denied.includes(k))
+        // listas que a mesma tela também acompanha (parceiros, pontos da turma): vão junto
+        const listas = (Array.isArray(req.body?.lists) ? req.body.lists : []).filter(p => LISTAS_NO_LOTE.some(l => String(p).startsWith(l))).slice(0, 12)
+        const lendoListas = Promise.all(listas.map(async p => [p, await listaCurta(p, authorized)]))
+        lendoListas.catch(() => {}) // se a leitura das chaves falhar antes, este erro não fica solto
+        // aluno parado: só o sinal de presença (ver marcaPresenca)
+        const aluno = typeof req.body?.presence === 'string' && req.body.presence.startsWith('student:') && req.body.presence.length <= 300 ? req.body.presence : null
+        const extras = {}
+        if (USA_VERSAO) {
+          const conhecidas = req.body?.revs && typeof req.body.revs === 'object' ? req.body.revs : {}
+          const ficha = aluno && studentSummaryKey(aluno)
+          const lidas = await leVarias([...new Set([...liberadas, ...(ficha ? [ficha] : [])])], conhecidas)
+          const revs = {}, same = []
+          for (const k of liberadas) {
+            const linha = lidas.get(k)
+            if (linha?.rev) revs[k] = linha.rev
+            if (linha?.igual) same.push(k)
+            else values[k] = ocultaParaCliente(k, linha?.value ?? null, authorized)
+          }
+          Object.assign(extras, { revs, same })
+          if (ficha) extras.presence = await marcaPresenca(aluno, lidas.get(ficha)?.value)
+        } else {
+          await Promise.all(liberadas.map(async k => { values[k] = await readForClient(k, authorized) }))
+          if (aluno) extras.presence = await marcaPresenca(aluno, await store.get(studentSummaryKey(aluno)))
+        }
+        if (listas.length) extras.lists = Object.fromEntries(await lendoListas)
+        return res.json({ values, denied, ...extras })
       }
       case 'grade_exam': {
         // corrige a prova no SERVIDOR: o aluno manda só as respostas que escolheu (nunca o
@@ -2143,7 +2366,9 @@ export default async function handler(req, res) {
         // prefixo vazio é o botão "Baixar backup completo": leva os dados da turma, sem as cópias
         // automáticas (14 cópias dos mesmos dados estouravam o tamanho máximo da resposta)
         const skip = prefix === '' ? ['backup:', 'backupinfo:', 'ratelimit:', 'ai:health'] : []
-        const items = await store.listWithValues(prefix, skip)
+        const suffix = String(req.body?.suffix || '').replace(/[%_*\\]/g, '').slice(0, 80)
+        const porVersao = USA_VERSAO && prefix && !String(prefix).startsWith('backup')
+        const items = (porVersao ? await listaPorVersao(prefix, suffix) : await store.listWithValues(prefix, skip)).filter(i => i.key.endsWith(suffix))
         const authorized = await checkTeacherAuth(ip, auth)
         return res.json({ items: items.map(i => ({ key: i.key, value: redactDuelQuestions(i.key, redactStudentValue(i.key, i.value, authorized), authorized) })) })
       }
@@ -2151,11 +2376,13 @@ export default async function handler(req, res) {
         if (!(await checkKvRateLimit(res, 'kvdelete', ip))) return
         await store.delete(key)
         if (String(key).startsWith('student:')) await store.delete(studentSummaryKey(key))
+        mudouLista(key)
         return res.json({ ok: true })
       }
       case 'delete_by_prefix': {
         if (!(await checkKvRateLimit(res, 'kvdelete', ip))) return
         await store.deleteByPrefix(prefix)
+        listasCurtas.clear()
         if (String(prefix).startsWith('student:')) {
           await store.deleteByPrefix(`${STUDENT_SUMMARY_PREFIX}${String(prefix).slice('student:'.length)}`)
         }

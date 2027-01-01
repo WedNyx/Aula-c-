@@ -1,5 +1,13 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.21.3', title: 'Site mais leve para turmas grandes', date: '2027-01-01', changes: [
+    'O perfil com muito código guardado volta a ser salvo sem o aviso de "internet caiu".',
+    'O site conversa bem menos com o servidor: só envia e baixa o que mudou.',
+    'O painel do professor não repete mais a mesma consulta sem parar.',
+    'O registro de ações do professor guarda as mudanças, sem se encher de consultas automáticas.',
+  ], highlights: [
+    'Seu código é salvo com mais segurança, mesmo com muitas aulas guardadas.',
+  ] },
   { version: '1.21.2', title: 'Backup completo e mais leve', date: '2026-12-31', changes: [
     'O backup automático de toda madrugada agora guarda tudo. Antes, parava nas primeiras 1.000 informações do banco.',
     'O backup lê só os dados da turma. Antes, relia também as 14 cópias antigas e gastava muito da cota do banco.',

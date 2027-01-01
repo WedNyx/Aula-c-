@@ -26,7 +26,7 @@ export function ClassroomLobby({ session, turmas, onGranted, onLogout }) {
     }
     const visible = () => { if (document.visibilityState === 'visible') check() }
     check()
-    timer = window.setInterval(check, 6000)
+    timer = window.setInterval(check, 8000)
     document.addEventListener('visibilitychange', visible)
     return () => { alive.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
   }, [session, onGranted])

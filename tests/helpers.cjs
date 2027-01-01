@@ -146,6 +146,21 @@ function readMockFrom(kvStore, key, auth) {
 
 async function mockRoutes(page, kvStore, opts = {}) {
   const readMock = (key, auth) => readMockFrom(kvStore, key, auth);
+  const listMock = (prefix, auth) => {
+    if (prefix === 'student-summary:') {
+      // o servidor de verdade (syncStudentSummary em api/kv.js) regrava a projeção pequena de cada
+      // aluno sempre que o perfil muda; aqui ela é derivada na hora dos perfis student: do teste
+      return [...kvStore.entries()].filter(([k]) => k.startsWith('student:')).map(([key, value]) => {
+        let student = {}; try { student = JSON.parse(value) || {}; } catch {}
+        const summary = Object.fromEntries(STUDENT_SUMMARY_FIELDS.filter(f => Object.hasOwn(student, f)).map(f => [f, student[f]]));
+        return { key: 'student-summary:' + key.slice('student:'.length), value: JSON.stringify(summary) };
+      });
+    }
+    return [...kvStore.entries()].filter(([k]) => k.startsWith(prefix || '')).map(([key, value]) => ({
+      key,
+      value: (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD ? redactDuelCorrectMock(value) : value,
+    }));
+  };
   const jsErrors = [];
   page.on('pageerror', e => jsErrors.push(e.message));
   // por padrão os testes simulam o aluno que já está na aula (editor aberto), como quem recarrega
@@ -206,6 +221,13 @@ async function mockRoutes(page, kvStore, opts = {}) {
       // leitura em lote, igual ao servidor de verdade (mesmas redações do 'get' acima)
       const keys = Array.isArray(body.keys) ? body.keys : [];
       out = { values: Object.fromEntries(keys.map(k => [k, readMock(k, auth)])), denied: [] };
+      if (Array.isArray(body.lists)) out.lists = Object.fromEntries(body.lists.map(p => [p, listMock(p, auth)]));
+      // sinal de presença (marcaPresenca em api/kv.js): aqui a ficha pequena é derivada do perfil
+      if (body.presence) {
+        const aluno = kvStore.has(body.presence) ? JSON.parse(kvStore.get(body.presence)) : null;
+        if (aluno) kvStore.set(body.presence, JSON.stringify({ ...aluno, lastSeen: Date.now() }));
+        out.presence = !!aluno;
+      }
     }
     else if (action === 'grade_exam') {
       const raw = kvStore.get(`exam:config:${shift || 'all'}`);
@@ -305,21 +327,7 @@ async function mockRoutes(page, kvStore, opts = {}) {
     }
     else if (action === 'delete') { kvStore.delete(key); out = { ok: true }; }
     else if (action === 'delete_by_prefix') { let n = 0; for (const k of [...kvStore.keys()]) if (k.startsWith(prefix || '')) { kvStore.delete(k); n++; } out = { ok: true, deleted: n }; }
-    else if (action === 'list_with_values' && prefix === 'student-summary:') {
-      // o servidor de verdade (syncStudentSummary em api/kv.js) regrava a projeção pequena de cada
-      // aluno sempre que o perfil muda; aqui ela é derivada na hora dos perfis student: do teste
-      out = { items: [...kvStore.entries()].filter(([k]) => k.startsWith('student:')).map(([key, value]) => {
-        let student = {}; try { student = JSON.parse(value) || {}; } catch {}
-        const summary = Object.fromEntries(STUDENT_SUMMARY_FIELDS.filter(f => Object.hasOwn(student, f)).map(f => [f, student[f]]));
-        return { key: 'student-summary:' + key.slice('student:'.length), value: JSON.stringify(summary) };
-      }) };
-    }
-    else if (action === 'list_with_values') {
-      out = { items: [...kvStore.entries()].filter(([k]) => k.startsWith(prefix || '')).map(([key, value]) => ({
-        key,
-        value: (String(key).startsWith('duel:') || String(key).startsWith('teamduel:')) && auth !== TEACHER_PASSWORD ? redactDuelCorrectMock(value) : value,
-      })) };
-    }
+    else if (action === 'list_with_values') out = { items: listMock(prefix, auth).filter(i => i.key.endsWith(body.suffix || '')) };
     else if (action && action.startsWith('lobby_')) out = mockLobby(kvStore, body);
     else out = { ok: true };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });

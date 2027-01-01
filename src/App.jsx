@@ -2,7 +2,7 @@ import { TituloJanela } from "./components/TituloJanela.jsx";
 import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
-import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys } from "./storage.js";
+import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys, studentSaveKeys, studentKey, partnerListPrefix, teacherPanelKeys, CLASS_POINTS_PREFIX } from "./storage.js";
 import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
@@ -49,7 +49,7 @@ import { SHIFTS, TEST_SHIFT, LANG_SHIFT, shiftMeta, shiftLabel, isSameDayTs, con
 import { Login } from "./components/LoginScreen.jsx";
 import { generateDuelQuestions, generateKnowledgeTestQuestions, generateFreeBuildPlan } from "./lib/aiChallenges.js";
 import { DF_CITIES, DF_REGION_COORDS, normalizeCityName, matchDfRegion } from "./lib/dfRegions.ts";
-import { STUCK_MINUTES, difficultyOf } from "./lib/studentStatus.ts";
+import { ONLINE_MS, STUCK_MINUTES, difficultyOf } from "./lib/studentStatus.ts";
 import { SummaryPretty } from "./components/SummaryPretty.jsx";
 import { ClassTrendChart } from "./components/ClassTrendChart.jsx";
 import { ConfettiParty } from "./components/ConfettiParty.jsx";
@@ -214,36 +214,22 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [generatingMsg, setGeneratingMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [semConexao, setSemConexao] = useState(false); // o perfil ainda não chegou por falta de conexão
-  // 📦 lote rápido: a cada 6s, com a aba visível, busca de uma vez só (uma requisição) as chaves que
-  // o professor muda e que precisam chegar rápido — teclado travado, resumo, status da IA, lembretes.
-  // Os intervalos abaixo continuam iguais, mas passam a ler essas chaves do cache do lote (ver
-  // prefetchKeys em storage.js) em vez de fazer uma requisição cada. Antes eram ~70 requisições por
-  // minuto só desses intervalos; agora são 10. Com a aba escondida o lote rápido para e as chaves
-  // são renovadas pela batida de 12s.
-  useEffect(() => {
-    if (!loaded) return;
-    let active = true;
-    const run = () => { if (active && document.visibilityState !== "hidden") prefetchKeys(studentFastKeys(shift), 7000); };
-    run();
-    const iv = setInterval(run, 6000);
-    const onVisible = () => { if (document.visibilityState === "visible") run(); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => { active = false; clearInterval(iv); document.removeEventListener("visibilitychange", onVisible); };
-  }, [loaded, shift]);
   // 🔒 professor pode travar o editor de código de toda a turma com um clique (ex: pra pedir
   // atenção durante uma explicação) — fica de olho na mesma cadência devagar/rápido do quiz acima
   useEffect(() => {
     if (!loaded) return;
     let active = true;
-    // destravado: lê do lote rápido (sem requisição própria). Travado: vai direto ao servidor,
-    // pra que o aviso suma em até 4s quando o professor liberar
-    let locked = false;
-    const iv = setInterval(async () => {
-      const v = await getKeyboardLock(shift, { fresh: locked });
+    // destravado: lê o que a batida trouxe (sem requisição própria). Travado: pergunta direto ao
+    // servidor a cada 8s, pra que o aviso suma logo quando o professor liberar
+    let locked = false, volta = 0;
+    const olha = async () => {
+      const v = await getKeyboardLock(shift, { fresh: locked && volta++ % 2 === 0 });
       locked = v;
       if (active) setKeyboardLockedState(v);
-    }, 4000);
-    return () => { active = false; clearInterval(iv); };
+    };
+    const iv = setInterval(olha, 4000);
+    window.addEventListener("nyx:batida", olha); // a batida acabou de trazer a resposta
+    return () => { active = false; clearInterval(iv); window.removeEventListener("nyx:batida", olha); };
   }, [loaded, shift]);
   const [connected, setConnected] = useState(null);
   const [justReconnected, setJustReconnected] = useState(false);
@@ -381,7 +367,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const [errorAt, setErrorAt] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const lastErrorReportRef = useRef(0);
-  // evita que dois ticks (12s cada) processem o código enviado pelo professor ao mesmo tempo
+  // evita que dois ticks (20s cada) processem o código enviado pelo professor ao mesmo tempo
   // enquanto a mesclagem por IA do tick anterior ainda está em andamento
   const codeSendHandledRef = useRef(false);
   // 📋 retomada da aula passada (dispensável; lembrada por dia no navegador, por ALUNO — o
@@ -676,13 +662,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   }, [classStatusNow.inBreak, classStatusNow.configured, mySchedule?.breakStart, mySchedule?.breakMin]);
 
 
-  const persist = useCallback(async (extra = {}) => {
+  // o que já está guardado no servidor: sem isso a batida regravava o perfil inteiro mesmo parado
+  const salvoRef = useRef(null); // { tudo, semCodigo, at }
+  const presencaRef = useRef(false); // o servidor aceitou o último sinal de presença
+  // modo "batida": só grava se algo mudou (mudança só no código espera até 1 min, e fica guardada no
+  // computador nesse meio tempo). Modo "saindo": grava na hora, se houver algo por gravar.
+  const persist = useCallback(async (extra = {}, modo = null) => {
+    if (modo === "saindo" && !salvoRef.current) return true;
+    if (modo !== "batida") await prefetchKeys(studentSaveKeys(shift, studentName), 3000);
     const s = { ...stateRef.current };
     // antes de sobrescrever o registro inteiro, busca o que está salvo AGORA no servidor: se outra
     // aba/dispositivo do MESMO aluno (ou uma correção do professor que não passou pelo setScoreFix)
     // mudou um desses campos depois que esta aba carregou, e esta aba não tem uma edição própria
     // pendente neles, adota o valor do servidor — sem isso, o autosave periódico desta aba (a cada
-    // 12s) apagaria silenciosamente o que a outra sessão acabou de salvar
+    // 20s) apagaria silenciosamente o que a outra sessão acabou de salvar
     let latest = null;
     // 🔍 vistoria fora do horário: o professor só liberou ESTE aluno pra inspecionar/corrigir o
     // perfil, sem estar dando aula de verdade — nenhuma nota, ponto ou presença pode "vazar" dessa
@@ -747,7 +740,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     // ambos começam com "!vistoriaOnly &&"), então um "!vistoriaOnly ||" solto aqui na frente
     // tornava a condição inteira SEMPRE verdadeira fora de vistoria — todo aluno virava "present"
     // no autosave, mesmo sem ter feito nada, e isso também desfazia sozinho (no próximo autosave,
-    // a cada 12s) uma falta que o professor tivesse acabado de marcar manualmente pra hoje.
+    // a cada 20s) uma falta que o professor tivesse acabado de marcar manualmente pra hoje.
     attendanceRef.current = applyAttendanceOverrides({ ...latest?.attendance, ...attendanceRef.current, [tk]: (didWork || isEnrollmentDay || attendanceRef.current[tk] === "present") ? "present" : "idle" }, latest?.attendanceOverrides);
     // guarda o horário do PRIMEIRO acesso de hoje (uma vez só) — usado pra marcar "atrasado" na chamada
     if (!attendanceFirstRef.current[tk]) attendanceFirstRef.current = { ...attendanceFirstRef.current, [tk]: Date.now() };
@@ -768,7 +761,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       setStreakToast(`🔥 Sequência: dia ${streakLen} · +${gained} ponto${gained===1?"":"s"} do Nyx!`);
       setTimeout(() => setStreakToast(""), 8000);
     }
-    const ok = await saveStudent(shift, studentName, {
+    const perfil = {
       name: studentName,
       shift: shift || "sem-turno",
       avatar: s.avatar || DEFAULT_AVATAR,
@@ -852,7 +845,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       quizJoin: s.quizJoin || null,
       quizAnswers: s.quizAnswers || {},
       ...extra,
-    });
+    };
+    const tudo = JSON.stringify({ ...perfil, lastSeen: 0 });
+    const semCodigo = JSON.stringify({ ...perfil, lastSeen: 0, code: "", files: null, pastedLines: 0 });
+    const salvo = salvoRef.current;
+    // "latest" vazio = perfil apagado ou sem conexão: aí grava sempre, como antes
+    if (modo === "saindo" && !latest) return true; // sem conexão ou perfil apagado: não recria nada ao sair
+    if (modo && salvo && latest && (presencaRef.current || modo === "saindo")) {
+      const idade = Date.now() - salvo.at;
+      const igual = tudo === salvo.tudo;
+      const soCodigo = semCodigo === salvo.semCodigo;
+      if ((igual && idade < 10 * 60000) || (modo === "batida" && soCodigo && !igual && idade < 58000)) { setConnected(true); return true; }
+    }
+    const ok = await saveStudent(shift, studentName, perfil);
+    if (ok) salvoRef.current = { tudo, semCodigo, at: Date.now() };
     if (ok) {
       const finalOf = (field, normalize) => normalize(field in extra ? extra[field] : s[field]);
       lastSyncedRef.current = {
@@ -1042,7 +1048,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   useEffect(() => {
     let active = true;
     const check = async () => {
-      const list = await listPartners(shift);
+      const list = await listPartners(shift, { cached: true });
       if (!active) return;
       const mineHelping = list.find(p => p.helper === studentName && p.status === "active");
       setPartnerHelping(mineHelping || null);
@@ -1088,7 +1094,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       setPartnerPeerCode({ name: st.name, files: (st.files && st.files.length) ? st.files : [{ name:"Program.cs", code: st.code||"" }] });
     };
     loadPeer();
-    const iv = setInterval(loadPeer, 6000);
+    const iv = setInterval(loadPeer, 10000);
     return () => { active = false; clearInterval(iv); };
   }, [showPartnerHelp, partnerHelping, shift]);
 
@@ -1564,7 +1570,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           }
           points = new Map(fullPoints || []);
         } else {
-          const summaries = await listStudentSummaries();
+          const summaries = await listStudentSummaries(null, { cached: true });
           if (!summaries.length) return; // falha de leitura: mantém o valor que já está na tela
           const withSummary = new Set(summaries.map(s => `${s.shift || "sem-turno"}|${s.name}`));
           if (!legacy) legacy = [...fullPoints.keys()].filter(n => !withSummary.has(`${shift || "sem-turno"}|${n}`));
@@ -1589,17 +1595,27 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     return () => { alive = false; clearInterval(iv); };
   }, [shift]);
 
-  // heartbeat: registra na hora + atualiza a cada 3s + observa reset, avisos e inatividade
+  // batida: registra na hora e depois a cada 20s (40s com a aba escondida ou o aluno parado há mais de
+  // 1 min) + observa reset, avisos e inatividade. É o ritmo que define quase todo o gasto do site:
+  // com 50 alunos, cada pedido a mais por minuto são ~180 mil por mês na cota da hospedagem.
   useEffect(() => {
     if (!loaded) return;
-    let active2 = true;
+    let active2 = true, ultima = 0, mexeuEm = Date.now(), pontosEm = 0;
     let currentClassDays = myClassDays;
     const tick = async () => {
       if (!active2) return;
       // uma requisição só para todas as leituras abaixo (eram ~17, cada uma uma execução de função
       // e uma linha de log); se o lote falhar, cada leitura vai ao servidor sozinha, como antes
-      await prefetchKeys(studentTickKeys(shift, studentName), 13000);
+      const comPontos = Date.now() - pontosEm > 110000; // pontos da turma: um pedido a cada ~2 min
+      const lote = await prefetchKeys(studentTickKeys(shift, studentName), 19000, {
+        longas: studentFastKeys(shift), ttlLongo: 60000,
+        lists: { [partnerListPrefix(shift)]: 60000, ...(comPontos ? { [CLASS_POINTS_PREFIX]: 200000 } : {}) },
+        presence: salvoRef.current ? studentKey(shift, studentName) : undefined,
+      });
+      if (lote && comPontos) pontosEm = Date.now();
+      presencaRef.current = !!lote && lote.presence === true;
       if (!active2) return;
+      window.dispatchEvent(new Event("nyx:batida"));
       if (await checkReset(shift, sessionStart.current)) { active2 = false; onLogout(); return; }
       // aviso do professor
       try {
@@ -1654,7 +1670,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
               if (total && pts / total >= 0.8) unlockAchievement("prova-mestre");
               if (total && pts === total) unlockAchievement("prova-100");
             }
-            // se falhar (rede instável), não marca examDone — o próximo heartbeat (12s) tenta de novo sozinho
+            // se falhar (rede instável), não marca examDone — o próximo heartbeat (20s) tenta de novo sozinho
           }
         } else if (es.status === 'idle' && (s.examDone || s.examOptIn != null)) {
           // professor resetou a prova (ou encerrou uma que o aluno tinha optado por não fazer)
@@ -1861,7 +1877,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       // Roda em segundo plano (sem "await" aqui) porque a mesclagem por IA pode demorar alguns
       // segundos — sem isso, o tick() inteiro ficava travado esperando, atrasando TODO o resto
       // (avisos do professor, chefão, torneio, nota corrigida etc.) até a IA responder, e se o tick
-      // demorasse mais de 12s o próximo já disparava por cima, duplicando efeitos.
+      // demorasse mais de 20s o próximo já disparava por cima, duplicando efeitos.
       if (!codeSendHandledRef.current) {
         codeSendHandledRef.current = true;
         (async () => {
@@ -1911,7 +1927,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           codeSendHandledRef.current = false;
         })();
       }
-      await persist();
+      await persist({}, "batida");
       const streak = computeStreak(attendanceRef.current, currentClassDays, stateRef.current.justifications);
       setStreakCount(streak);
       if (streak >= 3) unlockAchievement("sequencia-3");
@@ -1926,9 +1942,32 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       const typedLines = Math.max(0, totalLines - (s.pastedLines || 0));
       if (typedLines >= 100) unlockAchievement("cem-linhas");
     };
-    tick();
-    const iv = setInterval(tick, 12000);
-    return () => { active2 = false; clearInterval(iv); };
+    const bate = () => { ultima = Date.now(); tick(); };
+    bate();
+    const iv = setInterval(() => {
+      const calmo = document.visibilityState === "hidden" || Date.now() - mexeuEm > 60000;
+      if (!calmo || Date.now() - ultima > 39000) bate();
+    }, 20000);
+    const mexeu = () => {
+      const estavaParado = Date.now() - mexeuEm > 60000;
+      mexeuEm = Date.now();
+      if (estavaParado && mexeuEm - ultima > 10000) bate();
+    };
+    const trocouDeAba = () => {
+      if (document.visibilityState === "hidden") persist({}, "saindo"); // não deixa nada para trás
+      else if (Date.now() - ultima > 10000) bate();
+    };
+    window.addEventListener("pointerdown", mexeu);
+    window.addEventListener("keydown", mexeu);
+    window.addEventListener("input", mexeu);
+    document.addEventListener("visibilitychange", trocouDeAba);
+    return () => {
+      active2 = false; clearInterval(iv);
+      window.removeEventListener("pointerdown", mexeu);
+      window.removeEventListener("keydown", mexeu);
+      window.removeEventListener("input", mexeu);
+      document.removeEventListener("visibilitychange", trocouDeAba);
+    };
   }, [loaded, persist, onLogout, shift, studentName]);
 
   // robô: só analisa quando o aluno clica no botão (limpa o aviso se apagar o código)
@@ -4935,7 +4974,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   useEffect(() => { setSoundsCalm(!!teacherSupport.sensorial); return () => setSoundsCalm(false); }, [teacherSupport.sensorial]);
   const [showTeacherNotes, setShowTeacherNotes] = useState(false);
   const [scheduledReminders,setScheduledReminders]=useState([]);
-  useEffect(()=>{ let live=true; const load=async()=>{ try { const [mine,classes]=await Promise.all([getTeacherScheduledReminders(teacherAuth,true),getClassScheduledReminders(true)]); if(live)setScheduledReminders([...mine,...classes]); } catch {} /* sem conexão: mantém a lista da tela */ }; load(); const iv=setInterval(load,10000); return()=>{live=false;clearInterval(iv);}; },[teacherAuth]);
+  useEffect(()=>{ let live=true; const load=async()=>{ try { const [mine,classes]=await Promise.all([getTeacherScheduledReminders(teacherAuth,true),getClassScheduledReminders(true)]); if(live)setScheduledReminders([...mine,...classes]); } catch {} /* sem conexão: mantém a lista da tela */ }; load(); const iv=setInterval(()=>{ if(document.visibilityState!=="hidden") load(); },60000); return()=>{live=false;clearInterval(iv);}; },[teacherAuth]);
   const saveReminders=async next=>{ const mine=next.filter(r=>r.audience==="teacher"), classes=next.filter(r=>r.audience==="class"); const [a,b]=await Promise.all([saveTeacherScheduledReminders(mine,teacherAuth),saveClassScheduledReminders(classes,teacherAuth)]); if(a&&b)setScheduledReminders(next); };
   const ringTeacherReminder=useCallback(r=>{ playSound("bell"); toast(`🔔 ${r.title}`,{description:r.text||"Lembrete do professor",duration:15000}); },[]);
   useDueReminder(scheduledReminders,"teacher",null,ringTeacherReminder);
@@ -4945,7 +4984,23 @@ function TeacherView({ onLogout, teacherAuth }) {
   const [turmas, setTurmas] = useState(DEFAULT_TURMAS);
   const reloadTurmas = () => getTurmas({ insistir:true }).then(t => { if (Array.isArray(t) && t.length) setTurmas(t); });
   useEffect(() => { reloadTurmas(); }, []);
-  const activeTurmas = turmas.filter(t => !t.archived);
+  // a MESMA lista entre um desenho e outro: quando era recriada toda vez, a leitura do teclado travado
+  // disparava a si mesma sem parar (milhares de pedidos por minuto com o painel aberto)
+  const activeTurmas = useMemo(() => turmas.filter(t => !t.archived), [turmas]);
+  // 📦 um pedido a cada 10s, com o painel visível, traz teclado travado, status da IA e parceiros;
+  // cada parte da tela lê a sua quando o aviso "nyx:painel" toca
+  useEffect(() => {
+    let active = true;
+    const ids = activeTurmas.map(t => t.id);
+    const run = async () => {
+      if (document.visibilityState === "hidden") return;
+      const ok = await prefetchKeys(teacherPanelKeys(ids), 9000, { lists: Object.fromEntries(ids.map(id => [partnerListPrefix(id), 9000])) });
+      if (active && ok) window.dispatchEvent(new Event("nyx:painel"));
+    };
+    const iv = setInterval(run, 10000);
+    document.addEventListener("visibilitychange", run);
+    return () => { active = false; clearInterval(iv); document.removeEventListener("visibilitychange", run); };
+  }, [activeTurmas]);
   const [novaTurmaLabel, setNovaTurmaLabel] = useState("");
   const [novaTurmaPeriod, setNovaTurmaPeriod] = useState("vespertino");
   const [turmaMsg, setTurmaMsg] = useState("");
@@ -5040,9 +5095,9 @@ function TeacherView({ onLogout, teacherAuth }) {
       if (active) setKeyboardLocks(Object.fromEntries(entries));
     };
     load();
-    const iv = setInterval(load, 8000);
-    return () => { active = false; clearInterval(iv); };
-  }, [activeTurmas]); // eslint-disable-line react-hooks/exhaustive-deps
+    window.addEventListener("nyx:painel", load);
+    return () => { active = false; window.removeEventListener("nyx:painel", load); };
+  }, [activeTurmas]);
   const toggleKeyboardLock = async (turmaId) => {
     const next = !keyboardLocks[turmaId];
     setKeyboardLocks(prev => ({ ...prev, [turmaId]: next }));
@@ -5209,7 +5264,10 @@ function TeacherView({ onLogout, teacherAuth }) {
   }, []);
 
   const load = useCallback(async () => {
-    const arr = await listStudents(teacherAuth);
+    // o "visto por último" em dia mora na ficha pequena (aluno parado não regrava o perfil inteiro)
+    const [perfis, fichas] = await Promise.all([listStudents(teacherAuth), listStudentSummaries(teacherAuth)]);
+    const vistos = new Map(fichas.map(f => [`${f.shift || "sem-turno"}::${f.name}`, f.lastSeen || 0]));
+    const arr = perfis.map(p => ({ ...p, lastSeen: Math.max(p.lastSeen || 0, vistos.get(`${p.shift || "sem-turno"}::${p.name}`) || 0) || p.lastSeen }));
     setStudents(arr);
     setLastUpdate(new Date().toLocaleTimeString("pt-BR"));
     try { const ec = await getExamState(shiftFilterRef.current, teacherAuth); setExamConfig(ec); } catch {}
@@ -5275,7 +5333,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     let active = true;
     const loadSupport = async () => { const m = await listAllSupport(teacherAuth); if (active) setSupportMap(m); };
     loadSupport();
-    const iv = setInterval(loadSupport, 20000);
+    const iv = setInterval(() => { if (document.visibilityState !== "hidden") loadSupport(); }, 60000);
     return () => { active = false; clearInterval(iv); };
   }, [teacherAuth]);
   // 😊 mapa de check-in emocional do dia (indicador nos tiles) — mesma cadência do apoio, não precisa ser ao vivo
@@ -5283,7 +5341,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     let active = true;
     const loadCheckin = async () => { const m = await listCheckinsForDate(todayKey(), teacherAuth); if (active) setCheckinMap(m); };
     loadCheckin();
-    const iv = setInterval(loadCheckin, 20000);
+    const iv = setInterval(() => { if (document.visibilityState !== "hidden") loadCheckin(); }, 30000);
     return () => { active = false; clearInterval(iv); };
   }, [teacherAuth]);
   // ✨ nome do conteúdo automático: quando TODOS os alunos de um turno (que apareceram hoje) já
@@ -5375,8 +5433,8 @@ function TeacherView({ onLogout, teacherAuth }) {
       setAiDown(!!h && h.ok === false && (h.streak || 1) >= 2 && Date.now() - h.at < 5 * 60 * 1000);
     };
     check();
-    const iv = setInterval(check, 10000);
-    return () => { active = false; clearInterval(iv); };
+    window.addEventListener("nyx:painel", check);
+    return () => { active = false; window.removeEventListener("nyx:painel", check); };
   }, []);
   // 🩺 saúde de CADA modelo separado (Gemini/Nemotron/Laguna) — pontinho no cabeçalho
   const [providerHealth, setProviderHealth] = useState({ gemini:null, nvidia:null, laguna:null });
@@ -5387,21 +5445,21 @@ function TeacherView({ onLogout, teacherAuth }) {
       if (active) setProviderHealth({ gemini, nvidia, laguna });
     };
     check();
-    const iv = setInterval(check, 10000);
-    return () => { active = false; clearInterval(iv); };
+    window.addEventListener("nyx:painel", check);
+    return () => { active = false; window.removeEventListener("nyx:painel", check); };
   }, []);
   // 🤝 parceiros de código ativos (dos dois turnos) — pra saber quem já está pareado e não sugerir de novo
   const [partners, setPartners] = useState([]);
   useEffect(() => {
     let active = true;
     const load2 = async () => {
-      const lists = await Promise.all(activeTurmas.map(sh => listPartners(sh.id)));
+      const lists = await Promise.all(activeTurmas.map(sh => listPartners(sh.id, { cached: true })));
       if (active) setPartners(lists.flat());
     };
     load2();
-    const iv = setInterval(load2, 10000);
-    return () => { active = false; clearInterval(iv); };
-  }, []);
+    window.addEventListener("nyx:painel", load2);
+    return () => { active = false; window.removeEventListener("nyx:painel", load2); };
+  }, [activeTurmas]);
   // sem conexão na abertura, tenta de novo até conseguir: o painel não pode ficar com tudo vazio
   useEffect(() => {
     let vivo = true, timer;
@@ -6631,7 +6689,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   const markPresentToday = async (s) => {
     const ok = await setAttendance(s.shift, s.name, tk, "present", teacherAuth);
     // se o aluno estiver com a aba aberta, o autosave periódico dele (que recalcula a presença de
-    // hoje sozinho a cada 12s) sobrescreveria essa correção manual sem essa flag — mesma proteção
+    // hoje sozinho a cada 20s) sobrescreveria essa correção manual sem essa flag — mesma proteção
     // já usada em doSetScore/doApproveJustification/doDisablePortfolio
     if (ok) await setScoreFix(s.shift, s.name, { kind: "attendance", dateKey: tk, status: "present" }, teacherAuth);
     flashMgmt(ok ? `✅ Presença de hoje marcada pra ${s.name}.` : "❌ Não consegui marcar agora. Tente de novo.");
@@ -6888,7 +6946,7 @@ function TeacherView({ onLogout, teacherAuth }) {
 
   const now = Date.now();
   const tk = todayKey();
-  const isOnline = (s) => s.lastSeen && (now - s.lastSeen) < 30000;
+  const isOnline = (s) => s.lastSeen && (now - s.lastSeen) < ONLINE_MS;
   // a atividade concluída "vale" até as 9h da manhã do dia seguinte, mesmo que o aluno volte à tela inicial
   const effectivePhase = s => (s.phase !== "done" && isDoneActive(s.doneAt)) ? "done" : s.phase;
   const phaseLabel = p => ({coding:"Codando",generating:"Gerando",summary:"No Resumo",activity:"Na Atividade",done:"Concluído"})[p]||"Aguardando";

@@ -28,7 +28,9 @@ function bate(row, f) {
     let ok = false;
     if (op === 'eq') ok = v === val;
     if (op === 'gt') ok = typeof v === 'string' && v > val;
-    if (op === 'like') { const pre = val.replace(/[%*]+$/, ''); ok = typeof v === 'string' && v.startsWith(pre); }
+    if (op === 'like') { const [pre, fim = ''] = val.split(/[%*]/); ok = typeof v === 'string' && v.startsWith(pre) && v.endsWith(fim); }
+    if (op === 'in') ok = [...val.slice(1, -1).matchAll(/"((?:[^"\\]|\\.)*)"|([^,]+)/g)].some(m => (m[1] ?? m[2]) === v);
+    if (op === 'is') ok = v === null;
     return nega ? !ok : ok;
   });
 }

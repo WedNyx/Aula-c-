@@ -66,7 +66,7 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher, cl
   check('scoreFix "resumo-broadcast" foi gravado pro aluno', scoreFixSetBody?.kind === 'resumo-broadcast' && scoreFixSetBody?.dateKey === tk && Array.isArray(scoreFixSetBody?.resumo?.secoes), JSON.stringify(scoreFixSetBody));
 
   // ── aluno (aba já aberta, sem recarregar) recebe o resumo sozinho, sem sair da tela de código ──
-  await pageA.waitForTimeout(14000); // dá tempo do tick (12s) rodar pelo menos 1 vez
+  await pageA.waitForTimeout(24000); // dá tempo da batida (20s) rodar pelo menos 1 vez
   check('Aluno CONTINUA na tela de código (fase não mudou, sem atividade forçada)', (await pageA.locator('textarea').count()) > 0);
   check('SEM erro de JS (aluno)', jsErrorsA.length === 0, jsErrorsA.slice(0, 3).join(' | '));
 

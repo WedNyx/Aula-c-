@@ -1,6 +1,6 @@
 // markPresentToday/unmarkPresentToday (o professor marcando presença na mão, ex: dia de filme/
 // passeio sem computador) escreviam só no servidor via patchStudent — se o aluno estivesse com a
-// aba aberta, o autosave periódico dele (a cada 12s, calculando a presença sozinho a partir do
+// aba aberta, o autosave periódico dele (a cada 20s, calculando a presença sozinho a partir do
 // próprio código/fase) sobrescrevia essa correção manual silenciosamente em segundos, igual ao bug
 // já corrigido antes pra nota/justificativa/portfólio (doSetScore/doApproveJustification/
 // doDisablePortfolio) — attendance não tinha a mesma proteção via setScoreFix. Este teste simula a
@@ -51,9 +51,9 @@ function todayKeyLocal() {
   kvStore.set(studentKey, JSON.stringify(patched));
   kvStore.set('scorefix:matutino:AlunoChamada', JSON.stringify({ kind: 'attendance', dateKey: tk, status: 'absent', at: Date.now() }));
 
-  // espera o próximo autosave periódico desta aba (tick a cada 12s) — SEM a correção, ele
+  // espera o próximo autosave periódico desta aba (tick a cada 20s) — SEM a correção, ele
   // recalcularia a presença sozinho (sem código = "idle") e apagaria a marcação manual do professor
-  await page.waitForTimeout(13000);
+  await page.waitForTimeout(23000);
 
   const after = JSON.parse(kvStore.get(studentKey));
   check('Depois do autosave: a falta manual do professor sobrevive', after.attendance?.[tk] === 'absent', JSON.stringify(after.attendance));
