@@ -1,0 +1,19 @@
+/* pets animados (src/pets): o retrato usa o mesmo enquadramento da animação, e a troca não dá salto */
+.pet-animado { position:relative; display:block; aspect-ratio:520/660; }
+.pet-animado > canvas { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; pointer-events:none; }
+.pet-animado-pronto > canvas { visibility:visible; }
+.pet-animado > img { position:absolute; left:9.615%; top:15.15%; width:80.77%; height:auto; }
+.pet-animado-pronto > img { opacity:0; }
+
+/* ao lado do avatar; a fala usa o espaço livre no alto do quadro, sem cobrir o nome do aluno */
+.student-companion-stage:has(.pet-vivo) { padding:40px 8px 6px; gap:6px; }
+.student-companion-stage:has(.pet-vivo) .student-companion-avatar { padding-inline:0; }
+.student-companion-stage:has(.pet-vivo) .personagem { height:148px; margin-inline:-10px; }
+.pet-vivo { flex:none; display:flex; flex-direction:column; align-items:center; width:116px; margin:-20px -8px 0; }
+.pet-vivo button { width:100%; padding:0; border:0; border-radius:16px; background:none; cursor:pointer; touch-action:manipulation; }
+.pet-vivo button:focus-visible { outline:2px solid #82eeff; outline-offset:-2px; }
+.pet-vivo-nome { max-width:100%; margin-top:-4px; overflow-wrap:anywhere; text-align:center; color:var(--nyx-muted); font-size:10px; line-height:1.25; font-weight:800; }
+.pet-vivo-fala { position:absolute; z-index:4; top:6px; left:8px; right:8px; padding:6px 10px; border:1px solid #c084fc88; border-radius:10px; background:var(--superficie); color:var(--texto); font-size:12px; line-height:1.3; box-shadow:0 6px 18px #0008; pointer-events:none; }
+
+.avatar-studio-pet-toque { position:absolute; z-index:3; right:0; bottom:3%; width:46%; padding:0; border:0; border-radius:16px; background:none; cursor:pointer; touch-action:manipulation; }
+.avatar-studio-pet-toque:focus-visible { outline:2px solid #82eeff; outline-offset:-2px; }
