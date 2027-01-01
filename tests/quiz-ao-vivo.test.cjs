@@ -41,6 +41,10 @@ const tema = { id: 'tema-teste', title: 'Tema de teste', questions: [{ q: 'Qual 
     await prof.click('button:has-text("Começar!")');
     await Promise.all([certa.click('button:has-text("Console.WriteLine")', { timeout: 10000 }), errado.click('button:has-text("Console.ReadLine")', { timeout: 10000 })]);
     await Promise.all([certa, errado].map(p => p.waitForSelector('text=Resposta enviada!')));
+    // a tela confirma um instante antes de o servidor guardar: espera as duas respostas chegarem lá
+    const salvas = () => ['Aluna_Certa', 'Aluno_Errado'].every(n => JSON.parse(kvStore.get('student:matutino:' + n) || '{}').quizAnswers?.[0]);
+    for (let i = 0; i < 100 && !salvas(); i++) await prof.waitForTimeout(100);
+    check('As duas respostas ficam salvas', salvas());
     // encerra e vai ao pódio na hora, sem esperar a atualização periódica
     await prof.click('button:has-text("Encerrar pergunta")');
     await prof.click('button:has-text("Ver pódio")');

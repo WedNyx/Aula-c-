@@ -16,7 +16,7 @@ function passo(agora) {
 export class Ator {
   /** leve: começa parado entre as reações, sem esperar a medição */
   constructor(canvas, gear, { leve = false, aoDesenhar } = {}) {
-    this.canvas = canvas; this.nyx = new Nyx(canvas, { base: PASTA, skin: gear }); this.leve = leve; this.aoDesenhar = aoDesenhar; this.visivel = true; this.proximo = 0; this.medidos = 0; this.custo = 0; this.atraso = 0; this.sujo = true;
+    this.canvas = canvas; this.nyx = new Nyx(canvas, { base: PASTA, skin: gear }); this.leve = leve; this.aoDesenhar = aoDesenhar; this.visivel = true; this.proximo = 0; this.medidos = 0; this.custo = 0; this.atraso = 0; this.gasto = 0; this.sujo = true;
     this.olho = new IntersectionObserver(([e]) => { this.visivel = e.isIntersecting; }); this.olho.observe(canvas);
   }
   async entra(reacao) {
@@ -29,9 +29,10 @@ export class Ator {
     const n = this.nyx, age = n.reacao || n.pedida, T = agora / 1000; if (agora < this.proximo) return;
     if (this.leve && !age && !this.sujo) return;
     if (this.sujo && !age) { this.ate ||= agora + 900; if (agora > this.ate) { this.sujo = false; this.ate = 0; } } else if (age) { this.sujo = true; this.ate = 0; }
-    this.proximo = agora + (this.leve ? 52 : age ? 0 : 30);
+    // quanto mais caro sai o desenho, mais ele espera: a página precisa responder antes do Nyx
+    this.proximo = agora + Math.max(this.leve ? 52 : age ? 0 : 30, Math.min(260, this.gasto * (age ? 2.2 : 4)));
     if (this.leve) { n.leve = true; n.olhar[0] = n.olhar[1] = 0; } else this.acompanha();
-    const t0 = performance.now(); n.desenha(T); const c = performance.now() - t0;
+    const t0 = performance.now(); n.desenha(T); const c = performance.now() - t0; this.gasto += (c - this.gasto) * (this.gasto ? .4 : 1);
     if (!this.visto && n.pose) { this.visto = true; this.aoDesenhar?.(); }
     // os primeiros desenhos são mais lentos porque a página ainda está abrindo
     if (!this.leve && ++this.medidos > 8) { this.custo += c; this.atraso += Math.min(d, 200); if (this.medidos === 48) { if (this.custo / 40 > CARO || this.atraso / 40 > LENTO) { this.leve = true; this.sujo = true; } this.medidos = 8; this.custo = this.atraso = 0; } }

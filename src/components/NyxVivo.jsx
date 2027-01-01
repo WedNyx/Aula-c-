@@ -23,6 +23,8 @@ const COCHILO = 4 * 60 * 1000;
 const querCalma = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.querySelector(".calm"));
 // atrás da abertura do site ninguém vê o Nyx, e carregá-lo ali faz a abertura engasgar: ele espera ela sair
 const semAbertura = async (vale) => { while (vale() && document.querySelector(".cinematic-intro")) await new Promise(r => setTimeout(r, 120)); };
+// e só começa quando a página termina de montar: até lá quem aparece é a imagem parada
+const comFolga = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 2500 }) : setTimeout(r, 400));
 const aparelhoFraco = () => document.documentElement.dataset.motion === "reduced";
 
 /**
@@ -64,7 +66,7 @@ export function NyxVivo({ state = "idle", size = 100, showName = true, gear, onI
     let vivo = true, eu = null; setModo("espera"); caixa.current.querySelectorAll("canvas").forEach(c => c.remove());
     const tela = document.createElement("canvas"), l = Math.round(Math.min(900, Math.max(420, size * 1.8667 * (window.devicePixelRatio || 1))));
     tela.width = l; tela.height = Math.round(l * 580 / 560); tela.setAttribute("aria-hidden", "true"); caixa.current.append(tela);
-    semAbertura(() => vivo).then(() => import("../nyx/palco.js")).then(async ({ Ator, adianta }) => {
+    semAbertura(() => vivo).then(comFolga).then(() => import("../nyx/palco.js")).then(async ({ Ator, adianta }) => {
       if (!vivo) return;
       const usada = agora.current.chave, entrada = agora.current.reacao;
       try { eu = new Ator(tela, JSON.parse(usada), { leve: aparelhoFraco(), aoDesenhar: () => vivo && setPronto(true) }); }
