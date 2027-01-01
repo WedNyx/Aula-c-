@@ -1,5 +1,5 @@
 // Quando o professor encerra a prova com o aluno ainda respondendo, o "heartbeat" (tick a cada
-// 12s) precisa corrigir a nota parcial no SERVIDOR — comparar localmente com "q.correct" quebra,
+// 20s) precisa corrigir a nota parcial no SERVIDOR — comparar localmente com "q.correct" quebra,
 // porque esse campo vem sempre undefined (redactExamConfig esconde o gabarito de quem não é
 // professor): questão respondida vira "errada" e questão em branco vira "certa", zerando a nota
 // de quem só não deu tempo de terminar. Este teste prova que a versão corrigida bate com o

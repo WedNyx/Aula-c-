@@ -1,4 +1,5 @@
 // Acessórios do Nyx: cada peça é uma imagem presa a um ponto do corpo (cabeça, rosto, gola, mão) e acompanha todas as poses.
+import { IMAGENS } from './imagens.js';
 import { POSES } from './poses.js';
 const { sin, cos, PI, abs, atan2, hypot } = Math, RAD = PI / 180;
 // caixa de cada desenho: x, y, largura, altura
@@ -62,7 +63,7 @@ const PEGA = { espada: [-11, 21, 14], arco: [258, 291, 0], sorvete: [-7, 46, 18]
 const gira = (x, y, g) => [x * cos(g) - y * sin(g), x * sin(g) + y * cos(g)];
 const LUGARES = ['head', 'face', 'neck', 'hand', 'shield', 'costas'];
 const fotos = {};
-function foto(id, base) { let f = fotos[id]; if (!f) { f = fotos[id] = new Image(); f.src = `${base}/itens/${id}.webp`; } return f.complete && f.naturalWidth ? f : null; }
+function foto(id, base) { let f = fotos[id]; if (!f) { f = fotos[id] = new Image(); f.src = `${base}/itens/${id}.webp${IMAGENS}`; } return f.complete && f.naturalWidth ? f : null; }
 export const preparaItens = (lista, base) => Promise.all(lista.filter(i => CAIXA[i]).map(i => { foto(i, base); return fotos[i].decode().catch(() => {}); }));
 
 export class Roupa {

@@ -15,6 +15,7 @@ globalThis.fetch = async (_url, opts) => {
   }
   if (body.action === 'set') { server.set(body.key, body.value); return reply({ ok: true }); }
   if (body.action === 'get') { gets++; return reply({ value: server.get(body.key) ?? null }); }
+  if (body.action === 'list_with_values') return reply({ items: [{ key: 'student-summary:x', value: server.get('ficha') }] });
   return reply({});
 };
 
@@ -34,3 +35,11 @@ const b = await storage.__kvForTests({ action: 'get', key: 'k:b' });
 assert.equal(b.value, 'b1');
 assert.equal(gets, 1, 'a chave que não foi salva continua vindo do cache do lote');
 console.log('✅ lote antigo não desfaz um salvamento feito enquanto ele viajava');
+
+// o pódio do quiz pede uma leitura nova mesmo que o painel tenha acabado de atualizar
+server.set('ficha', '{"name":"A","quizAnswers":{}}');
+await storage.listStudentSummaries('senha');
+server.set('ficha', '{"name":"A","quizAnswers":{"0":{"opt":1}}}');
+assert.deepEqual((await storage.listStudentSummaries('senha'))[0].quizAnswers, {}, 'leitura comum reaproveita a cópia recente');
+assert.deepEqual((await storage.listStudentSummaries('senha', { fresh: true }))[0].quizAnswers, { 0: { opt: 1 } }, 'o pódio vê a última resposta');
+console.log('✅ o pódio do quiz não usa a cópia recente das fichas');

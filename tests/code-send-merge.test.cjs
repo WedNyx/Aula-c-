@@ -99,9 +99,9 @@ class Program
   await pageT.waitForTimeout(500);
   check('Professor recebe confirmação de envio', (await pageT.locator('text=/Código da turma enviado/').count()) > 0);
 
-  // espera o tick() do aluno (a cada 12s) detectar o codesend e mesclar via IA
+  // espera o tick() do aluno (a cada 20s) detectar o codesend e mesclar via IA
   // Espera pelo RESULTADO que fica (o codesend: aplicado e apagado do banco), não pela mensagem do
-  // Nyx: ela some depois de 5s e o aluno só confere a cada 12s, então o teste às vezes chegava tarde
+  // Nyx: ela some depois de 5s e o aluno só confere a cada 20s, então o teste às vezes chegava tarde
   // demais pra ver a mensagem mesmo com a mesclagem tendo funcionado (falhava ~2 de cada 3 vezes).
   const deadline = Date.now() + 40000;
   while (kvStore.has('codesend:matutino:AlunoCodigo') && Date.now() < deadline) await pageS.waitForTimeout(500);

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, Play, Sparkles, Hand, Users, Send, Timer, FileCode2, Plus, Megaphone } from "lucide-react";
 import { VSEditor } from "../components/CodeEditor.jsx";
 import { Avatar } from "../components/Avatar.jsx";
-import { NyxPrismaOrbital } from "../components/NyxPrismaOrbital.jsx";
+import { NyxDisplay } from "../components/NyxDisplay.jsx";
 import { ALUNOS, CODIGO_INICIAL, MISSAO } from "./dados.js";
 import { useAviso } from "./Prototipo.jsx";
 
@@ -134,7 +134,7 @@ export function AulaAoVivo({ irPara }) {
 
       <aside className="coluna-nyx" aria-label="Nyx e a turma">
         <div className="vidro">
-          <div className="nyx-caixa"><NyxPrismaOrbital state={nyx} size={150} /></div>
+          <div className="nyx-caixa"><NyxDisplay state={nyx} size={150} /></div>
           <div className="balao-nyx" role="status" style={{ marginTop: 12 }}>{falaNyx}</div>
         </div>
         <div className="vidro acoes-coluna">

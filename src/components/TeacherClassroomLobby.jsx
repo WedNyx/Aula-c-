@@ -13,7 +13,7 @@ export function TeacherClassroomLobby({ teacherAuth, turmas, shiftFilter = 'all'
   }, [teacherAuth])
   useEffect(() => {
     refresh()
-    const timer = window.setInterval(refresh, 5000)
+    const timer = window.setInterval(refresh, 10000)
     const visible = () => document.visibilityState === 'visible' && refresh()
     document.addEventListener('visibilitychange', visible)
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }

@@ -68,14 +68,11 @@ const { launchBrowser, check, summary, mockRoutes, baseKvStore, loginNewStudent,
 
   // recarregar no meio da aula volta para o editor
   await page2.reload({ waitUntil: 'domcontentloaded' });
-  await page2.waitForTimeout(1500);
   // recarregar volta ao login; entra de novo com o mesmo perfil (a aba ainda é a mesma)
-  if (await page2.locator('text=Aluno').count()) {
-    await page2.click('text=Aluno');
-    await page2.waitForTimeout(500);
-    const denovo = page2.locator('text=Lia Souza').first();
-    if (await denovo.count()) { await denovo.click(); await page2.waitForTimeout(1500); }
-  }
+  await page2.click('text=Aluno');
+  await page2.locator('text=Lia Souza').first().click();
+  await page2.waitForSelector('.dashboard-sidebar-item', { state: 'attached' });
+  await page2.waitForTimeout(1500);
   await closeStudentOverlays(page2);
   await page2.waitForTimeout(600);
   if (process.env.FOTO) await page2.screenshot({ path: '/tmp/shots/reload.png' });

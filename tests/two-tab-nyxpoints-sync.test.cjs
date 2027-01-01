@@ -1,5 +1,5 @@
 // O aluno pode ter duas abas/dispositivos abertos ao mesmo tempo com o MESMO perfil (ex: celular
-// e computador da escola). O autosave periódico (tick() a cada 12s) sempre reescrevia o registro
+// e computador da escola). O autosave periódico (tick() a cada 20s) sempre reescrevia o registro
 // INTEIRO com a cópia local — se uma aba ganhasse pontos (duelo, torneio, bônus do chefão) enquanto
 // a outra aba ficava parada com o valor antigo em memória, a próxima vez que a aba parada salvasse
 // apagava silenciosamente os pontos que a outra tinha acabado de ganhar. Este teste simula essa
@@ -38,9 +38,9 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore } = require('./he
     phase: 'coding', lastSeen: Date.now(), nyxPoints: 45, nyxSpent: 0, score: null,
   }));
 
-  // espera o próximo autosave periódico desta aba (tick a cada 12s) — SEM esse merge, ele reescreveria
+  // espera o próximo autosave periódico desta aba (tick a cada 20s) — SEM esse merge, ele reescreveria
   // o registro inteiro com os 10 pts antigos que ainda estão na memória desta aba, apagando os 45
-  await page.waitForTimeout(13000);
+  await page.waitForTimeout(23000);
 
   const after = JSON.parse(kvStore.get('student:matutino:AlunoDuasAbas'));
   check('Depois do autosave: o servidor continua com os 45 pts da OUTRA aba (não foi sobrescrito de volta pra 10)',

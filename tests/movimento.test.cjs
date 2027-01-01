@@ -30,7 +30,9 @@ const rodando = (page, onde) => page.evaluate(s => document.getAnimations().filt
     await page.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.cinematic-intro');
     check('A abertura só mexe no que é leve', (await rodando(page, '.cinematic-intro')) > 10 && (await pesadas(page)).length === 0, JSON.stringify(await pesadas(page)));
+    check('O Nyx espera a abertura acabar para começar', (await page.locator('.login-nyx-panel .nyx-pronto').count()) === 0);
     await page.waitForSelector('.cinematic-intro', { state: 'detached', timeout: 7000 });
+    check('Depois da abertura o Nyx ganha vida', await page.waitForSelector('.login-nyx-panel .nyx-pronto canvas', { state: 'attached', timeout: 15000 }).then(() => true, () => false));
     check('Depois dela a tela de entrada aparece inteira', await page.waitForFunction(() => getComputedStyle(document.querySelector('.login-card')).opacity === '1', null, { timeout: 4000 }).then(() => true, () => false));
     await page.reload(); await page.waitForSelector('.login-card');
     check('Ela não repete na mesma sessão', (await page.locator('.cinematic-intro').count()) === 0);

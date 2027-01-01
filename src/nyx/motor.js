@@ -3,6 +3,7 @@ import { QUADRO, POSES } from './poses.js';
 import { FACE, EXPRESSOES, HUMOR, desenhaRosto } from './rosto.js';
 import { SKINS, desenhaEscudo } from './skins.js';
 import { Roupa } from './acessorios.js';
+import { IMAGENS } from './imagens.js';
 import { REACOES, posicao, clamp, suave } from './movimento.js';
 const { sin, cos, abs, PI, hypot } = Math, { w: W, h: H, chao: CHAO } = QUADRO;
 export const VISTA = { w: 560, h: 580, x: 40, y: 132 };
@@ -16,6 +17,7 @@ let gl = null;
 function oficina() { // WebGL compartilhado
   if (gl) return gl;
   const tela = document.createElement('canvas'), g = tela.getContext('webgl', { premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true }); if (!g) throw new Error('sem WebGL');
+  tela.addEventListener('webglcontextlost', () => { gl = null; }); // a placa de vídeo reiniciou: o próximo desenho monta tudo de novo
   const P = g.createProgram();
   const V = 'attribute vec2 p,u;varying vec2 v;uniform vec2 r;void main(){v=u;gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0,1);}';
   // o rosto só aparece onde a telinha é preta: as mãos e a estrela continuam na frente dele
@@ -44,7 +46,7 @@ function oficina() { // WebGL compartilhado
 }
 export function preparaPose(pose, base) {
   const o = oficina();
-  return o.pedidos[pose] ||= Promise.all([carrega(base + `/${pose}.webp`), POSES[pose].b ? carrega(`${base}/${pose}-bracos.webp`) : null]).then(([c, b]) => { o.poses[pose] = { corpo: o.azuis(o.textura(c)), bracos: b && o.azuis(o.textura(b)) }; }).catch(e => { delete o.pedidos[pose]; throw e; });
+  return o.pedidos[pose] ||= Promise.all([carrega(`${base}/${pose}.webp${IMAGENS}`), POSES[pose].b ? carrega(`${base}/${pose}-bracos.webp${IMAGENS}`) : null]).then(([c, b]) => { o.poses[pose] = { corpo: o.azuis(o.textura(c)), bracos: b && o.azuis(o.textura(b)) }; }).catch(e => { delete o.pedidos[pose]; throw e; });
 }
 const faixa3 = l => new Float32Array(l.flatMap(rgb));
 
@@ -54,13 +56,17 @@ const CONFETE = ['#ffd76a', '#a78bfa', '#ff8fc4', '#5ee6f2', '#7df0a6'];
 
 export class Nyx {
   constructor(canvas, { base, skin = null, anel = true, humor = true } = {}) {
-    this.c = canvas; this.x = canvas.getContext('2d'); this.base = base; this.roupa = new Roupa(this); this.veste(skin); this.anel = anel; this.humor = humor; this.tinta = null; // humor: troca a cor das partes azuis
+    this.c = canvas; this.x = canvas.getContext('2d'); this.base = base; this.roupa = new Roupa(this); this.pronto = this.veste(skin); this.anel = anel; this.humor = humor; this.tinta = null; // humor: troca a cor das partes azuis
     this.o = oficina();
-    this.reacao = null; this.inicio = 0; this.T = 0; this.mola = { a: 0, v: 0 }; this.antes = null; this.rostoAtual = 'normal'; this.trocaRosto = -9; this.fixo = null; this.olhar = [0, 0];
+    this.reacao = null; this.inicio = 0; this.T = 0; this.mola = { a: 0, v: 0 }; this.antes = null; this.rostoAtual = 'normal'; this.trocaRosto = -9; this.fixo = null; this.olhar = [0, 0]; this.repouso = null; this.vindo = 'parado'; this.quieto = null;
   }
   /** gear: o que a loja guarda ({ skin, head, head2, face, ... }) ou só o nome da skin */
   veste(gear) { const q = gear && typeof gear === 'object' ? gear : { skin: gear }, skin = q.skin, pronta = this.roupa.troca(q); const S = this.S = SKINS[skin] || null; this.cor = S?.anel || '#68e8ff'; this.corpoS = S && faixa3(S.corpo); this.cristalS = S && typeof S.cristal !== 'function' ? faixa3(S.cristal) : null; return pronta; }
-  async reage(r) { const R = REACOES[r]; if (!R) return; this.pedida = r; await Promise.all([R.pose, ...(R.passos || []).map(p => p[1])].map(p => preparaPose(p, this.base))); if (this.pedida === r) { this.reacao = r; this.inicio = this.T; } }
+  async reage(r) { const R = REACOES[r]; if (!R) return; this.pedida = r; await Promise.all([R.pose, ...(R.passos || []).map(p => p[1])].map(p => preparaPose(p, this.base))); if (this.pedida === r) { this.vindo = this.pose || 'parado'; this.reacao = r; this.inicio = this.T; this.pedida = null; } }
+  /** encerra a reação atual com a mesma encolhida do fim normal */
+  solta() { this.pedida = null; if (this.reacao) this.inicio = Math.min(this.inicio, this.T - REACOES[this.reacao].dura + .13); }
+  /** um quadro só, sem movimento: modo calmo, miniaturas e computador fraco */
+  async retrato(pose = 'parado', rosto = 'normal') { this.pedida = null; const vez = this.vez = {}; await Promise.all([preparaPose(pose, this.base), this.pronto]); if (this.vez !== vez) return; this.quieto = { pose, rosto }; this.desenha(1); }
 
   leva(x, y, p, P) { // por onde cada ponto da imagem passa
     let q = [x, y]; const m = this.mola.a, T = this.T;
@@ -76,21 +82,23 @@ export class Nyx {
   pinta(cor, dt) { // as partes azuis mudam de cor aos poucos conforme o humor
     const H = this.humor ? HUMOR[cor] : null, z = this.tinta ||= { c: new Float32Array(9), forca: 0 }, k = 1 - Math.exp(-dt * 7);
     if (H) { const alvo = H.flatMap(rgb), f = z.forca < .04 ? 1 : k; for (let i = 0; i < 9; i++) z.c[i] += (alvo[i] - z.c[i]) * f; }
-    z.forca += ((H ? 1 : 0) - z.forca) * k;
+    z.forca += ((H ? 1 : 0) - z.forca) * (this.quieto ? 1 : k);
     const base = rgb(this.cor); this.corViva = `rgb(${base.map((v, i) => Math.round(255 * (v + (z.c[3 + i] * .8 + z.c[6 + i] * .2 - v) * z.forca))).join()})`;
   }
   malha(t, f) { const { g, uv, pts, n } = this.o; for (let i = 0; i < pts.length; i += 2) { const q = f(uv[i] * W, uv[i + 1] * H); pts[i] = q[0]; pts[i + 1] = q[1]; } g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, t.azul); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.bufferData(g.ARRAY_BUFFER, pts, g.DYNAMIC_DRAW); g.drawElements(g.TRIANGLES, n, g.UNSIGNED_SHORT, 0); }
 
   desenha(T) {
-    const dt = clamp(T - this.T, 0, .05); this.T = T; let t = T - this.inicio; if (this.reacao && t > REACOES[this.reacao].dura) { this.reacao = null; t = 0; }
-    const p = posicao(this.reacao, t, T), P = POSES[p.pose], X = this.o.poses[p.pose]; if (!X) return;
+    this.o = oficina(); const dt = clamp(T - this.T, 0, .05); this.T = T; let t = T - this.inicio; if (this.reacao && t > REACOES[this.reacao].dura) { this.reacao = null; t = 0; }
+    const Q = this.quieto, p = posicao(Q ? null : this.reacao, t, T, this.vindo); if (Q) { p.pose = Q.pose; p.rosto = Q.rosto; } else if (this.repouso && p.rosto === 'normal') p.rosto = this.repouso;
+    const P = POSES[p.pose], X = this.o.poses[p.pose]; if (!X) { preparaPose(p.pose, this.base).then(() => Q && this.quieto === Q && this.desenha(T)).catch(() => {}); return; } this.pose = p.pose;
+    if (Q) { this.rostoAtual = Q.rosto; this.proximo = null; this.trocaRosto = -9; this.boca = null; }
     // antena, orelhas e rabo chegam depois do corpo, puxados por uma mola
     const alvo = p.cabeca + p.inclina * 2 + p.x * .22 + p.giro, v = this.antes === null || !dt ? 0 : clamp((alvo - this.antes) / dt, -130, 130), vy = this.pulo === undefined || !dt ? 0 : clamp((p.pulo - this.pulo) / dt, -5, 5); this.antes = alvo; this.pulo = p.pulo;
     this.mola.v += (-this.mola.a * 120 - this.mola.v * 9 - v * 2.2 + vy * 16) * dt; this.mola.a = clamp(this.mola.a + this.mola.v * dt, -11, 11);
     // troca de expressão escondida numa piscada
     const querem = this.fixo || p.rosto; if (querem !== this.rostoAtual && T - this.trocaRosto > .16) { this.trocaRosto = T; this.proximo = querem; }
     const d = T - this.trocaRosto; if (this.proximo && d > .07) { this.rostoAtual = this.proximo; this.proximo = null; }
-    const pisca = T % 4.3, natural = pisca > 3.9 && pisca < 4.06 ? abs(pisca - 3.98) / .08 : 1, abre = Math.min(natural, d < .16 ? abs(d - .07) / .09 : 1);
+    const pisca = T % 4.3, natural = !this.leve && pisca > 3.9 && pisca < 4.06 ? abs(pisca - 3.98) / .08 : 1, abre = Math.min(natural, d < .16 ? abs(d - .07) / .09 : 1);
     // a boca acompanha a expressão aos poucos, em vez de pular de uma forma para outra
     const meta = EXPRESSOES[this.rostoAtual].boca; this.boca = this.boca && dt ? this.boca.map((v, i) => v + (meta[i] - v) * (1 - Math.exp(-dt * 16))) : [...meta];
     const boca = [...this.boca]; if (p.fala > 0) { boca[2] += p.fala * 8.5; boca[0] -= p.fala * 1.5; boca[1] -= p.fala * 2.5; }

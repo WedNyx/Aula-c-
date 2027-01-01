@@ -38,7 +38,7 @@ const NEW_ITEMS = [
 
   // layout: o robô fica de um lado (com os pontos ABAIXO dele) e os acessórios do outro lado —
   // confirma pela geometria que "pts" está embaixo do robô, não ao lado dele
-  const nyxBox = await page.locator('.pop svg').first().boundingBox();
+  const nyxBox = await page.locator('.pop .nyx-vivo').first().boundingBox();
   const ptsBox = await page.locator('text=/999 pts/').first().boundingBox();
   const firstItemBox = await page.locator('[data-item="touca"]').boundingBox();
   if (nyxBox && ptsBox && firstItemBox) {

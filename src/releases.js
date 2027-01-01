@@ -1,5 +1,30 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.22.0', title: 'O Nyx ganhou vida', date: '2027-01-01', changes: [
+    'O Nyx tem corpo novo, com mãos, e se mexe de verdade: acena, pensa, comemora, se preocupa, digita e até cochila.',
+    'As orelhas, a antena e o cristal mudam de cor quando ele pensa, acerta ou encontra um erro.',
+    'Ele reage à sua nota na atividade e na prova, e comemora com quem fica em 1º lugar no quiz.',
+    'As 7 aparências e os 52 acessórios foram refeitos para o corpo novo. O que você já comprou continua seu.',
+    'No modo calmo ele fica parado, e em computador fraco só se mexe nas reações.',
+    'Quiz ao vivo: quem entra na sala volta a aparecer na hora na tela do professor.',
+  ], highlights: [
+    'Clique no Nyx, clique duas ou três vezes, ou segure: cada toque tem uma resposta.',
+  ] },
+  { version: '1.21.3', title: 'Site mais leve para turmas grandes', date: '2027-01-01', changes: [
+    'O perfil com muito código guardado volta a ser salvo sem o aviso de "internet caiu".',
+    'O site conversa bem menos com o servidor: só envia e baixa o que mudou.',
+    'O painel do professor não repete mais a mesma consulta sem parar.',
+    'O registro de ações do professor guarda as mudanças, sem se encher de consultas automáticas.',
+  ], highlights: [
+    'Seu código é salvo com mais segurança, mesmo com muitas aulas guardadas.',
+  ] },
+  { version: '1.21.2', title: 'Backup completo e mais leve', date: '2026-12-31', changes: [
+    'O backup automático de toda madrugada agora guarda tudo. Antes, parava nas primeiras 1.000 informações do banco.',
+    'O backup lê só os dados da turma. Antes, relia também as 14 cópias antigas e gastava muito da cota do banco.',
+    'O botão Baixar backup completo avisa quando o arquivo não pôde ser baixado.',
+  ], highlights: [
+    'Os dados da turma têm uma cópia de segurança completa todo dia.',
+  ] },
   { version: '1.21.1', title: 'O presente do dia voltou', date: '2026-12-30', changes: [
     'O presente misterioso do dia agora aparece no Caderno, logo depois de enviar a atividade. Antes ele ficava em uma tela que não abria mais.',
     'Os pontos de todas as atividades do Caderno agora são guardados. Antes, só os da primeira atividade de cada aluno ficavam salvos.',

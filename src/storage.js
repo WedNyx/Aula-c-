@@ -55,7 +55,16 @@ function writtenSince(key, gen) {
   return false
 }
 
+// Última versão recebida de cada chave. O lote manda essas versões e o servidor só devolve o conteúdo
+// do que mudou ("same" = continua igual), então um aluno parado quase não gasta cota do banco.
+const conhecidas = new Map() // chave -> { rev, value }
+const listasDoLote = new Map() // prefixo -> { items, until }
+
 function cachedGet(body) {
+  if (body.action === 'list_with_values' && body.cached) {
+    const lista = listasDoLote.get(body.prefix)
+    return lista && lista.until >= Date.now() ? { items: lista.items } : null
+  }
   if (body.action !== 'get' || body.auth || body.fresh || !batchCache.size) return null
   const hit = batchCache.get(body.key)
   if (!hit) return null
@@ -67,6 +76,10 @@ function forgetCached(body) {
   writeGen++
   if (body.key) keyWriteGen.set(body.key, writeGen)
   if (body.prefix && body.action !== 'list_with_values') prefixWriteGen.set(body.prefix, writeGen)
+  if (body.action !== 'list_with_values') {
+    const alvo = String(body.key || body.prefix || '')
+    for (const p of [...listasDoLote.keys()]) if (alvo.startsWith(p) || (body.prefix && p.startsWith(alvo))) listasDoLote.delete(p)
+  }
   if (!batchCache.size) return
   if (body.key) batchCache.delete(body.key)
   if (body.prefix && body.action !== 'list_with_values') {
@@ -74,18 +87,33 @@ function forgetCached(body) {
   }
 }
 
-export async function prefetchKeys(keys, ttlMs) {
+// ttlMs: por quanto tempo as chaves valem sem nova consulta. Opções:
+//   ttlLongo + longas: chaves que têm um relógio próprio na tela e precisam durar até o próximo lote
+//   lists: { prefixo: ttl } listas que vão junto; presence: avisa que este aluno continua na sala
+// Devolve false se o lote falhou, ou { presence } com a resposta do servidor ao sinal de presença.
+export async function prefetchKeys(keys, ttlMs, { longas = [], ttlLongo = ttlMs, lists = {}, presence } = {}) {
   const unique = [...new Set(keys.filter(Boolean))]
   if (!batchSupported || !unique.length) return false
   const startGen = writeGen
+  const revs = {}
+  for (const k of unique) if (conhecidas.has(k)) revs[k] = conhecidas.get(k).rev
+  const enviadas = new Map(unique.filter(k => revs[k]).map(k => [k, conhecidas.get(k).value]))
+  const prefixos = Object.keys(lists)
   try {
-    const r = await kvCall({ action: 'mget', keys: unique })
-    const until = Date.now() + ttlMs
-    const values = r?.values || {}
+    const r = await kvCall({ action: 'mget', keys: unique, ...(enviadas.size ? { revs } : {}), ...(prefixos.length ? { lists: prefixos } : {}), ...(presence ? { presence } : {}) })
+    const agora = Date.now()
+    const values = { ...(r?.values || {}) }
+    for (const k of r?.same || []) if (enviadas.has(k)) values[k] = enviadas.get(k)
     for (const k of unique) {
-      if (Object.hasOwn(values, k) && !writtenSince(k, startGen)) batchCache.set(k, { value: values[k], until })
+      if (!Object.hasOwn(values, k) || writtenSince(k, startGen)) continue
+      batchCache.set(k, { value: values[k], until: agora + (longas.includes(k) ? ttlLongo : ttlMs) })
+      if (r?.revs?.[k]) conhecidas.set(k, { rev: r.revs[k], value: values[k] })
+      else conhecidas.delete(k)
     }
-    return true
+    for (const p of prefixos) {
+      if (r?.lists?.[p] && ![...keyWriteGen].some(([k, g]) => g > startGen && k.startsWith(p))) listasDoLote.set(p, { items: r.lists[p], until: agora + lists[p] })
+    }
+    return { presence: r?.presence }
   } catch (e) {
     // servidor ainda sem 'mget' (deploy antigo em cache): para de tentar nesta aba
     if (/KV error 400|KV error 404/.test(String(e?.message))) batchSupported = false
@@ -93,12 +121,12 @@ export async function prefetchKeys(keys, ttlMs) {
   }
 }
 
-export function clearBatchCache() { batchCache.clear() }
+export function clearBatchCache() { batchCache.clear(); conhecidas.clear(); listasDoLote.clear() }
 // só para os testes: o mesmo caminho de leitura/gravação que o app usa
 export const __kvForTests = (body) => kvCall(body)
 
 // chaves que mudam pelo professor e precisam chegar rápido (teclado travado, resumo, status da IA,
-// lembretes): o lote rápido roda a cada 6s com a aba visível
+// lembretes). Cada uma tem um relógio próprio na tela, que lê o que a batida trouxe
 export function studentFastKeys(shift) {
   return [
     keyboardLockKeyFor(shift), resumoTriggerKeyFor(shift), CLASS_REMINDERS_KEY, quizRoomKeyFor(shift),
@@ -106,7 +134,7 @@ export function studentFastKeys(shift) {
   ]
 }
 
-// tudo o que a batida de 12s lê (incluindo as três leituras do salvamento) + as chaves rápidas
+// tudo o que a batida do aluno lê (incluindo as três leituras do salvamento) + as chaves rápidas
 export function studentTickKeys(shift, name) {
   return [
     ...studentFastKeys(shift),
@@ -116,6 +144,22 @@ export function studentTickKeys(shift, name) {
     inspectionKeyFor(shift, name), teacherCodeKey(shift), kbLaunchKeyFor(shift, name),
     supportKeyFor(shift, name), kickKeyFor(shift, name), scoreFixKeyFor(shift, name),
     codeSendKeyFor(shift, name), nameToKey(shift, name),
+  ]
+}
+
+// as três leituras que todo salvamento faz antes de gravar (ver persist em App.jsx)
+export function studentSaveKeys(shift, name) {
+  return [nameToKey(shift, name), TEACHER_META_KEY, inspectionKeyFor(shift, name)]
+}
+export function studentKey(shift, name) { return nameToKey(shift, name) }
+export const partnerListPrefix = (shift) => `${PARTNER_PREFIX}${shift || 'sem-turno'}:`
+export const CLASS_POINTS_PREFIX = STUDENT_SUMMARY_PREFIX
+
+// o que o painel do professor acompanha o tempo todo e não precisa de senha: vai num pedido só
+export function teacherPanelKeys(turmaIds) {
+  return [
+    ...turmaIds.map(keyboardLockKeyFor), CLASS_REMINDERS_KEY,
+    AI_HEALTH_KEY, aiHealthProviderKey('gemini'), aiHealthProviderKey('nvidia'), aiHealthProviderKey('laguna'),
   ]
 }
 
@@ -206,7 +250,15 @@ function resetFlagKey(shift) {
 
 export async function saveStudent(shift, name, data) {
   try {
-    const r = await kvCall({ action: 'set', key: nameToKey(shift, name), value: JSON.stringify(data) })
+    const key = nameToKey(shift, name)
+    const r = await kvCall({ action: 'set', key, value: JSON.stringify(data) })
+    // o servidor diz a versão nova e só o que ele guardou de diferente: a próxima batida não precisa
+    // baixar de volta o perfil que acabou de sair daqui
+    if (r.ok === true && r.rev) {
+      const guardado = { ...JSON.parse(JSON.stringify(data)), ...(r.patch || {}) }
+      for (const campo of r.removed || []) delete guardado[campo]
+      conhecidas.set(key, { rev: r.rev, value: JSON.stringify(guardado) })
+    }
     return r.ok === true
   } catch { return false }
 }
@@ -687,7 +739,8 @@ export async function getCheckin(shift, name, dateStr) {
 // massa exige a senha do professor (o registro individual de cada aluno continua livre)
 export async function listCheckinsForDate(dateStr, auth) {
   try {
-    const r = await kvCall({ action: 'list_with_values', prefix: CHECKIN_PREFIX, auth })
+    // só os de hoje saem do banco (antes vinham os de todos os dias, e o navegador jogava fora)
+    const r = await kvCall({ action: 'list_with_values', prefix: CHECKIN_PREFIX, suffix: `:${dateStr}`, auth })
     const map = {}
     for (const item of r.items || []) {
       if (!item.key.endsWith(`:${dateStr}`)) continue
@@ -770,10 +823,16 @@ export async function listStudents(auth) {
 // Atualização leve do monitoramento: o perfil completo é carregado só na abertura; durante a aula
 // trafegam apenas os campos pequenos que mudam ao vivo.
 let studentSummariesCache = { at: 0, data: [], pending: null }
-export async function listStudentSummaries(auth) {
+// cached: serve a cópia que veio no lote da batida (usada só na soma de pontos da turma)
+export async function listStudentSummaries(auth, { cached = false, fresh = false } = {}) {
   const now = Date.now()
-  if (now - studentSummariesCache.at < 1500) return studentSummariesCache.data
-  if (studentSummariesCache.pending) return studentSummariesCache.pending
+  if (cached) {
+    const lista = cachedGet({ action: 'list_with_values', cached: true, prefix: STUDENT_SUMMARY_PREFIX })
+    if (lista) return lista.items.map(item => { try { return JSON.parse(item.value) } catch { return null } }).filter(Boolean)
+  }
+  // fresh: nem a cópia de 1,5 s nem um pedido que já estava a caminho servem (pódio do quiz)
+  if (!fresh && now - studentSummariesCache.at < 1500) return studentSummariesCache.data
+  if (!fresh && studentSummariesCache.pending) return studentSummariesCache.pending
   studentSummariesCache.pending = (async () => {
     try {
       const r = await kvCall({ action: 'list_with_values', prefix: STUDENT_SUMMARY_PREFIX, auth })
@@ -1065,9 +1124,9 @@ export async function setPartner(shift, helpedName, data) {
 export async function clearPartner(shift, helpedName) {
   try { await kvCall({ action: 'delete', key: partnerKeyFor(shift, helpedName) }) } catch {}
 }
-export async function listPartners(shift) {
+export async function listPartners(shift, { cached = false } = {}) {
   try {
-    const r = await kvCall({ action: 'list_with_values', prefix: `${PARTNER_PREFIX}${shift || 'sem-turno'}:` })
+    const r = await kvCall({ action: 'list_with_values', prefix: partnerListPrefix(shift), ...(cached ? { cached: true } : {}) })
     return (r.items || [])
       .map(item => { try { return JSON.parse(item.value) } catch { return null } })
       .filter(Boolean)
