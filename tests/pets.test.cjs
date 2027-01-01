@@ -38,50 +38,62 @@ const RAIZ = path.resolve(__dirname, '..');
   }
 
   const browser = await launchBrowser();
-  const abre = async (opcoes = {}) => {
+  const pausa = ms => new Promise(r => setTimeout(r, ms));
+  const abre = async (rotulo, opcoes = {}) => {
     const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, ...opcoes })).newPage();
-    const kv = baseKvStore(), erros = await mockRoutes(page, kv);
+    const erros = await mockRoutes(page, baseKvStore());
     await page.goto('http://localhost:4173/', { waitUntil: 'domcontentloaded' });
     await page.locator('text=Aluno').first().click();
     await page.locator('input[placeholder="Seu nome completo"]').fill('Aluno Ficticio');
     await page.click('button:has-text("Avançar")');
     await page.click('button:has-text("Escolher meu companheiro")');
-    await page.locator('.avatar-pet-grid button:has-text("Gato")').click();
-    return { page, kv, erros };
+    await page.locator(`.avatar-pet-grid button:has-text("${rotulo}")`).click();
+    return { page, erros };
   };
-  const { page, erros } = await abre();
-  const baixados = new Set(); page.on('requestfinished', q => { const m = q.url().match(/\/pets\/gato\/([\w-]+)\.webp/); if (m) baixados.add(m[1]); });
-  check('o gato aparece animado na escolha do companheiro', await page.locator('.avatar-studio-stage .pet-animado-pronto canvas').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
-  for (let i = 0; i < 7; i++) { await page.locator('.avatar-studio-pet-toque').click(); await page.waitForTimeout(350); }
-  await page.waitForTimeout(400);
-  const esperados = ['lambendo', 'espreguica', 'cacando', 'dormindo', 'triste'];
-  check('tocar no gato passa por todas as reações', esperados.every(n => baixados.has(n)), [...baixados].join(', '));
-  await page.locator('.avatar-pet-grid button:has-text("Cachorro")').click(); await page.waitForTimeout(300);
-  check('trocar de pet remove a animação', await page.locator('.avatar-studio-stage .pet-animado').count() === 0 && await page.locator('.avatar-studio-stage .avatar-studio-pet').count() === 1);
-  check('nenhum erro de JS na escolha', erros.length === 0, erros.slice(0, 3).join(' | '));
+  // desenhos: os que só aparecem quando a pessoa passa por todas as reações
+  const NO_SITE = [
+    { id: 'gato', rotulo: 'Gato', desenhos: ['lambendo', 'espreguica', 'cacando', 'dormindo', 'triste'] },
+    { id: 'cachorro', rotulo: 'Cachorro', desenhos: ['latindo', 'patinha', 'curioso', 'brincar', 'dormindo', 'triste'] },
+  ];
+  check('todo pet animado é testado no site', Object.keys(PETS_ANIMADOS).every(id => NO_SITE.some(p => p.id === id)));
 
-  const calmo = await abre({ reducedMotion: 'reduce' });
-  await calmo.page.waitForTimeout(800);
-  check('com menos movimento, fica o retrato parado', await calmo.page.locator('.pet-animado canvas').count() === 0 && await calmo.page.locator('.avatar-studio-stage .pet-animado img').isVisible());
+  await Promise.all(NO_SITE.map(async ({ id, rotulo, desenhos }) => {
+    const { page, erros } = await abre(rotulo);
+    const baixados = new Set(); page.on('requestfinished', q => { const m = q.url().match(new RegExp(`/pets/${id}/([\\w-]+)\\.webp`)); if (m) baixados.add(m[1]); });
+    check(`${id}: aparece animado na escolha do companheiro`, await page.locator('.avatar-studio-stage .pet-animado-pronto canvas').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
+    for (let i = 0; i < 7; i++) { await page.locator('.avatar-studio-pet-toque').click(); await pausa(350); }
+    await pausa(400);
+    check(`${id}: tocar nele passa por todas as reações`, desenhos.every(n => baixados.has(n)), [...baixados].join(', '));
+    if (process.env.FOTO) { await pausa(7500); await page.screenshot({ path: `${process.env.FOTO}/${id}-escolha.png` }); }
+    await page.locator('.avatar-pet-grid button:has-text("Coelho")').click(); await pausa(300);
+    check(`${id}: trocar por um pet sem animação remove a animação`, await page.locator('.avatar-studio-stage .pet-animado').count() === 0 && await page.locator('.avatar-studio-stage .avatar-studio-pet').count() === 1);
+    check(`${id}: nenhum erro de JS na escolha`, erros.length === 0, erros.slice(0, 3).join(' | '));
+    await page.context().close();
 
-  // na aula: aluno que já tem o gato
-  const aula = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
-  const errosAula = await mockRoutes(aula, baseKvStore());
-  // o ajudante de login salva o perfil sem escolher pet: antes de salvar, escolhe o gato
-  await aula.addInitScript(() => document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b?.textContent.includes('Salvar meu perfil') && !window.__gato) { window.__gato = true; e.stopImmediatePropagation(); e.preventDefault(); [...document.querySelectorAll('.avatar-pet-grid button')].find(x => x.textContent.includes('Gato')).click(); setTimeout(() => b.click(), 200); } }, true));
-  await loginNewStudent(aula, 'Aluno Ficticio');
-  const perfil = aula.locator('.student-companion-tabs button:has-text("Meu perfil")');
-  if (!await perfil.isVisible()) await aula.locator('button:has-text("Entrar na aula"), button:has-text("Continuar a aula")').first().click();
-  await perfil.click();
-  check('na aula, "Meu perfil" mostra o gato animado', await aula.locator('.student-profile-stage .pet-animado-pronto canvas').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
-  const botao = aula.locator('.pet-vivo button');
-  await botao.focus(); await aula.keyboard.press('Enter');
-  check('o teclado também faz carinho, e aparece a fala', (await aula.locator('.pet-vivo-fala').textContent()).includes('carinho'));
-  if (process.env.FOTO) { await aula.waitForTimeout(1500); await aula.locator('.student-companion-card').screenshot({ path: `${process.env.FOTO}/aula.png` }); await aula.screenshot({ path: `${process.env.FOTO}/tela.png` }); }
-  await botao.dblclick();
-  check('dois toques mostram a reação especial', (await aula.locator('.pet-vivo-fala').textContent()).includes('reação especial'));
-  check('nenhum erro de JS na aula', errosAula.length === 0, errosAula.slice(0, 3).join(' | '));
-  if (process.env.FOTO) { await page.locator('.avatar-pet-grid button:has-text("Gato")').click(); await page.waitForTimeout(2600); await page.screenshot({ path: `${process.env.FOTO}/escolha.png` }); }
+    const calmo = await abre(rotulo, { reducedMotion: 'reduce' });
+    await pausa(800);
+    check(`${id}: com menos movimento, fica o retrato parado`, await calmo.page.locator('.pet-animado canvas').count() === 0 && await calmo.page.locator('.avatar-studio-stage .pet-animado img').isVisible());
+    await calmo.page.context().close();
+
+    // na aula: aluno que já tem este pet
+    const aula = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+    const errosAula = await mockRoutes(aula, baseKvStore());
+    // o ajudante de login salva o perfil sem escolher pet: antes de salvar, escolhe o pet
+    await aula.addInitScript(nome => document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b?.textContent.includes('Salvar meu perfil') && !window.__pet) { window.__pet = true; e.stopImmediatePropagation(); e.preventDefault(); [...document.querySelectorAll('.avatar-pet-grid button')].find(x => x.textContent.includes(nome)).click(); setTimeout(() => b.click(), 200); } }, true), rotulo);
+    await loginNewStudent(aula, 'Aluno Ficticio');
+    const perfil = aula.locator('.student-companion-tabs button:has-text("Meu perfil")');
+    if (!await perfil.isVisible()) await aula.locator('button:has-text("Entrar na aula"), button:has-text("Continuar a aula")').first().click();
+    await perfil.click();
+    check(`${id}: na aula, "Meu perfil" mostra o pet animado`, await aula.locator('.student-profile-stage .pet-animado-pronto canvas').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
+    const botao = aula.locator('.pet-vivo button');
+    await botao.focus(); await aula.keyboard.press('Enter');
+    check(`${id}: o teclado também faz carinho, e aparece a fala`, (await aula.locator('.pet-vivo-fala').textContent()).includes('carinho'));
+    if (process.env.FOTO) { await pausa(1500); await aula.locator('.student-companion-card').screenshot({ path: `${process.env.FOTO}/${id}-aula.png` }); }
+    await botao.dblclick();
+    check(`${id}: dois toques mostram a reação especial`, (await aula.locator('.pet-vivo-fala').textContent()).includes('reação especial'));
+    check(`${id}: nenhum erro de JS na aula`, errosAula.length === 0, errosAula.slice(0, 3).join(' | '));
+    await aula.context().close();
+  }));
 
   await browser.close();
   process.exit(summary('PETS ANIMADOS') ? 0 : 1);

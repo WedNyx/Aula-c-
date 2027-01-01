@@ -27,7 +27,7 @@ const { launchBrowser } = require('./helpers.cjs');
     await page.route('**/__pets-qa', route => route.fulfill({ contentType:'text/html', body:html }));
     await page.goto('http://localhost:4186/__pets-qa');
     await page.waitForSelector('.pet-controlled');
-    assert.equal(await page.locator('.pet-controlled').count(),15);
+    assert.equal(await page.locator('.pet-controlled').count(),14);
     await page.waitForFunction(() => [...document.querySelectorAll('.pet-controlled img')].every(i=>i.complete && i.naturalWidth>0));
     for (const card of await page.locator('[data-pet]').all()) {
       const name = await card.getAttribute('data-pet');
@@ -39,19 +39,19 @@ const { launchBrowser } = require('./helpers.cjs');
       await card.locator('.pet-action-special').waitFor({timeout:1500});
     }
     await page.evaluate(()=>window.renderPets('complete'));
-    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-complete').length===15);
+    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-complete').length===14);
     await page.waitForTimeout(2900);
-    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-idle').length===15);
+    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-idle').length===14);
     await page.evaluate(()=>window.renderPets('idle'));
     await page.waitForTimeout(50);
     await page.evaluate(()=>window.renderPets('complete'));
-    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-complete').length===15);
+    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-complete').length===14);
     await page.waitForTimeout(2900);
-    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-idle').length===15);
+    await page.waitForFunction(()=>document.querySelectorAll('.pet-action-idle').length===14);
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await page.locator('.pet-controlled').evaluateAll(els=>els.flatMap(el=>el.getAnimations({subtree:true})).length),0);
     if(process.env.PET_QA_SCREENSHOT) await page.screenshot({path:process.env.PET_QA_SCREENSHOT,fullPage:true});
     assert.deepEqual(errors,[]); assert.deepEqual(sprites,[]);
-    console.log('✓ 15 pets controlados: imagens, teclado, foco, duplo clique, conclusão, retorno, movimento reduzido e zero sheets');
+    console.log('✓ 14 pets controlados: imagens, teclado, foco, duplo clique, conclusão, retorno, movimento reduzido e zero sheets');
   } finally { if(browser) await browser.close(); await server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

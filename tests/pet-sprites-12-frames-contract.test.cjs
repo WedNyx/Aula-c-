@@ -29,9 +29,7 @@ assert.match(avatar, /file === "raposa"/, "raposa deve usar animação controlad
 assert.match(avatar, /pet-controlled-raposa/, "raposa deve preservar uma única arte estável");
 assert.ok(fs.existsSync("public/pets/raposa.webp"), "arte estável da raposa deve existir");
 assert.ok(fs.existsSync("public/pets/gato.webp"), "retrato do gato deve existir");
-assert.match(avatar, /file === "cachorro"/, "cachorro deve usar animação controlada");
-assert.match(avatar, /pet-controlled-cachorro/, "cachorro deve preservar uma única arte estável");
-assert.ok(fs.existsSync("public/pets/cachorro.webp"), "arte estável do cachorro deve existir");
+assert.ok(fs.existsSync("public/pets/cachorro.webp"), "retrato do cachorro deve existir");
 
 for (const pet of pets) {
   assert.match(avatar, new RegExp(`:\\"${pet}\\"`), `${pet} deve usar sprites`);
@@ -108,4 +106,4 @@ for (const state of states) {
 assert.match(theme, /prefers-reduced-motion: reduce\)\{\.pet-controlled-cogumelo,\.cogumelo-particles\{animation:none!important;transform:none!important/);
 assert.match(theme, /\.pet-controlled-cogumelo\{opacity:1!important/);
 assert.ok(theme.includes('.pet-companion-button *{pointer-events:none}'), 'o clique duplo precisa acertar sempre o botão, não o desenho recriado');
-console.log('✓ 15 pets controlados (o gato tem desenhos animados: tests/pets.test.cjs); nenhum pet usa sprites antigas');
+console.log('✓ 14 pets controlados (gato e cachorro têm desenhos animados: tests/pets.test.cjs); nenhum pet usa sprites antigas');

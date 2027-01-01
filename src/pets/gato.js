@@ -89,7 +89,7 @@ function posicao(acao, t, T) {
   const ol = T % 8.2;
   const p = {
     de: 'sentado', para: 'sentado', u: 1, x: 0, pulo: 0, aperta: 0, gira: 0, cabeca: 1.5 * sin(T * 0.85), cabX: 0, cabY: 0, orelhaE: -14 * treme(T, 6.1, 2.2), orelhaD: 14 * treme(T, 7.7, 5),
-    rabo: 15 * sin(T * 1.55), raboFase: 1.5, respira: sin(T * TAU / 3.2), pisca: piscada(T + 2), empina: 0, olhoX: 4.5 * (pulso(ol, 1.6, 1.75, 2.9, 3.05) - pulso(ol, 5, 5.15, 6.3, 6.45)), olhoY: 0, pupila: 0,
+    rabo: 15 * sin(T * 1.55), raboFase: 1.5, respira: sin(T * TAU / 3.2), pisca: piscada(T + 2), empina: 0, membro: 0, olhoX: 4.5 * (pulso(ol, 1.6, 1.75, 2.9, 3.05) - pulso(ol, 5, 5.15, 6.3, 6.45)), olhoY: 0, pupila: 0,
     rebola: 0, coracao: 0, sono: 0, miado: -1, confete: -1, brilho: -1, luz: null,
   };
   const caminho = CAMINHO[acao]; if (!caminho) return p;
@@ -147,4 +147,4 @@ const SITUACOES = {
   'mood:neutro': 'banho', 'mood:curioso': 'cacar', 'mood:ansioso': 'carinho', 'mood:cansado': 'dormir', 'mood:confuso': 'miar', 'mood:triste': 'triste', 'mood:dificil': 'triste',
 };
 
-export const GATO = { id: 'gato', poses: POSES, reacoes: REACOES, posicao, toques: TOQUES, situacoes: SITUACOES, sozinho: ['banho', 'espreguicar'] };
+export const GATO = { id: 'gato', poses: POSES, reacoes: REACOES, posicao, toques: TOQUES, situacoes: SITUACOES, sozinho: ['banho', 'espreguicar'], voz: [[0.45, 1.25], [1.66, 2.25]] };

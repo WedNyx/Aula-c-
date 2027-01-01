@@ -285,7 +285,6 @@ const PET_REACTIONS = {
   "🦉": { cls:"generic", text:"A coruja piscou: ela está prestando atenção em tudo!" },
   "🐺": { cls:"generic", text:"O lobo ficou alerta e pronto para acompanhar você!" },
   "🦊": { cls:"generic", text:"A raposa fez uma pose esperta e curiosa!" },
-  "🐶": { cls:"generic", text:"O cachorro abanou o rabinho todo animado!" },
   "🐰": { cls:"generic", text:"O coelho deu dois pulinhos de felicidade!" },
   "🦁": { cls:"generic", text:"O leão fez uma pose de guardião da jornada!" },
   "🐢": { cls:"generic", text:"A tartaruga avançou no ritmo certo: sem parar!" },
@@ -418,13 +417,6 @@ function PetControlado({ pet, name = "", context = "idle" }) {
             <span className="raposa-jump-sparkles" aria-hidden="true">✦ · ✧</span>
             <span className="raposa-hide-cloud" aria-hidden="true" />
             <img src="/pets/raposa.webp" alt="" draggable={false} />
-          </span>
-        ) : file === "cachorro" ? (
-          <span className="pet-controlled pet-controlled-cachorro" role="img" aria-label={petLabel}>
-            <span className="cachorro-paw" aria-hidden="true">●</span>
-            <span className="cachorro-run-ring" aria-hidden="true" />
-            <span className="cachorro-light-ball" aria-hidden="true" />
-            <img src="/pets/cachorro.webp" alt="" draggable={false} />
           </span>
         ) : file === "coelho" ? (
           <span className="pet-controlled pet-controlled-coelho" role="img" aria-label={petLabel}>
