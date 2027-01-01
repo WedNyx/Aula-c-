@@ -5,7 +5,7 @@ const display = fs.readFileSync("src/components/NyxDisplay.jsx", "utf8");
 const css = fs.readFileSync("src/redesign.css", "utf8");
 
 const checks = [
-  ["o Prisma Orbital é o corpo padrão do Nyx", display.includes("return <NyxPrismaOrbital") && !display.includes("StandardNyx")],
+  ["o NyxVivo é o corpo padrão do Nyx", display.includes("return <NyxVivo") && !display.includes("StandardNyx")],
   ["o painel possui abas separadas para Nyx e perfil", app.includes('setCompanionTab("nyx")') && app.includes('setCompanionTab("profile")')],
   ["as abas usam semântica acessível", app.includes('role="tablist"') && app.includes('role="tabpanel"') && app.includes("aria-selected")],
   ["o pet fica somente no painel do perfil", app.indexOf("<PetCompanion", app.indexOf('companionTab === "nyx"')) > app.indexOf('role="tabpanel" aria-label="Meu perfil"')],

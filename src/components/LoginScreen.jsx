@@ -130,7 +130,7 @@ export function Login({ onJoin, turmas }) {
         <div className="login-access-layout">
           <aside className="login-nyx-panel">
             <span className="login-step-number">{!role ? "01" : role==="teacher" ? "02" : newStudentStep===1 ? "02" : "03"}</span>
-            <NyxRobot state="idle" size={132} showName={false} />
+            <NyxRobot state="idle" reacao="acenar" size={132} showName={false} />
             <strong>Nyx</strong>
             <small>{!role ? "Escolha como deseja continuar" : role==="teacher" ? "Acesso ao painel do professor" : newStudentStep===1 ? "Escolha seu perfil ou faça seu cadastro" : "Personalize seu avatar"}</small>
           </aside>

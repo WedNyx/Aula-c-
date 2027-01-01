@@ -19,13 +19,13 @@ const SLOT_SECTIONS = [
 const secondKey = slot => `${slot}2`;
 const SLOT_LABELS = { head:"cabeça", face:"rosto", neck:"pescoço", hand:"órbita", shield:"escudo orbital", costas:"costas" };
 const SKIN_DESCRIPTIONS = {
-  skinPrismaOrbital: "Cristais prismáticos, feixes coloridos e um sistema orbital luminoso.",
+  skinPrismaOrbital: "Cristais que mudam de cor e lascas coloridas flutuando em volta.",
   skinOrbita: "Planetas e trajetórias animadas giram ao redor do Nyx.",
-  skinGuardiao: "Armadura, escudo e proteção dourada de um guardião lunar.",
-  skinAurora: "Cortinas suaves em ciano, violeta e rosa dançam atrás do Nyx, refletidas no cristal do peito.",
-  skinLuaNova: "Uma carapaça escura cercada por luas e estrelas discretas.",
-  skinMare: "Ondas, barbatanas, bolhas e uma cauda feita de água.",
-  skinConstelacao: "Mapas estelares e constelações brilhantes cobrem o Nyx.",
+  skinGuardiao: "Um hexágono de proteção e pequenos escudos dourados giram ao redor do Nyx.",
+  skinAurora: "Cortinas de luz verde, azul e violeta dançam atrás do Nyx.",
+  skinLuaNova: "O Nyx escuro como a noite, com uma lua enorme brilhando atrás.",
+  skinMare: "Um anel de água corre em volta do Nyx, cheio de bolhas.",
+  skinConstelacao: "Um mapa de constelações brilha atrás do Nyx, com pontinhos de estrela pelo corpo.",
 };
 const equippedInSlot = (gear, slot) => [gear?.[slot], gear?.[secondKey(slot)]].filter(Boolean);
 const hasItem = (gear, slot, item) => equippedInSlot(gear, slot).includes(item);
@@ -106,7 +106,7 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
           <div style={{ position: isNarrow ? "static" : "sticky", top:0, flex: isNarrow ? "1 1 100%" : "0 0 190px", zIndex:2 }}>
             <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:10, background:"#1e1533", border:`1px solid ${eggTalk ? eggTalk.color+"88" : "var(--borda)"}`, borderRadius:16, padding:16, transition:"border-color .3s", boxShadow:"0 10px 20px -6px rgba(3,5,16,.55)" }}>
               <div style={{ animation: eggTalk ? (eggTalk.kind === "pirata" ? "nyx-pirate-sway 2.2s ease-in-out infinite" : "nyx-spartan-idle 2.6s ease-in-out infinite") : "none" }}>
-                <NyxRobot state="ok" size={92} showName={false} gear={gear} />
+                <NyxRobot state="idle" reacao="sorrir" size={92} showName={false} gear={gear} />
               </div>
               <div style={{ textAlign:"center" }}>
                 <div style={{ color:"#fbbf24", fontWeight:900, fontSize:22 }}>💰 {wallet} pts</div>
@@ -146,7 +146,7 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
                             👁️
                           </button>
                           {item.slot === "skin"
-                            ? <NyxRobot state="ok" size={54} showName={false} gear={{ ...gear, skin:item.id }} />
+                            ? <NyxRobot state="idle" parado size={54} showName={false} gear={{ ...gear, skin:item.id }} />
                             : <div style={{ fontSize:30, filter: clickable?"none":"grayscale(1)" }}>{item.emoji}</div>}
                           <div style={{ color:"var(--texto)", fontSize:12.5, fontWeight:700, marginTop:6 }}>{item.label}</div>
                           {item.slot === "skin" && <div style={{ color:"#9d8fba", fontSize:10.5, lineHeight:1.35, marginTop:5 }}>{SKIN_DESCRIPTIONS[item.id]}</div>}
@@ -183,7 +183,7 @@ export function NyxShop({ wallet, spent = 0, owned, gear, onEquip, onBuy, onRefu
                 <h3 style={{ margin:0, fontSize:14, fontWeight:900, color:"var(--roxo)" }}>👁️ Prévia · como fica no Nyx</h3>
                 <button onClick={()=>setPreview(null)} aria-label="Fechar" type="button" className="fechar-janela">✕</button>
               </div>
-              <NyxRobot state="ok" size={110} showName={false} gear={{ ...gear, [preview.slot]: preview.id }} />
+              <NyxRobot state="idle" reacao="sorrir" size={110} showName={false} gear={{ ...gear, [preview.slot]: preview.id }} />
               <div style={{ color:"var(--texto)", fontWeight:800, fontSize:14.5, marginTop:8 }}>{preview.emoji} {preview.label}</div>
               {preview.slot === "skin" && <p style={{ color:"var(--texto-3)", fontSize:12, lineHeight:1.45, margin:"7px 0 0" }}>{SKIN_DESCRIPTIONS[preview.id]}</p>}
               <button onClick={()=>click(preview)} disabled={!clickable}
@@ -240,7 +240,7 @@ export function RetroOverlay({ name, stats, gear, onClose }) {
     <div onClick={advance} style={{ position:"fixed", inset:0, background:s.bg, transition:"background .6s ease", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1200, padding:20, cursor: s.last ? "default" : "pointer", overflow:"hidden" }}>
       <div key={step} className="pop" style={{ textAlign:"center", maxWidth:520, width:"100%" }}>
         <div style={{ animation:"nyx-float 3s ease-in-out infinite", display:"inline-block" }}>
-          <NyxRobot state="ok" size={s.last ? 110 : 76} showName={false} gear={gear} />
+          <NyxRobot state="idle" reacao={s.last ? "acenar" : "explicar"} size={s.last ? 110 : 76} showName={false} gear={gear} />
         </div>
         <div style={{ fontSize:44, lineHeight:1, margin:"8px 0" }}>{s.icon}</div>
         <h2 style={{ color:"#fff", fontSize:22, fontWeight:900, margin:"0 0 6px", textShadow:"0 2px 14px rgba(0,0,0,.4)" }}>{s.title}</h2>

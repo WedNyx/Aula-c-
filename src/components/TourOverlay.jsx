@@ -151,7 +151,7 @@ export function TourOverlay({ step, onNext, steps = TOUR_STEPS, canSpeak = false
         : <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.78)" }} />}
       <div className="pop" key={step} ref={caixaRef} style={{ position:"fixed", top:tipTop, left:tipLeft, width:340, maxWidth:"calc(100vw - 24px)", background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #c084fc66", borderRadius:16, padding:"14px 16px", boxShadow:"0 18px 50px rgba(0,0,0,.6)" }}>
         <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
-          <div style={{ flexShrink:0, marginTop:-6 }}><NyxRobot state="idle" size={46} showName={false} /></div>
+          <div style={{ flexShrink:0, marginTop:-6 }}><NyxRobot state="idle" reacao="explicar" size={64} showName={false} /></div>
           <div>
             <div style={{ fontWeight:800, color:"var(--texto)", fontSize:14.5 }}>{s.emoji} {s.title}</div>
             <p style={{ color:"var(--texto-2)", fontSize:13, lineHeight:1.6, margin:"6px 0 0" }}>{s.text}</p>

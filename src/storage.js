@@ -824,14 +824,15 @@ export async function listStudents(auth) {
 // trafegam apenas os campos pequenos que mudam ao vivo.
 let studentSummariesCache = { at: 0, data: [], pending: null }
 // cached: serve a cópia que veio no lote da batida (usada só na soma de pontos da turma)
-export async function listStudentSummaries(auth, { cached = false } = {}) {
+export async function listStudentSummaries(auth, { cached = false, fresh = false } = {}) {
   const now = Date.now()
   if (cached) {
     const lista = cachedGet({ action: 'list_with_values', cached: true, prefix: STUDENT_SUMMARY_PREFIX })
     if (lista) return lista.items.map(item => { try { return JSON.parse(item.value) } catch { return null } }).filter(Boolean)
   }
-  if (now - studentSummariesCache.at < 1500) return studentSummariesCache.data
-  if (studentSummariesCache.pending) return studentSummariesCache.pending
+  // fresh: nem a cópia de 1,5 s nem um pedido que já estava a caminho servem (pódio do quiz)
+  if (!fresh && now - studentSummariesCache.at < 1500) return studentSummariesCache.data
+  if (!fresh && studentSummariesCache.pending) return studentSummariesCache.pending
   studentSummariesCache.pending = (async () => {
     try {
       const r = await kvCall({ action: 'list_with_values', prefix: STUDENT_SUMMARY_PREFIX, auth })

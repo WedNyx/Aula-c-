@@ -7,7 +7,7 @@ import { ChevronRight, ArrowLeft, Play, Flame, Star } from "lucide-react";
 import { ItemIcon } from "./TituloJanela.jsx";
 export { ItemIcon };
 import { Avatar } from "./Avatar.jsx";
-import { NyxPrismaOrbital } from "./NyxPrismaOrbital.jsx";
+import { NyxDisplay } from "./NyxDisplay.jsx";
 import "../pecas.css";
 
 // uma frase por item, para o bloco explicar o que tem lá dentro
@@ -101,7 +101,7 @@ const DESCRICOES_GRUPO = {
 export function StudentHome({
   name, avatar, nyxPoints = 0, streak = 0, fileName = "Program.cs", lines = 0, hasCode = false,
   todayTopic, recap, turmaLabel, group = null, onBackHome, recentAchievements = [], releases = [],
-  onGoToClass, calm = false,
+  onGoToClass, calm = false, nyxGear,
 }) {
   const firstName = String(name || "").trim().split(/\s+/)[0] || "programador(a)";
   const frase = FRASES_NYX[new Date().getDate() % FRASES_NYX.length];
@@ -137,7 +137,7 @@ export function StudentHome({
             <button type="button" className={"botao primario" + (calm ? "" : " pulso")} onClick={onGoToClass}><Play size={16} aria-hidden="true" /> Ir para a aula</button>
           </div>
         </div>
-        <div className="nyx-heroi" aria-hidden="true"><NyxPrismaOrbital state="idle" size={150} showName={false} /></div>
+        <div className="nyx-heroi" aria-hidden="true"><NyxDisplay state="idle" reacao="chegar" size={150} showName={false} gear={nyxGear} /></div>
       </section>
 
       <div className="aviso-aula" role="status">

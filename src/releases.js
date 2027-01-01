@@ -1,5 +1,15 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.22.0', title: 'O Nyx ganhou vida', date: '2027-01-01', changes: [
+    'O Nyx tem corpo novo, com mãos, e se mexe de verdade: acena, pensa, comemora, se preocupa, digita e até cochila.',
+    'As orelhas, a antena e o cristal mudam de cor quando ele pensa, acerta ou encontra um erro.',
+    'Ele reage à sua nota na atividade e na prova, e comemora com quem fica em 1º lugar no quiz.',
+    'As 7 aparências e os 52 acessórios foram refeitos para o corpo novo. O que você já comprou continua seu.',
+    'No modo calmo ele fica parado, e em computador fraco só se mexe nas reações.',
+    'Quiz ao vivo: quem entra na sala volta a aparecer na hora na tela do professor.',
+  ], highlights: [
+    'Clique no Nyx, clique duas ou três vezes, ou segure: cada toque tem uma resposta.',
+  ] },
   { version: '1.21.3', title: 'Site mais leve para turmas grandes', date: '2027-01-01', changes: [
     'O perfil com muito código guardado volta a ser salvo sem o aviso de "internet caiu".',
     'O site conversa bem menos com o servidor: só envia e baixa o que mudou.',
