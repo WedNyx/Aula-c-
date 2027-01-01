@@ -2,6 +2,8 @@ import { useState } from "react";
 import { PERSONAGENS, personagemPorId } from "../personagens/lista.js";
 import { PersonagemAnimado } from "./PersonagemAnimado.jsx";
 import { AVATAR_OPTS, PET_FILES, avatarPresetSrc } from "./Avatar.jsx";
+import { PetAnimado } from "./PetAnimado.jsx";
+import { PETS_ANIMADOS } from "../pets/lista.js";
 import { normalizePetName, petNameFor, PET_NAME_LIMIT } from "../lib/classroomUpdates.js";
 
 export const AVATAR_3D_PRESETS = [
@@ -73,6 +75,10 @@ function AvatarPresetPanel({ selected, onSelect }) {
 
 function StudioPet({ pet }) {
   const file = PET_FILES[pet];
+  const [pedido, setPedido] = useState({ id:"carinho" });
+  const animado = PETS_ANIMADOS[file];
+  const proxima = () => setPedido(({ id }) => { const r = animado.reacoes; return { id:r[(r.findIndex(x=>x.id===id)+1)%r.length].id }; });
+  if (animado) return <button type="button" className="avatar-studio-pet-toque" title="Toque para ver outra reação" aria-label="Ver outra reação do pet" onClick={proxima}><PetAnimado key={file} id={file} pedido={pedido}/></button>;
   return file ? <img className="avatar-studio-pet" src={`/pets/${file}.webp`} alt=""/> : <span className="avatar-studio-pet-emoji">{pet}</span>;
 }
 
