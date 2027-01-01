@@ -13,9 +13,9 @@ const ROTULO_SKIN = {
 };
 // o que ele faz quando o estado muda, e com que rosto fica até mudar de novo
 const MOMENTO = { thinking: "analisar", success: "comemorar", error: "preocupar" };
-const REPOUSO = { success: "alegria", error: "preocupado", superfeliz: "alegria", comemorar: "alegria" };
+const REPOUSO = { success: "alegria", error: "preocupado", superfeliz: "alegria", comemorar: "alegria", sorrir: "sorrindo" };
 const PARADO = { thinking: ["pensando", "pensando"], success: ["parado", "sorrindo"], error: ["preocupado", "preocupado"] };
-const RETRATO = { digitar: ["notebook", "determinado"], procurar: ["lupa", "determinado"], superfeliz: ["estrela", "estrela"], triste: ["triste", "triste"], comemorar: ["comemorando", "alegria"], acenar: ["acenando", "sorrindo"], explicar: ["acenando", "sorrindo"] };
+const RETRATO = { digitar: ["notebook", "determinado"], procurar: ["lupa", "determinado"], superfeliz: ["estrela", "estrela"], triste: ["triste", "triste"], comemorar: ["comemorando", "alegria"], acenar: ["acenando", "sorrindo"], explicar: ["acenando", "sorrindo"], sorrir: ["parado", "sorrindo"] };
 const TOQUE = { single: "acenar", double: "girar", triple: "tonto", hold: "coracao" };
 const SEM_FIM = new Set(["digitar", "procurar", "explicar"]);
 const COCHILO = 4 * 60 * 1000;
@@ -118,7 +118,7 @@ export function NyxVivo({ state = "idle", size = 100, showName = true, gear, onI
   const aoCancelar = () => { clearTimeout(toque.current.segura); toque.current.longo = false; };
   useEffect(() => () => { clearTimeout(toque.current.conta); clearTimeout(toque.current.segura); }, []);
 
-  if (modo === "antigo") return <Suspense fallback={null}><NyxPrismaOrbital state={state} size={size} showName={showName} gear={gear} onInteract={onInteract} /></Suspense>;
+  if (modo === "antigo") return <Suspense fallback={null}><NyxPrismaOrbital state={state} size={size} showName={showName} gear={{ ...G, skin }} onInteract={onInteract} /></Suspense>;
 
   const botao = (parado || size < 60) && !onInteract ? { "aria-hidden": true } : {
     role: "button", tabIndex: 0, "aria-label": "Interagir com o Nyx", onPointerDown: aoApertar, onPointerUp: aoSoltar, onPointerCancel: aoCancelar, onPointerLeave: aoCancelar,

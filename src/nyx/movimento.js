@@ -13,7 +13,8 @@ export const REACOES = {
   superfeliz: { pose: 'estrela', dura: 4 }, preocupar: { pose: 'preocupado', dura: 3.2 }, triste: { pose: 'triste', dura: 4.4 }, dormir: { pose: 'dormindo', dura: 5.6 },
   procurar: { pose: 'lupa', dura: 4 }, digitar: { pose: 'notebook', dura: 4.4 }, chegar: { pose: 'voando', dura: 3, passos: [[0, 'voando'], [.95, 'chegando']] }, sair: { pose: 'voando', dura: 2 },
   coracao: { pose: 'parado', dura: 3 }, girar: { pose: 'parado', dura: 1.5 }, tonto: { pose: 'parado', dura: 2.6 },
-  analisar: { pose: 'pensando', dura: 1e6 }, cochilar: { pose: 'dormindo', dura: 1e6 }, // sem fim: só param com solta() susto: { pose: 'parado', dura: 2.2 }, sorrir: { pose: 'parado', dura: 2.6 },
+  analisar: { pose: 'pensando', dura: 1e6 }, cochilar: { pose: 'dormindo', dura: 1e6 }, // sem fim: só param com solta()
+  susto: { pose: 'parado', dura: 2.2 }, sorrir: { pose: 'parado', dura: 2.6 },
 };
 const TROCA = .13; // tempo encolhendo antes de trocar de pose
 

@@ -37,6 +37,9 @@ export function quizLeaderboard(room, students) {
     return { name: s.name, avatar: s.avatar, total };
   }).sort((a, b) => b.total - a.total);
 }
+
+// quem ficou em 1º: todos os empatados no topo, e ninguém quando a turma inteira zerou
+export const quizPrimeiros = board => board[0]?.total > 0 ? board.filter(p => p.total === board[0].total).map(p => p.name) : [];
 // tema pronto de fábrica: "O Jogo da Imitação" (25 perguntas fornecidas pelo professor em PDF) —
 // perguntas [Difícil] valem pontos em dobro, e as de Verdadeiro/Falso têm só 2 alternativas
 export const QUIZ_SEED_THEMES = [

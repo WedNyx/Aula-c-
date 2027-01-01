@@ -83,7 +83,7 @@ import { TeacherClassroomLobby } from "./components/TeacherClassroomLobby.jsx";
 import { classLinksFor } from "./lib/classLinks.js";
 import { musicForTurma } from "./lib/classMusic.js";
 import { GIFT_TIERS, rollGift } from "./lib/gifts.js";
-import { QUIZ_COLORS, QUIZ_QUESTION_SECONDS, QUIZ_TIMER_OPTIONS, quizSecsOf, quizPoints, makeQuizCode, quizLeaderboard, QUIZ_SEED_THEMES } from "./lib/quiz.js";
+import { QUIZ_COLORS, QUIZ_QUESTION_SECONDS, QUIZ_TIMER_OPTIONS, quizSecsOf, quizPoints, makeQuizCode, quizLeaderboard, quizPrimeiros, QUIZ_SEED_THEMES } from "./lib/quiz.js";
 import { LESSON_LIBRARY } from "./lib/lessonLibrary.js";
 import { nextLocalGuidedLesson } from "./lib/guidedLessons.js";
 
@@ -4655,8 +4655,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         } else {
           body = (
             <div style={{ textAlign:"center" }}>
-              <NyxRobot state="idle" reacao={room.primeiro && room.primeiro === studentName ? "superfeliz" : "acenar"} size={96} showName={false} gear={nyxGear} />
-              <h3 style={{ color:"var(--ouro-claro)", fontSize:22, margin:"8px 0 4px" }}>{room.primeiro && room.primeiro === studentName ? "Você ficou em 1º lugar!" : "Quiz encerrado!"}</h3>
+              <NyxRobot state="idle" reacao={room.primeiros?.includes(studentName) ? "superfeliz" : "acenar"} size={96} showName={false} gear={nyxGear} />
+              <h3 style={{ color:"var(--ouro-claro)", fontSize:22, margin:"8px 0 4px" }}>{room.primeiros?.includes(studentName) ? "Você ficou em 1º lugar!" : "Quiz encerrado!"}</h3>
               <p style={{ color:"var(--texto)", fontSize:16 }}>Você fez <b style={{ color:"#fbbf24" }}>{myTotal} pontos</b></p>
               <p style={{ color:"var(--texto-3)", fontSize:13, marginTop:8 }}>Olha no telão do professor pra ver o pódio! 🏆</p>
               <button onClick={leaveQuiz} style={{ ...styles.btn("#c084fc"), marginTop:16, padding:"11px 28px", fontSize:14 }}>Sair do quiz</button>
@@ -5155,7 +5155,7 @@ function TeacherView({ onLogout, teacherAuth }) {
   };
   const quizNextQuestion = async () => {
     const next = quizRoom.status === "lobby" ? 0 : quizRoom.qIndex + 1;
-    if (next >= quizRoom.questions.length) { await quizWrite({ ...quizRoom, status: "podium", primeiro: quizLeaderboard(quizRoom, students)[0]?.name || null }); return; }
+    if (next >= quizRoom.questions.length) { await quizWrite({ ...quizRoom, status: "podium", primeiros: quizPrimeiros(quizLeaderboard(quizRoom, students)) }); return; }
     await quizWrite({ ...quizRoom, status: "question", qIndex: next, startedAts: { ...quizRoom.startedAts, [next]: Date.now() } });
   };
   const quizReveal = async () => { await quizWrite({ ...quizRoom, status: "reveal" }); };

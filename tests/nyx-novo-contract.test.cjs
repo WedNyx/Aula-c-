@@ -29,4 +29,21 @@ assert.match(app, /reacao=\{reacaoDaNota\(examScore/); assert.match(le('src/comp
   assert.deepEqual([100, 90, 75, 74, 60, 59, 0].map(n => reacaoDaNota(n)), ['superfeliz', 'comemorar', 'comemorar', 'sorrir', 'sorrir', 'triste', 'triste']);
   assert.equal(reacaoDaNota(50, 50), 'superfeliz', 'prova de 5 questões vale 50'); assert.equal(reacaoDaNota(20, 50), 'triste'); assert.equal(reacaoDaNota(0, 0), 'triste');
   console.log('✓ a reação acompanha a nota');
+
+  // toda reação pedida por uma tela precisa existir de verdade (um comentário no meio da linha já apagou uma)
+  const { REACOES, posicao } = await import('data:text/javascript,' + encodeURIComponent(le('src/nyx/movimento.js')));
+  const telas = fs.readdirSync('src/components').map(f => 'src/components/' + f).concat('src/App.jsx').map(le).join('\n');
+  const usadas = new Set(['superfeliz', 'comemorar', 'sorrir', 'triste', 'analisar', 'preocupar', 'cochilar', 'girar', 'tonto', 'coracao']);
+  for (const [, trecho] of telas.matchAll(/reacao=(\{[^}]*\}|"\w+")/g)) for (const [, r] of trecho.matchAll(/"([a-z]+)"/g)) usadas.add(r);
+  for (const r of usadas) { assert.ok(REACOES[r]?.dura > 0, `a reação ${r} não existe`); }
+  assert.equal(posicao('sorrir', 1, 1).rosto, 'sorrindo');
+  assert.match(vivo, /sorrir: \["parado", "sorrindo"\]/, 'no modo calmo ele também sorri');
+  assert.match(vivo, /<NyxPrismaOrbital [^>]*gear=\{\{ \.\.\.G, skin \}\}/, 'sem placa de vídeo, a skin do aluno continua no lugar do aviso');
+  console.log(`✓ as ${usadas.size} reações usadas nas telas existem`);
+
+  const quiz = le('src/lib/quiz.js'), corte = quiz.slice(quiz.indexOf('export const quizPrimeiros')).split('\n')[0];
+  const { quizPrimeiros } = await import('data:text/javascript,' + encodeURIComponent(corte));
+  const p = (name, total) => ({ name, total });
+  assert.deepEqual(quizPrimeiros([p('A', 9), p('B', 9), p('C', 3)]), ['A', 'B']); assert.deepEqual(quizPrimeiros([p('A', 0), p('B', 0)]), []); assert.deepEqual(quizPrimeiros([]), []);
+  console.log('✓ empate no quiz comemora com todos, e turma zerada com ninguém');
 })().catch(e => { console.error(e.message); process.exit(1); });
