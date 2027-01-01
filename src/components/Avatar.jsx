@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { PETS_ANIMADOS } from "../pets/lista.js";
+import { PetVivo } from "./PetAnimado.jsx";
 import { createAvatar } from "@dicebear/core";
 import { bigSmile } from "@dicebear/collection";
 import { shade } from "../lib/colors.ts";
@@ -281,7 +283,6 @@ const PET_REACTIONS = {
   "🦉": { cls:"generic", text:"A coruja piscou: ela está prestando atenção em tudo!" },
   "🐺": { cls:"generic", text:"O lobo ficou alerta e pronto para acompanhar você!" },
   "🦊": { cls:"generic", text:"A raposa fez uma pose esperta e curiosa!" },
-  "🐱": { cls:"generic", text:"O gato se espreguiçou e ficou pertinho do avatar!" },
   "🐶": { cls:"generic", text:"O cachorro abanou o rabinho todo animado!" },
   "🐰": { cls:"generic", text:"O coelho deu dois pulinhos de felicidade!" },
   "🦁": { cls:"generic", text:"O leão fez uma pose de guardião da jornada!" },
@@ -311,7 +312,15 @@ const PET_CONTEXT_MESSAGES = {
   "mood:triste":"Ele ficou ao seu lado em silêncio.",
   "mood:dificil":"Ele decidiu não sair do seu lado hoje.",
 };
-export function PetCompanion({ pet, name = "", context = "idle" }) {
+const nomeDoPet = (pet, name) => String(name || "").trim().slice(0,48) || AVATAR_OPTS.pet.find(item => item.e === pet)?.label || "pet";
+export function PetCompanion(props) {
+  const file = PET_FILES[props.pet];
+  return PETS_ANIMADOS[file]
+    ? <PetVivo key={file} id={file} nome={nomeDoPet(props.pet, props.name)} apelido={props.name} situacao={props.context} falas={PET_CONTEXT_MESSAGES} />
+    : <PetControlado {...props} />;
+}
+// os pets que ainda não têm desenhos animados (src/pets/lista.js)
+function PetControlado({ pet, name = "", context = "idle" }) {
   const [reaction, setReaction] = useState(0);
   const [message, setMessage] = useState("");
   const [action, setAction] = useState("idle");
@@ -350,7 +359,7 @@ export function PetCompanion({ pet, name = "", context = "idle" }) {
     timerRef.current = setTimeout(() => { setMessage(""); setAction("idle"); }, kind === "special" ? 3000 : 2200);
   };
   const file = PET_FILES[pet];
-  const petLabel = String(name || "").trim().slice(0,48) || AVATAR_OPTS.pet.find(item => item.e === pet)?.label || "pet";
+  const petLabel = nomeDoPet(pet, name);
   return (
     <div className={`pet-companion-corner pet-${file || "generic"} pet-action-${action}`} data-tour="pet" title="Clique para interagir · clique duas vezes para a reação especial">
       {name && <span style={{position:"absolute",bottom:0,left:0,right:0,transform:"translateY(100%)",fontSize:12,color:"#eee",textAlign:"center",overflowWrap:"anywhere"}}>{petLabel}</span>}
@@ -407,14 +416,6 @@ export function PetCompanion({ pet, name = "", context = "idle" }) {
             <span className="raposa-jump-sparkles" aria-hidden="true">✦ · ✧</span>
             <span className="raposa-hide-cloud" aria-hidden="true" />
             <img src="/pets/raposa.webp" alt="" draggable={false} />
-          </span>
-        ) : file === "gato" ? (
-          <span className="pet-controlled pet-controlled-gato" role="img" aria-label={petLabel}>
-            <span className="gato-affection" aria-hidden="true">♥</span>
-            <span className="gato-purr-ring gato-purr-ring-one" aria-hidden="true" />
-            <span className="gato-purr-ring gato-purr-ring-two" aria-hidden="true" />
-            <span className="gato-sleep-mat" aria-hidden="true" />
-            <img src="/pets/gato.webp" alt="" draggable={false} />
           </span>
         ) : file === "cachorro" ? (
           <span className="pet-controlled pet-controlled-cachorro" role="img" aria-label={petLabel}>
