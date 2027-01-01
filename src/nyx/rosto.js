@@ -7,10 +7,11 @@ const CORES = { // [luz da tela, olho, borda do olho, boca]
   erro: ['#ff6b7a', '#ffe6e6', '#efa4aa', '#ffc4c8'], amor: ['#ff93c6', '#ffeef7', '#f0b6d8', '#ffc6e5'], festa: ['#ffd66e', '#fff8dc', '#ead9a2', '#ffe6a3'],
   sono: ['#8d7bff', '#dcd6ff', '#a99cff', '#bbaef3'], triste: ['#7fb4ff', '#e3edff', '#9dbcf0', '#b7cdf5'], foco: ['#68e8ff', '#eaf9ff', '#a3d8f0', '#bbaef3'],
 };
-// cor do corpo em cada humor: [sombra, cor, luz, quanto pinta o corpo]. As luzes (cristais, antena e anel) acompanham sempre.
+// O corpo é sempre roxo. Com o humor muda só o que é azul: bolinha da antena, orelhas, cristal do peito, olhos, anel e triângulos.
+// [sombra, cor, luz]
 export const HUMOR = {
-  acerto: ['#0b4638', '#1f9d6c', '#b9f7d6', .92], pensa: ['#754408', '#dd9a1c', '#fff0b4', .92], erro: ['#581024', '#cf364a', '#ffc6c6', .92],
-  amor: ['#641a50', '#d155a0', '#ffd5ed', .8], triste: ['#1a2a62', '#476cc0', '#cfe0ff', .7], festa: ['#754408', '#dd9a1c', '#fff0b4', 0],
+  acerto: ['#07694a', '#1fd48a', '#d3ffe8'], pensa: ['#a65f00', '#ffbd1f', '#fff5bd'], erro: ['#8c0e2e', '#ff3d54', '#ffd0d0'],
+  amor: ['#8f1d68', '#ff5fb0', '#ffdcf0'], triste: ['#17318c', '#3f74ea', '#c4dbff'], festa: ['#a65f00', '#ffbd1f', '#fff5bd'],
 };
 // boca: [meia largura, curva (+ sorri, - entristece), abertura, inclinação, onda]
 export const EXPRESSOES = {
@@ -72,6 +73,6 @@ export function desenhaRosto(c, e, visor) {
   const [w, curva, abre, inclina, onda] = e.boca || E.boca, Y = 37 - Math.max(0, curva) * .35, linha = (v, k) => Y + curva * (1 - v * v) + k * Math.sqrt(1 - v * v) - inclina * v + onda * sin(v * PI);
   c.beginPath(); for (let i = 0; i <= 20; i++) { const v = i / 10 - 1; c.lineTo(v * w, linha(v, 0)); }
   if (abre > .6) { for (let i = 20; i >= 0; i--) { const v = i / 10 - 1; c.lineTo(v * w, linha(v, abre)); } c.closePath(); c.fillStyle = '#1a1236'; c.fill(); }
-  c.strokeStyle = cor[3]; c.lineWidth = 3.4; c.stroke();
+  c.strokeStyle = CORES.calmo[3]; c.lineWidth = 3.4; c.stroke();
   if (E.lagrima) { c.fillStyle = '#bfe0ff'; for (const [l, d] of [[-1, 0], [1, .5]]) { const q = (e.t * .5 + d) % 1, y = 26 + q * q * 26; c.globalAlpha = Math.min(1, q * 6) * (1 - Math.max(0, q - .8) * 5); c.beginPath(); c.moveTo(l * 50, y - 8); c.quadraticCurveTo(l * 50 + 6, y + 4, l * 50, y + 5); c.quadraticCurveTo(l * 50 - 6, y + 4, l * 50, y - 8); c.fill(); } c.globalAlpha = 1; }
 }

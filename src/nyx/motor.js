@@ -17,9 +17,10 @@ function oficina() { // WebGL compartilhado
   const P = g.createProgram();
   const V = 'attribute vec2 p,u;varying vec2 v;uniform vec2 r;void main(){v=u;gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0,1);}';
   // o rosto só aparece onde a telinha é preta: as mãos e a estrela continuam na frente dele
-  const F = `precision highp float;varying vec2 v;uniform sampler2D s,f;uniform vec4 c;uniform vec2 d;uniform float k;uniform mat3 m,h;uniform vec2 q2;vec3 tinta(float l){return l<.2?h[0]*l/.2:l<.52?mix(h[0],h[1],(l-.2)/.32):mix(h[1],h[2],min(1.,(l-.52)/.34));}void main(){vec4 a=texture2D(s,v);vec2 q=v*vec2(${W}.,${H}.)-c.xy;q=vec2(q.x*d.x+q.y*d.y,-q.x*d.y+q.y*d.x)/c.zw+.5;
+  const F = `precision highp float;varying vec2 v;uniform sampler2D s,f;uniform vec4 c;uniform vec2 d;uniform float k;uniform mat3 m,h;uniform float q2;uniform vec4 o1,o2;uniform vec3 b1,b2;vec3 tinta(float l){return l<.4?h[0]*l/.4:l<.64?mix(h[0],h[1],(l-.4)/.24):mix(h[1],h[2],min(1.,(l-.64)/.28));}
+  float perto(vec2 p,vec4 o){vec2 d=o.zw-o.xy;return 1.-smoothstep(50.,57.,distance(p,o.xy+d*clamp(dot(p-o.xy,d)/max(dot(d,d),.001),0.,1.)));}float anil(vec2 p){vec4 t=texture2D(s,p);vec3 x=t.rgb/max(t.a,.004);return smoothstep(-.15,.13,x.g-x.r)*smoothstep(.02,.16,x.b-x.r)*step(.5,t.a);}float bola(vec2 p,vec3 b){return 1.-smoothstep(b.z-3.,b.z+2.,distance(p,b.xy));}void main(){vec4 a=texture2D(s,v);vec2 q=v*vec2(${W}.,${H}.)-c.xy;q=vec2(q.x*d.x+q.y*d.y,-q.x*d.y+q.y*d.x)/c.zw+.5;
   float viola=smoothstep(.0,.18,a.b-a.g)*smoothstep(-.02,.1,a.b-a.r);a.rgb=mix(a.rgb,clamp(m*a.rgb,0.,1.)*1.,viola);
-  vec3 pura=a.rgb/max(a.a,.004);float luzes=smoothstep(.34,.52,pura.g)*smoothstep(.04,.14,pura.b-pura.r);a.rgb=mix(a.rgb,tinta(dot(pura,vec3(.3,.3,.4)))*a.a,max(viola*q2.x,luzes*q2.y));
+  vec3 pura=a.rgb/max(a.a,.004);vec2 w=v*vec2(${W}.,${H}.);float lugar=max(max(perto(w,o1),perto(w,o2)),max(bola(w,b1),bola(w,b2)));float azul=0.;if(q2*lugar>.004){vec2 e=vec2(1./${W}.,1./${H}.);float n=anil(v)*2.;for(int i=0;i<8;i++){float g=float(i)*.7854;vec2 d=vec2(cos(g),sin(g))*e;n+=anil(v+d*3.)+anil(v+d*6.5)*.7;}azul=smoothstep(.12,.8,n/15.6)*smoothstep(.22,.42,pura.b);}a.rgb=mix(a.rgb,tinta(dot(pura,vec3(.3,.3,.4)))*a.a,azul*lugar*q2);
   if(k>.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 e=(q-.5)*2.;float dentro=1.-smoothstep(.86,1.05,pow(abs(e.x),3.2)+pow(abs(e.y),3.2));float preto=1.-smoothstep(.13,.21,max(a.r,max(a.g,a.b)));vec4 z=texture2D(f,q)*preto*dentro*a.a;a.rgb=a.rgb*(1.-z.a)+z.rgb;}gl_FragColor=a;}`;
   for (const [t, f] of [[g.VERTEX_SHADER, V], [g.FRAGMENT_SHADER, F]]) { const s = g.createShader(t); g.shaderSource(s, f); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); g.attachShader(P, s); }
   g.linkProgram(P); g.useProgram(P); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -29,7 +30,7 @@ function oficina() { // WebGL compartilhado
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), g.STATIC_DRAW); liga('u', new Float32Array(uv)); liga('p');
   const U = n => g.getUniformLocation(P, n), cara = document.createElement('canvas'); cara.width = FACE.w; cara.height = FACE.h;
   const textura = img => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b); if (img) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img); return t; };
-  gl = { tela, g, uv, n: ix.length, pts: new Float32Array(uv.length), u: { r: U('r'), c: U('c'), d: U('d'), k: U('k'), m: U('m'), h: U('h'), q2: U('q2'), s: U('s'), f: U('f') }, cara, caraX: cara.getContext('2d'), textura, caraT: textura(cara), pedidos: {}, poses: {} };
+  gl = { tela, g, uv, n: ix.length, pts: new Float32Array(uv.length), u: { r: U('r'), c: U('c'), d: U('d'), k: U('k'), m: U('m'), h: U('h'), q2: U('q2'), o1: U('o1'), o2: U('o2'), b1: U('b1'), b2: U('b2'), s: U('s'), f: U('f') }, cara, caraX: cara.getContext('2d'), textura, caraT: textura(cara), pedidos: {}, poses: {} };
   g.uniform2f(gl.u.r, VISTA.w, VISTA.h); g.uniform1i(gl.u.s, 0); g.uniform1i(gl.u.f, 1); return gl;
 }
 export function preparaPose(pose, base) {
@@ -48,8 +49,8 @@ const sorteio = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const CONFETE = ['#ffd76a', '#a78bfa', '#ff8fc4', '#5ee6f2', '#7df0a6'];
 
 export class Nyx {
-  constructor(canvas, { base, cor = '#68e8ff', matriz = matrizDeCor(), anel = true, humor = 'corpo' } = {}) {
-    this.c = canvas; this.x = canvas.getContext('2d'); this.base = base; this.cor = cor; this.matriz = matriz; this.anel = anel; this.humor = humor; this.tinta = null; // humor: 'corpo', 'luzes' ou 'nenhum'
+  constructor(canvas, { base, cor = '#68e8ff', matriz = matrizDeCor(), anel = true, humor = true } = {}) {
+    this.c = canvas; this.x = canvas.getContext('2d'); this.base = base; this.cor = cor; this.matriz = matriz; this.anel = anel; this.humor = humor; this.tinta = null; // humor: troca a cor das partes azuis
     this.o = oficina();
     this.reacao = null; this.inicio = 0; this.T = 0; this.mola = { a: 0, v: 0 }; this.antes = null; this.rostoAtual = 'normal'; this.trocaRosto = -9; this.fixo = null; this.olhar = [0, 0];
   }
@@ -66,11 +67,11 @@ export class Nyx {
   }
   corpo(q, p) { const c = [240, CHAO - 6]; q = gira(q[0], q[1], c, p.inclina * suave(CHAO, 250, q[1])); const sy = 1 + p.estica, sx = 1 - p.estica * .62; q = [240 + (q[0] - 240) * sx, CHAO + (q[1] - CHAO) * sy]; if (p.giro) q = gira(q[0], q[1], [240, 280], p.giro); return [q[0] + p.x + VISTA.x, q[1] - p.pulo * 92 + VISTA.y]; }
 
-  pinta(cor, dt) { // o corpo muda de cor aos poucos conforme o humor
-    const H = this.humor === 'nenhum' ? null : HUMOR[cor], z = this.tinta ||= { c: new Float32Array(9), corpo: 0, luzes: 0 }, k = 1 - Math.exp(-dt * 7);
-    if (H) { const alvo = H.slice(0, 3).flatMap(rgb), f = z.luzes < .04 ? 1 : k; for (let i = 0; i < 9; i++) z.c[i] += (alvo[i] - z.c[i]) * f; }
-    z.corpo += ((H && this.humor === 'corpo' ? H[3] : 0) - z.corpo) * k; z.luzes += ((H ? .9 : 0) - z.luzes) * k;
-    const base = rgb(this.cor); this.corViva = `rgb(${base.map((v, i) => Math.round(255 * (v + ((z.c[3 + i] * .6 + z.c[6 + i] * .4) - v) * z.luzes))).join()})`;
+  pinta(cor, dt) { // as partes azuis mudam de cor aos poucos conforme o humor
+    const H = this.humor ? HUMOR[cor] : null, z = this.tinta ||= { c: new Float32Array(9), forca: 0 }, k = 1 - Math.exp(-dt * 7);
+    if (H) { const alvo = H.flatMap(rgb), f = z.forca < .04 ? 1 : k; for (let i = 0; i < 9; i++) z.c[i] += (alvo[i] - z.c[i]) * f; }
+    z.forca += ((H ? 1 : 0) - z.forca) * k;
+    const base = rgb(this.cor); this.corViva = `rgb(${base.map((v, i) => Math.round(255 * (v + (z.c[3 + i] * .8 + z.c[6 + i] * .2 - v) * z.forca))).join()})`;
   }
   malha(t, f) { const { g, uv, pts, n } = this.o; for (let i = 0; i < pts.length; i += 2) { const q = f(uv[i] * W, uv[i + 1] * H); pts[i] = q[0]; pts[i + 1] = q[1]; } g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.bufferData(g.ARRAY_BUFFER, pts, g.DYNAMIC_DRAW); g.drawElements(g.TRIANGLES, n, g.UNSIGNED_SHORT, 0); }
 
@@ -91,10 +92,10 @@ export class Nyx {
     const { g, tela, u, caraX, cara, caraT } = this.o, E = Math.max(1, this.c.width / VISTA.w), w = Math.round(VISTA.w * E), h = Math.round(VISTA.h * E); if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
     desenhaRosto(caraX, { nome: this.rostoAtual, abre: clamp(abre), x: p.olhaX + this.olhar[0], y: p.olhaY + this.olhar[1], boca, t: T }, P.v);
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, caraT); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, cara);
-    g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.uniformMatrix3fv(u.m, false, this.matriz); g.uniformMatrix3fv(u.h, false, this.tinta.c); g.uniform2f(u.q2, this.tinta.corpo, this.tinta.luzes);
+    g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.uniformMatrix3fv(u.m, false, this.matriz); g.uniformMatrix3fv(u.h, false, this.tinta.c); g.uniform1f(u.q2, 0);
     const leva = (x, y) => this.leva(x, y, p, P); g.uniform1f(u.k, 0);
     if (X.bracos) this.malha(X.bracos, (x, y) => { const i = P.b[1] && x > 245 ? 1 : 0, o = P.b[i], k = this.corpo([o[0], o[1]], p), z = this.corpo(gira(x, y, o, p.braco[i]), p); return [z[0], z[1]]; });
-    g.uniform1f(u.k, 1); g.uniform4f(u.c, P.v[0], P.v[1], P.v[2], P.v[3]); g.uniform2f(u.d, cos(P.v[4] * RAD), sin(P.v[4] * RAD)); this.malha(X.corpo, leva);
+    g.uniform1f(u.k, 1); g.uniform1f(u.q2, this.tinta.forca); g.uniform4f(u.o1, ...P.o[0][0], ...P.o[0][1]); g.uniform4f(u.o2, ...P.o[1][0], ...P.o[1][1]); g.uniform3f(u.b1, ...(P.a ? [...P.a[1], 27] : [-99, -99, 1])); g.uniform3f(u.b2, ...(P.c || [-99, -99, 1])); g.uniform4f(u.c, P.v[0], P.v[1], P.v[2], P.v[3]); g.uniform2f(u.d, cos(P.v[4] * RAD), sin(P.v[4] * RAD)); this.malha(X.corpo, leva);
     const c = this.x, K = this.c.width / VISTA.w; c.setTransform(K, 0, 0, K, 0, 0); c.clearRect(0, 0, VISTA.w, VISTA.h); c.globalAlpha = 1 - p.some;
     const chao = CHAO + VISTA.y - 4, px = 240 + VISTA.x + p.x, longe = clamp(p.pulo), rs = (p.pose === 'dormindo' ? 150 : 92) * (1 - .35 * longe), G = c.createRadialGradient(0, 0, 4, 0, 0, rs); G.addColorStop(0, `rgba(4,2,16,${.5 - .25 * longe})`); G.addColorStop(1, 'rgba(4,2,16,0)');
     c.save(); c.translate(px, chao); c.scale(1, .17); c.fillStyle = G; c.beginPath(); c.arc(0, 0, rs, 0, 7); c.fill(); c.restore();
@@ -107,7 +108,7 @@ export class Nyx {
   orbita([cx, cy], T, p, frente, forca) { // anel de cristal que passa por trás e pela frente
     const c = this.x, R = 118, r = 31, tomba = (-9 + p.inclina * 1.3) * RAD, vel = p.pose === 'pensando' ? 1.7 : .9; c.save(); c.translate(cx, cy); c.rotate(tomba); c.lineCap = 'round';
     const N = 34; for (let i = 0; i < N; i++) { const a = (i / N) * 2 * PI + T * vel * .5, m = a + PI / N * .9, z = sin(a + .09); if ((z > 0) !== frente) continue; const lateral = suave(.1, .75, abs(cos(a))); c.globalAlpha = forca * (frente ? .8 * lateral : .5); if (c.globalAlpha < .03) continue; c.strokeStyle = this.corViva; c.lineWidth = 2 + z * .9; c.beginPath(); c.moveTo(cos(a) * R, sin(a) * r); c.lineTo(cos(m) * R, sin(m) * r); c.stroke(); }
-    [[0, 8], [2.2, 6], [4.1, 7]].forEach(([f, s], i) => { const a = T * vel + f, z = sin(a); if ((z > 0) !== frente) return; const k = s * (1.15 + z * .35), y = z * r - 5 * sin(T * 2 + i); c.save(); c.translate(cos(a) * R, y); c.rotate(T * 1.3 + i); c.globalAlpha = forca; c.shadowColor = this.corViva; c.shadowBlur = 10; const g = c.createLinearGradient(-k, -k, k, k); g.addColorStop(0, '#f1e6ff'); g.addColorStop(.5, '#a78bfa'); g.addColorStop(1, this.corViva); c.fillStyle = g; c.beginPath(); c.moveTo(0, -k * 1.25); c.lineTo(k * .85, k * .6); c.lineTo(-k * .85, k * .6); c.closePath(); c.fill(); c.restore(); });
+    [[0, 8], [2.2, 6], [4.1, 7]].forEach(([f, s], i) => { const a = T * vel + f, z = sin(a); if ((z > 0) !== frente) return; const k = s * (1.15 + z * .35), y = z * r - 5 * sin(T * 2 + i); c.save(); c.translate(cos(a) * R, y); c.rotate(T * 1.3 + i); c.globalAlpha = forca; c.shadowColor = this.corViva; c.shadowBlur = 10; const g = c.createLinearGradient(-k, -k, k, k); g.addColorStop(0, '#f1e6ff'); g.addColorStop(.3, '#a78bfa'); g.addColorStop(.62, this.corViva); g.addColorStop(1, this.corViva); c.fillStyle = g; c.beginPath(); c.moveTo(0, -k * 1.25); c.lineTo(k * .85, k * .6); c.lineTo(-k * .85, k * .6); c.closePath(); c.fill(); c.restore(); });
     c.restore(); c.globalAlpha = 1;
   }
   rastro(p, T) { const c = this.x, s = sorteio(5); const [x, y] = this.corpo([200, 300], p); for (let i = 0; i < 7; i++) { const d = s() * 90 - 45, l = 90 + s() * 120, o = .55 - i * .05; const g = c.createLinearGradient(x - l, 0, x, 0); g.addColorStop(0, '#68e8ff00'); g.addColorStop(1, i % 2 ? '#a78bfa' : '#68e8ff'); c.globalAlpha = o; c.strokeStyle = g; c.lineWidth = 3 + s() * 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - l - 20 * sin(T * 20 + i), y + d * 1.5 + 14); c.lineTo(x - 10, y + d); c.stroke(); } c.globalAlpha = 1; }
