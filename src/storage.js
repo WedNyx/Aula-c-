@@ -91,8 +91,18 @@ function forgetCached(body) {
 //   ttlLongo + longas: chaves que têm um relógio próprio na tela e precisam durar até o próximo lote
 //   lists: { prefixo: ttl } listas que vão junto; presence: avisa que este aluno continua na sala
 // Devolve false se o lote falhou, ou { presence } com a resposta do servidor ao sinal de presença.
-export async function prefetchKeys(keys, ttlMs, { longas = [], ttlLongo = ttlMs, lists = {}, presence } = {}) {
+//   codigo: código do aluno ainda não salvo, que pega carona no lote (a resposta volta em "codigo")
+const CHAVES_POR_LOTE = 40 // teto do servidor: acima disso ele recusava o pedido inteiro
+export async function prefetchKeys(keys, ttlMs, { longas = [], ttlLongo = ttlMs, lists = {}, presence, codigo } = {}) {
   const unique = [...new Set(keys.filter(Boolean))]
+  const nomesDasListas = Object.keys(lists)
+  if (unique.length > CHAVES_POR_LOTE || nomesDasListas.length > 12) {
+    const partes = Math.max(Math.ceil(unique.length / CHAVES_POR_LOTE), Math.ceil(nomesDasListas.length / 12))
+    const respostas = await Promise.all(Array.from({ length: partes }, (_, i) => prefetchKeys(
+      unique.length > i * CHAVES_POR_LOTE ? unique.slice(i * CHAVES_POR_LOTE, (i + 1) * CHAVES_POR_LOTE) : unique.slice(0, 1), ttlMs,
+      { longas, ttlLongo, lists: Object.fromEntries(nomesDasListas.slice(i * 12, (i + 1) * 12).map(p => [p, lists[p]])), ...(i ? {} : { presence, codigo }) })))
+    return respostas.every(Boolean) && respostas[0]
+  }
   if (!batchSupported || !unique.length) return false
   const startGen = writeGen
   const revs = {}
@@ -100,10 +110,15 @@ export async function prefetchKeys(keys, ttlMs, { longas = [], ttlLongo = ttlMs,
   const enviadas = new Map(unique.filter(k => revs[k]).map(k => [k, conhecidas.get(k).value]))
   const prefixos = Object.keys(lists)
   try {
-    const r = await kvCall({ action: 'mget', keys: unique, ...(enviadas.size ? { revs } : {}), ...(prefixos.length ? { lists: prefixos } : {}), ...(presence ? { presence } : {}) })
+    const r = await kvCall({ action: 'mget', keys: unique, ...(enviadas.size ? { revs } : {}), ...(prefixos.length ? { lists: prefixos } : {}), ...(presence ? { presence } : {}), ...(codigo ? { codigo } : {}) })
     const agora = Date.now()
     const values = { ...(r?.values || {}) }
     for (const k of r?.same || []) if (enviadas.has(k)) values[k] = enviadas.get(k)
+    // o servidor guardou o código que foi junto: a cópia daqui recebe só essa parte
+    if (codigo && r?.codigo?.encaixa && values[codigo.key]) {
+      const files = r.codigo.files || codigo.files
+      values[codigo.key] = JSON.stringify({ ...JSON.parse(values[codigo.key]), files, code: files[0]?.code || '', codeAt: r.codigo.at, codeVersaoAt: r.codigo.versaoAt })
+    }
     for (const k of unique) {
       if (!Object.hasOwn(values, k) || writtenSince(k, startGen)) continue
       batchCache.set(k, { value: values[k], until: agora + (longas.includes(k) ? ttlLongo : ttlMs) })
@@ -113,7 +128,7 @@ export async function prefetchKeys(keys, ttlMs, { longas = [], ttlLongo = ttlMs,
     for (const p of prefixos) {
       if (r?.lists?.[p] && ![...keyWriteGen].some(([k, g]) => g > startGen && k.startsWith(p))) listasDoLote.set(p, { items: r.lists[p], until: agora + lists[p] })
     }
-    return { presence: r?.presence }
+    return { presence: r?.presence, codigo: r?.codigo }
   } catch (e) {
     // servidor ainda sem 'mget' (deploy antigo em cache): para de tentar nesta aba
     if (/KV error 400|KV error 404/.test(String(e?.message))) batchSupported = false
@@ -187,7 +202,14 @@ async function kvCall(body) {
     try { const corpo = await resp.json(); detail = corpo?.error || ''; serverMessage = corpo?.message || '' } catch {}
     throw Object.assign(new Error(`KV error ${resp.status}${detail ? `: ${detail}` : ''}`), { serverMessage })
   }
-  return resp.json()
+  const r = await resp.json()
+  // leitura direta: a cópia do lote passa a valer isto, senão a próxima leitura traria o valor velho de volta
+  // (o teclado liberado travava de novo até a batida seguinte)
+  if (body.action === 'get' && body.fresh && !body.auth) {
+    const copia = batchCache.get(body.key)
+    if (copia) { keyWriteGen.set(body.key, ++writeGen); copia.value = r?.value ?? null }
+  }
+  return r
 }
 
 // tenta de novo (com uma pequena espera crescente) antes de desistir de verdade — uma falha
@@ -249,6 +271,10 @@ function resetFlagKey(shift) {
 }
 
 export async function saveStudent(shift, name, data) {
+  return (await saveStudentComResposta(shift, name, data)).ok
+}
+// devolve também o que o servidor decidiu sobre o código (ver decideCodigo em api/kv.js)
+export async function saveStudentComResposta(shift, name, data) {
   try {
     const key = nameToKey(shift, name)
     const r = await kvCall({ action: 'set', key, value: JSON.stringify(data) })
@@ -259,8 +285,36 @@ export async function saveStudent(shift, name, data) {
       for (const campo of r.removed || []) delete guardado[campo]
       conhecidas.set(key, { rev: r.rev, value: JSON.stringify(guardado) })
     }
-    return r.ok === true
-  } catch { return false }
+    return { ok: r.ok === true, codigo: r.codigo }
+  } catch { return { ok: false } }
+}
+// salva só o código, na hora. "saindo" deixa o navegador terminar o envio mesmo com a aba fechando
+export async function saveCodeNow(shift, name, codigo, { saindo = false } = {}) {
+  const body = { action: 'save_code', key: nameToKey(shift, name), codigo }
+  const texto = JSON.stringify(body)
+  forgetCached(body)
+  try {
+    // o navegador só aceita terminar depois pedidos de até 64 KB
+    const resp = await fetch('/api/kv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: texto, ...(saindo && new Blob([texto]).size < 60000 ? { keepalive: true } : {}) })
+    return resp.ok ? (await resp.json()).codigo || null : null
+  } catch { return null }
+  finally { forgetCached(body) }
+}
+const versoesKeyFor = (shift, name) => `versoes:${shift || 'sem-turno'}:${safeName(name)}`
+// versões anteriores do código, da mais nova para a mais velha. null = não deu para ler
+export async function getCodeVersions(shift, name) {
+  try {
+    const r = await kvCall({ action: 'get', key: versoesKeyFor(shift, name), fresh: true })
+    const lista = r.value ? JSON.parse(r.value) : []
+    return Array.isArray(lista) ? lista.filter(v => Array.isArray(v?.files) && v.files.length) : []
+  } catch { return null }
+}
+// renomear/mudar de turma: as versões acompanham o aluno (chamar antes de apagar o perfil antigo)
+export async function moveCodeVersions(de, para, auth) {
+  try {
+    const { value } = await kvCall({ action: 'get', key: versoesKeyFor(de.shift, de.name), fresh: true })
+    if (value) await kvCall({ action: 'set', key: versoesKeyFor(para.shift, para.name), value, auth })
+  } catch { /* sem as versões antigas o aluno continua com o código atual */ }
 }
 
 // strict: lança o erro em vez de devolver null, para quem precisa separar "sem conexão" de "não existe"
@@ -667,7 +721,7 @@ export async function patchStudent(shift, name, patch, auth) {
   try {
     const cur = await getStudent(shift, name, auth)
     if (!cur) return false
-    const r = await kvCall({ action: 'set', key: nameToKey(shift, name), value: JSON.stringify({ ...cur, ...patch }), auth })
+    const r = await kvCall({ action: 'set', key: nameToKey(shift, name), value: JSON.stringify({ ...cur, ...patch, ...(patch.files ? {} : { codeAge: null, codeBase: cur.codeAt || 0 }) }), auth }) // sem código no patch, não disputa com o que o aluno está digitando
     return r.ok === true
   } catch { return false }
 }
@@ -822,7 +876,7 @@ export async function listStudents(auth) {
 
 // Atualização leve do monitoramento: o perfil completo é carregado só na abertura; durante a aula
 // trafegam apenas os campos pequenos que mudam ao vivo.
-let studentSummariesCache = { at: 0, data: [], pending: null }
+const studentSummariesCache = new Map() // quem pediu -> { at, data, pending }
 // cached: serve a cópia que veio no lote da batida (usada só na soma de pontos da turma)
 export async function listStudentSummaries(auth, { cached = false, fresh = false } = {}) {
   const now = Date.now()
@@ -830,23 +884,27 @@ export async function listStudentSummaries(auth, { cached = false, fresh = false
     const lista = cachedGet({ action: 'list_with_values', cached: true, prefix: STUDENT_SUMMARY_PREFIX })
     if (lista) return lista.items.map(item => { try { return JSON.parse(item.value) } catch { return null } }).filter(Boolean)
   }
+  // a resposta do professor traz campos que a do aluno não traz: cada um com a sua cópia
+  const quem = auth ? `prof:${auth}` : 'aluno'
+  const copia = studentSummariesCache.get(quem) || { at: 0, data: [], pending: null }
+  studentSummariesCache.set(quem, copia)
   // fresh: nem a cópia de 1,5 s nem um pedido que já estava a caminho servem (pódio do quiz)
-  if (!fresh && now - studentSummariesCache.at < 1500) return studentSummariesCache.data
-  if (!fresh && studentSummariesCache.pending) return studentSummariesCache.pending
-  studentSummariesCache.pending = (async () => {
+  if (!fresh && now - copia.at < 1500) return copia.data
+  if (!fresh && copia.pending) return copia.pending
+  const pedido = (async () => {
     try {
       const r = await kvCall({ action: 'list_with_values', prefix: STUDENT_SUMMARY_PREFIX, auth })
       const data = (r.items || [])
         .map(item => { try { return JSON.parse(item.value) } catch { return null } })
         .filter(Boolean)
-      studentSummariesCache = { at: Date.now(), data, pending: null }
+      Object.assign(copia, { at: Date.now(), data })
       return data
     } catch {
-      studentSummariesCache.pending = null
       return []
-    }
+    } finally { if (copia.pending === pedido) copia.pending = null }
   })()
-  return studentSummariesCache.pending
+  copia.pending = pedido
+  return pedido
 }
 
 export async function checkReset(shift, joinedAt) {

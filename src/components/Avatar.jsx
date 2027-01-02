@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { PETS_ANIMADOS } from "../pets/lista.js";
+import { PetVivo } from "./PetAnimado.jsx";
 import { createAvatar } from "@dicebear/core";
 import { bigSmile } from "@dicebear/collection";
 import { shade } from "../lib/colors.ts";
+import { personagemPorId, arquivoDoPersonagem } from "../personagens/lista.js";
 
 // ════════════════════════════════════════════════════════════════════════════
 //  AVATAR (boneco personalizável)
@@ -40,8 +43,7 @@ export const AVATAR_OPTS = {
   ],
 };
 export const DEFAULT_AVATAR = { bg:"#c084fc", skin:"#ffd6c0", hair:"#2b2b2b", hairV:"shortHair", eyesV:"cheery", mouthV:"openedSmile", glassesV:"", pet:"", roupa:"", render3d:null };
-export const isAvatar25D = id => /^(masculino|feminino)-0[1-8]$/.test(id || "");
-export const avatarPresetSrc = id => `/${isAvatar25D(id) ? "avatar25d" : "avatar3d"}/presets/${id}.webp`;
+export const avatarPresetSrc = id => arquivoDoPersonagem(id, "retrato");
 
 
 // ── roupas e acessórios do avatar (escolhidos na criação do perfil) ──
@@ -242,6 +244,7 @@ export function Avatar({ cfg, size=72, animated=false }) {
   const uri = useMemo(() => "data:image/svg+xml;utf8," + encodeURIComponent(avatarSvg(draw)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const roupa = ROUPA_ITEMS.find(r => r.id && r.id === c.roupa);
   const uses3d = Boolean(c.render3d);
+  const personagem = personagemPorId(c.render3d); // no círculo pequeno aparece o rosto, não o corpo inteiro
   return (
     <div className={`avatar-pop${animated ? " avatar-idle" : ""}`} style={{ position:"relative", width:size, height:size, display:"inline-block", lineHeight:0, flexShrink:0 }}>
       <div style={{ width:size, height:size, borderRadius:"50%", overflow:"hidden", position:"relative", background:uses3d ? "radial-gradient(circle at 50% 35%,#36205c,#10091e 72%)" : `radial-gradient(circle at 50% 30%, ${shade(c.bg,0.25)}, ${c.bg} 58%, ${shade(c.bg,-0.25)})`, boxShadow:"0 2px 5px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.14)" }}>
@@ -252,7 +255,7 @@ export function Avatar({ cfg, size=72, animated=false }) {
           </svg>
         )}
         <img
-          src={uses3d ? avatarPresetSrc(c.render3d) : uri}
+          src={personagem ? arquivoDoPersonagem(personagem.id, "busto") : uri}
           width={size}
           height={size}
           alt=""
@@ -281,8 +284,6 @@ const PET_REACTIONS = {
   "🦉": { cls:"generic", text:"A coruja piscou: ela está prestando atenção em tudo!" },
   "🐺": { cls:"generic", text:"O lobo ficou alerta e pronto para acompanhar você!" },
   "🦊": { cls:"generic", text:"A raposa fez uma pose esperta e curiosa!" },
-  "🐱": { cls:"generic", text:"O gato se espreguiçou e ficou pertinho do avatar!" },
-  "🐶": { cls:"generic", text:"O cachorro abanou o rabinho todo animado!" },
   "🐰": { cls:"generic", text:"O coelho deu dois pulinhos de felicidade!" },
   "🦁": { cls:"generic", text:"O leão fez uma pose de guardião da jornada!" },
   "🐢": { cls:"generic", text:"A tartaruga avançou no ritmo certo: sem parar!" },
@@ -311,7 +312,15 @@ const PET_CONTEXT_MESSAGES = {
   "mood:triste":"Ele ficou ao seu lado em silêncio.",
   "mood:dificil":"Ele decidiu não sair do seu lado hoje.",
 };
-export function PetCompanion({ pet, name = "", context = "idle" }) {
+const nomeDoPet = (pet, name) => String(name || "").trim().slice(0,48) || AVATAR_OPTS.pet.find(item => item.e === pet)?.label || "pet";
+export function PetCompanion(props) {
+  const file = PET_FILES[props.pet];
+  return PETS_ANIMADOS[file]
+    ? <PetVivo key={file} id={file} nome={nomeDoPet(props.pet, props.name)} apelido={props.name} situacao={props.context} falas={PET_CONTEXT_MESSAGES} />
+    : <PetControlado {...props} />;
+}
+// os pets que ainda não têm desenhos animados (src/pets/lista.js)
+function PetControlado({ pet, name = "", context = "idle" }) {
   const [reaction, setReaction] = useState(0);
   const [message, setMessage] = useState("");
   const [action, setAction] = useState("idle");
@@ -350,7 +359,7 @@ export function PetCompanion({ pet, name = "", context = "idle" }) {
     timerRef.current = setTimeout(() => { setMessage(""); setAction("idle"); }, kind === "special" ? 3000 : 2200);
   };
   const file = PET_FILES[pet];
-  const petLabel = String(name || "").trim().slice(0,48) || AVATAR_OPTS.pet.find(item => item.e === pet)?.label || "pet";
+  const petLabel = nomeDoPet(pet, name);
   return (
     <div className={`pet-companion-corner pet-${file || "generic"} pet-action-${action}`} data-tour="pet" title="Clique para interagir · clique duas vezes para a reação especial">
       {name && <span style={{position:"absolute",bottom:0,left:0,right:0,transform:"translateY(100%)",fontSize:12,color:"#eee",textAlign:"center",overflowWrap:"anywhere"}}>{petLabel}</span>}
@@ -407,21 +416,6 @@ export function PetCompanion({ pet, name = "", context = "idle" }) {
             <span className="raposa-jump-sparkles" aria-hidden="true">✦ · ✧</span>
             <span className="raposa-hide-cloud" aria-hidden="true" />
             <img src="/pets/raposa.webp" alt="" draggable={false} />
-          </span>
-        ) : file === "gato" ? (
-          <span className="pet-controlled pet-controlled-gato" role="img" aria-label={petLabel}>
-            <span className="gato-affection" aria-hidden="true">♥</span>
-            <span className="gato-purr-ring gato-purr-ring-one" aria-hidden="true" />
-            <span className="gato-purr-ring gato-purr-ring-two" aria-hidden="true" />
-            <span className="gato-sleep-mat" aria-hidden="true" />
-            <img src="/pets/gato.webp" alt="" draggable={false} />
-          </span>
-        ) : file === "cachorro" ? (
-          <span className="pet-controlled pet-controlled-cachorro" role="img" aria-label={petLabel}>
-            <span className="cachorro-paw" aria-hidden="true">●</span>
-            <span className="cachorro-run-ring" aria-hidden="true" />
-            <span className="cachorro-light-ball" aria-hidden="true" />
-            <img src="/pets/cachorro.webp" alt="" draggable={false} />
           </span>
         ) : file === "coelho" ? (
           <span className="pet-controlled pet-controlled-coelho" role="img" aria-label={petLabel}>

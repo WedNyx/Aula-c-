@@ -2,13 +2,16 @@ import { TituloJanela } from "./components/TituloJanela.jsx";
 import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
+import { moveCodeVersions, saveCodeNow, saveStudentComResposta } from "./storage.js";
 import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys, studentSaveKeys, studentKey, partnerListPrefix, teacherPanelKeys, CLASS_POINTS_PREFIX } from "./storage.js";
 import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, getMusicLock, setMusicLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
 import { FONT, PAGE_BG, LIGHT_BG, SPARTAN_BG, customBg, pageBgFor } from "./lib/theme.ts";
 import { setSoundsCalm, playSound, setSoundsMuted, loadSoundsMuted, CONFETTI_COLORS, fireConfetti } from "./lib/sound.ts";
-import { codeBackupKey, saveCodeBackupLocal, loadCodeBackupLocal } from "./lib/codeBackup.ts";
+import { codeBackupKey, codeSig, decideBackup, gravaNoDisco, loadCodeBackup, saveCodeBackupLocal } from "./lib/codeBackup.ts";
+import { VersoesCodigo } from "./components/VersoesCodigo.jsx";
+import "./versoes.css";
 import { listPtVoices, bestPtVoice, useSpeech } from "./lib/speech.js";
 import { VoicePickerModal } from "./components/VoicePickerModal.jsx";
 import { ColorPickerModal } from "./components/ColorPickerModal.jsx";
@@ -21,6 +24,8 @@ import { NYX_ITEMS, DEFAULT_NYX_GEAR } from "./components/NyxRobot.jsx";
 import { NyxDisplay as NyxRobot } from "./components/NyxDisplay.jsx";
 import { reacaoDaNota } from "./nyx/nota.js";
 import { PerformanceChart } from "./components/PerformanceChart.jsx";
+import { PersonagemAnimado } from "./components/PersonagemAnimado.jsx";
+import { personagemPorId } from "./personagens/lista.js";
 import { DEFAULT_AVATAR, Avatar, AvatarPreview, AvatarControls, AvatarBuilder, PetCompanion } from "./components/Avatar.jsx";
 import { AvatarStudio3D } from "./components/AvatarStudio3D.jsx";
 import { AttendancePanel } from "./components/AttendancePanel.jsx";
@@ -28,7 +33,7 @@ import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
 import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
 import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
 import { ClassTopBar } from "./components/MesaAula.jsx";
-import { FileCode2, Plus, Ban, Music } from "lucide-react";
+import { FileCode2, Plus, Ban, Music, CloudCheck, HardDriveDownload, History } from "lucide-react";
 // tela do aluno guardada na aba (página inicial ou aula)
 const STUDENT_VIEW_KEY = "aula-csharp:tela-aluno";
 import { setAttendance } from "./storage.js";
@@ -606,6 +611,10 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // pelo persist() pra saber se o valor local é uma edição ainda não salva (mantém) ou só uma cópia
   // desatualizada de quando essa aba carregou (aí busca o mais recente antes de sobrescrever tudo)
   const lastSyncedRef = useRef({});
+  // 💾 código: o que o servidor já tem (sig), a versão dele (at) e quando o aluno mexeu pela última vez
+  const codigoRef = useRef({ sig:null, at:0, mexeu:0 });
+  const [codigoNoServidor, setCodigoNoServidor] = useState(true);
+  const [verVersoes, setVerVersoes] = useState(false);
   // "foto" do código no primeiro acesso do dia: o resumo da aula cobre só o que foi escrito DEPOIS dela
   const daySnapshotRef = useRef(null);
   // "foto" do código no momento em que o ÚLTIMO resumo foi gerado — se o professor passar mais
@@ -687,6 +696,42 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   const presencaRef = useRef(false); // o servidor aceitou o último sinal de presença
   // modo "batida": só grava se algo mudou (mudança só no código espera até 1 min, e fica guardada no
   // computador nesse meio tempo). Modo "saindo": grava na hora, se houver algo por gravar.
+  // código que o servidor ainda não tem (null = está tudo salvo)
+  const codigoPendente = useCallback(() => {
+    const c = codigoRef.current, files = stateRef.current.files;
+    if (c.sig == null || !files?.length || codeSig(files) === c.sig) return null;
+    return { key:studentKey(shift, studentName), files, codeAge:c.mexeu ? Math.max(0, Date.now() - c.mexeu) : 0, codeBase:c.at, codeKeep:c.troca === codeSig(files) };
+  }, [shift, studentName]);
+  // abre no editor um código mais novo que veio do servidor (outro computador, correção do professor)
+  const abreCodigoMaisNovo = useCallback((files, aviso) => {
+    stateRef.current = { ...stateRef.current, files, code:files[0]?.code || "" };
+    setFiles(files); setActive(0);
+    setRobotMsg(aviso); setRobotState("ok");
+    setTimeout(() => { setRobotMsg(""); setRobotState("idle"); }, 8000);
+  }, []);
+  // o servidor respondeu: anota o que ele tem e, se ele ficou com outro código, mostra esse
+  const confirmaCodigo = useCallback((resposta, enviados) => {
+    if (!resposta) return;
+    const c = codigoRef.current;
+    c.sig = codeSig(resposta.files || enviados); c.at = resposta.at || c.at;
+    if (resposta.files && codeSig(stateRef.current.files) === codeSig(enviados)) {
+      abreCodigoMaisNovo(resposta.files, "💾 Abri o código mais novo, que você salvou em outro computador. O que estava aqui ficou em Versões anteriores.");
+    }
+    const agora = stateRef.current.files || enviados, sujo = codeSig(agora) !== c.sig;
+    setCodigoNoServidor(!sujo);
+    saveCodeBackupLocal(shift, studentName, agora, { sujo, base:c.at, at:c.mexeu || Date.now() });
+  }, [shift, studentName, abreCodigoMaisNovo]);
+  // manda só o código, sem esperar a batida
+  const salvandoCodigoRef = useRef(null);
+  const salvaCodigoJa = useCallback(async (opcoes) => {
+    const pendente = codigoPendente();
+    if (!pendente) return true;
+    const sig = codeSig(pendente.files);
+    if (salvandoCodigoRef.current?.sig === sig) return salvandoCodigoRef.current.envio;
+    const envio = saveCodeNow(shift, studentName, pendente, opcoes).then(r => { confirmaCodigo(r, pendente.files); return !!r; }).finally(() => { salvandoCodigoRef.current = null; });
+    salvandoCodigoRef.current = { sig, envio };
+    return envio;
+  }, [shift, studentName, codigoPendente, confirmaCodigo]);
   const persist = useCallback(async (extra = {}, modo = null) => {
     if (modo === "saindo" && !salvoRef.current) return true;
     if (modo !== "batida") await prefetchKeys(studentSaveKeys(shift, studentName), 3000);
@@ -715,6 +760,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       meta = metaRes;
       const csNow = classStatus((meta.schedule || {})[shift] || {}, !!meta.allowWeekend || isSevenDayShift(shift));
       vistoriaOnly = csNow.configured && !csNow.open && insp;
+      // o aluno não mexeu aqui, mas o código mudou no servidor (ele está em outro computador)
+      const c = codigoRef.current;
+      if (latest?.files?.length && !extra.files && c.sig != null && !codigoPendente() && (latest.codeAt || 0) > c.at) {
+        const novos = latest.files.map(f => ({ name:f.name || "Program.cs", code:String(f.code || "").replace(/\r/g, "") }));
+        const mudou = codeSig(novos) !== c.sig;
+        c.sig = codeSig(novos); c.at = latest.codeAt;
+        if (mudou) { s.files = novos; s.code = novos[0]?.code || ""; abreCodigoMaisNovo(novos, "💾 Abri a versão mais nova do seu código."); }
+      }
       if (latest) {
         const applyIfUnedited = (field, setter, compareNorm = (v) => v, materialize = compareNorm) => {
           if (field in extra) return; // esta chamada já está escrevendo um valor novo de propósito
@@ -875,9 +928,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       const idade = Date.now() - salvo.at;
       const igual = tudo === salvo.tudo;
       const soCodigo = semCodigo === salvo.semCodigo;
-      if ((igual && idade < 10 * 60000) || (modo === "batida" && soCodigo && !igual && idade < 58000)) { setConnected(true); return true; }
+      const codigoSalvo = codeSig(perfil.files) === codigoRef.current.sig; // já foi, de carona na batida
+      if (((igual || (soCodigo && codigoSalvo)) && idade < 10 * 60000) || (modo === "batida" && soCodigo && !igual && idade < 58000)) { setConnected(true); return true; }
     }
-    const ok = await saveStudent(shift, studentName, perfil);
+    const c = codigoRef.current;
+    const mexeuNoCodigo = codeSig(perfil.files) !== c.sig;
+    const { ok, codigo } = await saveStudentComResposta(shift, studentName, c.sig == null ? perfil
+      : { ...perfil, codeBase:c.at, codeAge:mexeuNoCodigo ? (!extra.files && c.mexeu ? Math.max(0, Date.now() - c.mexeu) : 0) : null, codeKeep:!!extra.files || c.troca === codeSig(perfil.files) });
+    if (ok && c.sig != null) confirmaCodigo(codigo || { at:c.at }, perfil.files);
     if (ok) salvoRef.current = { tudo, semCodigo, at: Date.now() };
     if (ok) {
       const finalOf = (field, normalize) => normalize(field in extra ? extra[field] : s[field]);
@@ -895,7 +953,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     }
     setConnected(ok);
     return ok;
-  }, [studentName, shift]);
+  }, [studentName, shift, codigoPendente, confirmaCodigo, abreCodigoMaisNovo]);
 
   const saveAvatarProfile = async () => {
     if (avatarSaving) return;
@@ -1512,21 +1570,24 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             justifications: JSON.stringify(prev.justifications || {}),
           };
         }
-        // rede de segurança: se um backup local recente tem MAIS código do que o servidor, uma queda de
-        // conexão bem na hora de salvar deve ter perdido esse trecho — restaura e resalva pra reconciliar
+        // rede de segurança: se a cópia deste computador tem trabalho que o servidor nunca recebeu
+        // (a internet caiu, a bateria acabou), ela volta para o editor e é salva de novo
+        const doServidor = prev && Array.isArray(prev.files) && prev.files.length ? prev.files.map(f => ({ ...f, code:String(f.code||"").replace(/\r/g, "") }))
+          : [{ name:"Program.cs", code:typeof prev?.code === "string" ? prev.code.replace(/\r/g, "") : "" }];
+        codigoRef.current = { sig:codeSig(doServidor), at:prev?.codeAt || 0, mexeu:0 };
         try {
-          const backup = loadCodeBackupLocal(shift, studentName);
-          // janela de 24h: cobre até "a internet caiu no fim da aula e ele só voltou no dia seguinte"
-          // (a comparação de tamanho logo abaixo continua impedindo sobrescrever progresso mais novo)
-          const backupIsRecent = backup && (Date.now() - backup.at) < 24 * 60 * 60 * 1000;
-          if (alive && backupIsRecent && Array.isArray(backup.files) && backup.files.length) {
-            const serverFiles = (prev && Array.isArray(prev.files) && prev.files.length) ? prev.files : [];
-            const backupLen = backup.files.reduce((n,f) => n + (f.code||"").length, 0);
-            const serverLen = serverFiles.reduce((n,f) => n + (f.code||"").length, 0);
-            if (backupLen > serverLen) {
-              setFiles(backup.files);
-              persist({ files: backup.files });
-            }
+          const backup = await loadCodeBackup(shift, studentName);
+          if (alive && decideBackup(backup, prev) === "restaurar") {
+            const arquivos = backup.files.map(f => ({ name:f.name || "Program.cs", code:String(f.code || "") }));
+            codigoRef.current.mexeu = backup.at;
+            codigoRef.current.restaurado = codeSig(arquivos);
+            if (backup.base != null) codigoRef.current.at = backup.base;
+            stateRef.current = { ...stateRef.current, files:arquivos, code:arquivos[0]?.code || "" };
+            setFiles(arquivos);
+            setRobotMsg("💾 Recuperei o código que você tinha escrito neste computador e ainda não tinha sido salvo.");
+            setRobotState("ok");
+            setTimeout(() => { setRobotMsg(""); setRobotState("idle"); }, 8000);
+            if (prev) await salvaCodigoJa();
           }
         } catch {}
         try { setAccessModeState(await getAccessMode(shift, studentName)); } catch {}
@@ -1557,8 +1618,28 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // continua funcionando mesmo se a conexão cair bem na hora de salvar no servidor
   useEffect(() => {
     if (!loaded) return; // só depois de carregar o que já existia, pra não sobrescrever um backup bom com o estado inicial vazio
-    saveCodeBackupLocal(shift, studentName, files);
-  }, [files, loaded, shift, studentName]);
+    const c = codigoRef.current, sig = codeSig(files), sujo = sig !== c.sig;
+    if (sujo && c.restaurado !== sig) c.mexeu = Date.now();
+    if (c.restaurado !== sig) c.restaurado = null;
+    setCodigoNoServidor(!sujo);
+    saveCodeBackupLocal(shift, studentName, files, { sujo, base:c.at, at:c.mexeu || Date.now() });
+    // 🪫 bateria acabando: não espera a batida, salva assim que ele para de digitar
+    if (!sujo || !bateriaFracaRef.current) return;
+    const t = setTimeout(() => salvaCodigoJa(), 2500);
+    return () => clearTimeout(t);
+  }, [files, loaded, shift, studentName, salvaCodigoJa]);
+  const bateriaFracaRef = useRef(false);
+  useEffect(() => {
+    if (typeof navigator.getBattery !== "function") return;
+    let bateria = null, vivo = true;
+    const ve = () => {
+      const fraca = !bateria.charging && bateria.level <= 0.2;
+      if (fraca && !bateriaFracaRef.current) salvaCodigoJa();
+      bateriaFracaRef.current = fraca;
+    };
+    navigator.getBattery().then(b => { if (!vivo) return; bateria = b; ve(); b.addEventListener("levelchange", ve); b.addEventListener("chargingchange", ve); }).catch(() => {});
+    return () => { vivo = false; bateria?.removeEventListener("levelchange", ve); bateria?.removeEventListener("chargingchange", ve); };
+  }, [salvaCodigoJa]);
 
   // ranking e meta da turma: soma/ordena os pontos de todo mundo da mesma turma
   useEffect(() => {
@@ -1627,11 +1708,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       // uma requisição só para todas as leituras abaixo (eram ~17, cada uma uma execução de função
       // e uma linha de log); se o lote falhar, cada leitura vai ao servidor sozinha, como antes
       const comPontos = Date.now() - pontosEm > 110000; // pontos da turma: um pedido a cada ~2 min
+      const codigo = codigoPendente();
       const lote = await prefetchKeys(studentTickKeys(shift, studentName), 19000, {
+        codigo: codigo || undefined,
         longas: studentFastKeys(shift), ttlLongo: 60000,
         lists: { [partnerListPrefix(shift)]: 60000, ...(comPontos ? { [CLASS_POINTS_PREFIX]: 200000 } : {}) },
         presence: salvoRef.current ? studentKey(shift, studentName) : undefined,
       });
+      if (codigo && lote?.codigo) confirmaCodigo(lote.codigo, codigo.files);
       if (lote && comPontos) pontosEm = Date.now();
       presencaRef.current = !!lote && lote.presence === true;
       if (!active2) return;
@@ -1787,6 +1871,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         } else if (fix && fix.kind === "teacher-code-edit" && Array.isArray(fix.files) && fix.files.length) {
           // edição direta feita pelo professor no monitoramento: atualiza também o estado desta
           // sessão antes do próximo autosave, impedindo que o código antigo volte por cima.
+          await salvaCodigoJa(); // o que ele digitou até agora fica nas versões anteriores
           const editedFiles = fix.files.map(f => ({ name:f.name || "Program.cs", code:String(f.code || "").replace(/\r/g, "") }));
           stateRef.current = { ...stateRef.current, files:editedFiles, code:editedFiles[0]?.code || "" };
           setFiles(editedFiles);
@@ -1931,13 +2016,14 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                   if (Array.isArray(merged.files) && merged.files.length) { mergedFiles = merged.files; mergeSucceeded = true; }
                 } catch {}
               }
+              await salvaCodigoJa(); // antes de trocar, garante que o código dele está nas versões anteriores
               setFiles(mergedFiles);
               setActive(0);
               await clearCodeSend(shift, studentName);
               setRobotMsg(mergeSucceeded
                 ? "✅ O professor enviou código novo — completei o que faltava no seu, sem apagar o que você já tinha feito!"
                 : hasOwnCode
-                  ? "✅ O professor enviou código novo! Não consegui mesclar automaticamente a tempo, então apliquei o código dele direto."
+                  ? "✅ O professor enviou código novo! Não consegui mesclar automaticamente a tempo, então apliquei o código dele direto. O seu código de antes está em Versões anteriores."
                   : "✅ O professor enviou um código novo pra você! Você pode modificar como quiser.");
               setRobotState("ok");
               await persist({ files: mergedFiles });
@@ -1974,21 +2060,24 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       if (estavaParado && mexeuEm - ultima > 10000) bate();
     };
     const trocouDeAba = () => {
-      if (document.visibilityState === "hidden") persist({}, "saindo"); // não deixa nada para trás
+      if (document.visibilityState === "hidden") { gravaNoDisco(); salvaCodigoJa({ saindo:true }).then(() => persist({}, "saindo")); } // não deixa nada para trás
       else if (Date.now() - ultima > 10000) bate();
     };
     window.addEventListener("pointerdown", mexeu);
     window.addEventListener("keydown", mexeu);
     window.addEventListener("input", mexeu);
     document.addEventListener("visibilitychange", trocouDeAba);
+    const fechando = () => { gravaNoDisco(); salvaCodigoJa({ saindo:true }); };
+    window.addEventListener("pagehide", fechando);
     return () => {
       active2 = false; clearInterval(iv);
       window.removeEventListener("pointerdown", mexeu);
       window.removeEventListener("keydown", mexeu);
       window.removeEventListener("input", mexeu);
       document.removeEventListener("visibilitychange", trocouDeAba);
+      window.removeEventListener("pagehide", fechando);
     };
-  }, [loaded, persist, onLogout, shift, studentName]);
+  }, [loaded, persist, onLogout, shift, studentName, codigoPendente, confirmaCodigo, salvaCodigoJa]);
 
   // robô: só analisa quando o aluno clica no botão (limpa o aviso se apagar o código)
   useEffect(() => {
@@ -4016,6 +4105,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
           </div>
         </div>
       )}
+      {verVersoes && <VersoesCodigo shift={shift} name={studentName} atual={files} onClose={()=>setVerVersoes(false)} onUsar={async novos => { await salvaCodigoJa(); codigoRef.current.troca = codeSig(novos); setFiles(novos); setActive(0); setVerVersoes(false); setRobotMsg("✅ Pronto! Sua versão anterior está no editor."); setRobotState("ok"); setTimeout(() => { setRobotMsg(""); setRobotState("idle"); }, 5000); }} />}
       {justReconnected && connected && (
         <div style={{ maxWidth:1180, margin:"10px auto 0", padding:"0 14px" }}>
           <div className="pop" style={{ background:"#34d39918", border:"1px solid #34d399", borderRadius:12, padding:"10px 14px", fontSize:13, display:"flex", alignItems:"center", gap:10 }}>
@@ -4259,6 +4349,8 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
 
                 <div className="editor-status-app">
                   <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
+                  <span className={`codigo-salvo${codigoNoServidor ? "" : " pendente"}`}>{codigoNoServidor ? <><CloudCheck size={14} aria-hidden="true" /> Código salvo</> : <><HardDriveDownload size={14} aria-hidden="true" /> {connected === false ? "Guardado neste computador" : "Salvando…"}</>}</span>
+                  <button type="button" className="botao pequeno fantasma" onClick={()=>setVerVersoes(true)}><History size={15} aria-hidden="true" /> Versões anteriores</button>
                   <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:0, lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
                 </div>
 
@@ -4314,7 +4406,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             ) : (
               <div className="student-companion-stage student-profile-stage" role="tabpanel" aria-label="Meu perfil">
                 <button type="button" className="student-companion-avatar" onClick={()=>{ setAvatarDraft(avatar); setShowAvatarEdit(true); }} title="Personalizar meu avatar">
-                  <Avatar cfg={avatar} size={88} animated={!calmMode} />
+                  {personagemPorId(avatar?.render3d)
+                    ? <PersonagemAnimado id={avatar.render3d} parado={calmMode} nome={`Personagem de ${studentName}`} reacao={phase==="done"?"comemorar":helpAt||robotState==="thinking"||robotState==="error"?"pensar":robotState==="ok"?"sorrir":"acenar"} />
+                    : <Avatar cfg={avatar} size={88} animated={!calmMode} />}
                   <span>{studentName}</span>
                 </button>
                 <PetCompanion pet={avatar.pet} name={petNameFor(avatar)} context={phase==="done"?"complete":helpAt?"help":robotState==="ok"?"success":robotState==="error"?"error":todayMood?`mood:${todayMood}`:"idle"} />
@@ -6737,6 +6831,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     if (students.some(x => x.name === newName && (x.shift||"sem-turno") === (s.shift||"sem-turno"))) { flashMgmt("❌ Já existe um aluno com esse nome nessa turma."); return; }
     const saved = await saveStudent(s.shift, newName, { ...s, name: newName });
     if (!saved) { flashMgmt("❌ Não consegui salvar o novo nome agora (conexão?). Tente de novo."); return; }
+    await moveCodeVersions(s, { shift:s.shift, name:newName }, teacherAuth);
     const deleted = await deleteStudentProfile(s.shift, s.name, teacherAuth);
     await setKick(s.shift, s.name, teacherAuth); // se estiver online, a sessão antiga sai (ele entra de novo com o nome novo)
     setSelected(`${s.shift||"sem-turno"}::${newName}`); setRenameVal("");
@@ -6750,6 +6845,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     if (!s || !newShift || newShift === (s.shift||"sem-turno")) return;
     const saved = await saveStudent(newShift, s.name, { ...s, shift: newShift });
     if (!saved) { flashMgmt("❌ Não consegui mover agora (conexão?). Tente de novo."); return; }
+    await moveCodeVersions(s, { shift:newShift, name:s.name }, teacherAuth);
     const deleted = await deleteStudentProfile(s.shift, s.name, teacherAuth);
     await setKick(s.shift, s.name, teacherAuth);
     flashMgmt(deleted
@@ -7113,6 +7209,7 @@ function TeacherView({ onLogout, teacherAuth }) {
     setStudentCodeBaseline(codeSignature(draft));
     setStudentCodeConflict(false);
   };
+  const [versoesDoAluno, setVersoesDoAluno] = useState(null);
   const cancelStudentCodeEdit = () => {
     setStudentCodeDraft(null);
     setStudentCodeConflict(false);
@@ -8619,8 +8716,10 @@ function TeacherView({ onLogout, teacherAuth }) {
                       <h4 style={{ color:"var(--roxo)", margin:0 }}>💻 Código do aluno</h4>
                       <p style={{ color:"var(--texto-4)", fontSize:11.5, margin:"4px 0 0" }}>{studentCodeDraft ? "Edite abaixo e salve diretamente no perfil do aluno." : "Visualização protegida. Entre no modo de edição somente quando precisar corrigir algo."}</p>
                     </div>
+                    {!studentCodeDraft && <button onClick={()=>setVersoesDoAluno(sel)} style={{ ...styles.btnGhost, padding:"7px 14px", fontSize:12.5, marginLeft:"auto" }}>🕘 Versões anteriores</button>}
                     {!studentCodeDraft && <button onClick={()=>beginStudentCodeEdit(sel)} style={{ ...styles.btn("#22d3ee"), padding:"7px 14px", fontSize:12.5 }}>✏️ Editar código</button>}
                   </div>
+                  {versoesDoAluno && studentKey(versoesDoAluno) === studentKey(sel) && <VersoesCodigo shift={sel.shift} name={sel.name} atual={codeFilesOf(sel)} doAluno onClose={()=>setVersoesDoAluno(null)} onUsar={async novos => { setVersoesDoAluno(null); await beginStudentCodeEdit(sel); setStudentCodeDraft(novos); flashMgmt("✅ Versão aberta para conferir. Clique em Salvar para enviar ao aluno."); }} />}
                   {studentCodeDraft ? (
                     <>
                       {studentCodeDraft.length > 1 && <div role="tablist" aria-label="Arquivos do aluno" style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:8 }}>

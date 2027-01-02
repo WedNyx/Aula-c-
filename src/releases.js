@@ -1,5 +1,17 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.24.0', title: 'Seu código não some mais, e personagens que se mexem', date: '2027-01-02', changes: [
+    'O código é salvo a cada 20 segundos. Se a internet cair ou a bateria acabar, ele volta sozinho quando você entrar de novo.',
+    'Trocou de computador? Vale sempre o código mais novo, e o outro fica guardado.',
+    'Botão Versões anteriores: veja e recupere como o seu código estava antes. O professor também pode recuperar.',
+    'Ao lado do editor aparece se o código já foi salvo ou se está guardado só neste computador.',
+    'Três personagens novos que se mexem e reagem ao que acontece na aula. Os bonecos antigos saíram.',
+    'O gato e o cachorro também ganharam vida.',
+    'O quiz ao vivo atualiza na hora, e a tela de escolher personagem cabe melhor em telas menores.',
+  ], highlights: [
+    'Escolha o seu personagem novo em Meu perfil.',
+    'Apagou sem querer? Clique em Versões anteriores, embaixo do editor.',
+  ] },
   { version: '1.23.0', title: 'Música no site inteiro e o Nyx de volta', date: '2027-01-01', changes: [
     'A música continua tocando em qualquer página, em um player que recolhe, troca, volta, pausa e para.',
     'A Central de músicas ficou nova: pesquisa no YouTube com a capa dos vídeos, playlist da turma e a sua playlist.',

@@ -45,9 +45,11 @@ numa conversa do Claude Code; não ficam rodando sozinhos. Todo agente lê este 
   passo a passo de versão.
 - Testes: `npm run typecheck`, `npm run test:rapido`, `npm run test:api` e `npm run test:navegador`
   (este leva uns 40 minutos; o GitHub roda tudo a cada envio).
-- Um teste de tela sozinho: `npx vite build`, `npx vite preview --port 4190` e depois
-  `TEST_BASE_URL=http://localhost:4190 node tests/<nome>.test.cjs`. Alguns testes usam a porta 4173
-  fixa. Encerre só o servidor que você abriu.
+- Um teste de tela sozinho: `npx vite build`, `npx vite preview --port 4190 --strictPort` e
+  depois `TEST_BASE_URL=http://localhost:4190 node tests/<nome>.test.cjs`. Se o teste tiver
+  `localhost:4173` escrito nele, abra o servidor com `--port 4173 --strictPort`. Encerre só o
+  servidor que você abriu.
+- Os testes de `tests/api` rodam um de cada vez: vários usam a mesma porta para o banco de mentira.
 - Não sobrecarregue a máquina: no máximo três navegadores de teste ao mesmo tempo.
 
 ## O que entregar no fim

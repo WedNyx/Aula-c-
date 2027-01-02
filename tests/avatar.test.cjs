@@ -3,6 +3,9 @@
 // de perfil salvos de migrações anteriores (Avatar.jsx cai pro SVG antigo quando render3d é nulo).
 const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } = require('./helpers.cjs');
 
+// quantos personagens animados existem em cada aba
+const animados = grupo => require('fs').readFileSync(require('path').resolve(__dirname, '../src/personagens/lista.js'), 'utf8').split(`group: '${grupo}'`).length - 1;
+
 (async () => {
   const kvStore = baseKvStore();
   // aluno com avatar no formato BEM ANTIGO (pré-hairV)
@@ -32,12 +35,12 @@ const { check, summary, launchBrowser, mockRoutes, baseKvStore, loginTeacher } =
   check('Avatar 2.5D (preset) renderizado na tela', (await avatarImg.count()) > 0);
 
   const masculinoThumbs = page1.locator('.avatar-preset-grid button');
-  check('8 presets masculinos aparecem por padrão', await masculinoThumbs.count() === 8, `count=${await masculinoThumbs.count()}`);
+  check('só os personagens animados aparecem por padrão', await masculinoThumbs.count() === animados('masculino'), `count=${await masculinoThumbs.count()}`);
 
   await page1.click('button[role="tab"]:has-text("Femininos")');
   await page1.waitForTimeout(200);
   const femininoThumbs = page1.locator('.avatar-preset-grid button');
-  check('8 presets femininos aparecem na aba Femininos', await femininoThumbs.count() === 8, `count=${await femininoThumbs.count()}`);
+  check('só as personagens animadas aparecem na aba Femininos', await femininoThumbs.count() === animados('feminino'), `count=${await femininoThumbs.count()}`);
 
   for (let i = 0; i < await femininoThumbs.count(); i++) { await femininoThumbs.nth(i).click(); await page1.waitForTimeout(50); }
   check('Sem erro de JS depois de clicar em todos os presets femininos', jsErrors1.length === 0, jsErrors1.slice(0, 3).join(' | '));

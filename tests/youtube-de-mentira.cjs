@@ -15,7 +15,7 @@ window.__fim=()=>{muda(0);diz('infoDelivery',{playerState:0,currentTime:200,dura
 setInterval(()=>{if(estado===1){tempo+=.5;diz('infoDelivery',{currentTime:tempo,duration:200})}window.__estado=estado;window.__vol=vol},500);
 addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.event==='listening'){ouve=true;diz('initialDelivery',{playerState:estado,currentTime:tempo,duration:200,volume:vol,videoData:{video_id:id,errorCode:window.__erro}});return}
 const[a,b]=m.args||[];if(m.func==='loadVideoById')abre(a,b,true);else if(m.func==='cueVideoById')abre(a,b,false);else if(m.func==='playVideo')muda(1);else if(m.func==='pauseVideo'){if(estado!==-1)muda(2)}else if(m.func==='seekTo'){tempo=a;diz('infoDelivery',{currentTime:tempo,duration:200})}else if(m.func==='setVolume'){vol=a;window.__vol=a}});
-mostra();setTimeout(()=>{if(id==='proibido001'){window.__erro='150';diz('onError',150)}else muda(q.get('autoplay')==='1'?1:5)},400);
+mostra();setTimeout(()=>{if(id==='proibido001'){window.__erro='150';diz('onError',150)}else if(estado===-1)muda(q.get('autoplay')==='1'?1:5)},400);
 </script>`;
 
 async function ligarYouTube(page, { resultados = faixas } = {}) {

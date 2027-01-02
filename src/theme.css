@@ -102,6 +102,8 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 .pet-companion-corner{position:absolute;top:8px;right:8px;z-index:3;text-align:right}
 .pet-companion-button{width:48px;height:48px;border-radius:50%;border:1px solid #c084fc55;background:#171026cc;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:5px;box-shadow:0 5px 14px #0007;transition:border-color .2s,background .2s}
 .pet-companion-button:hover{border-color:#82eeff;background:#23183a}
+/* o desenho é recriado a cada clique: sem isto o navegador não reconhece o clique duplo */
+.pet-companion-button *{pointer-events:none}
 .pet-companion-button img{width:100%;height:100%;object-fit:contain}.pet-companion-button .pet-emoji{font-size:28px;line-height:1}
 .pet-companion-speech{position:absolute;right:52px;top:3px;width:145px;background:var(--superficie);border:1px solid #c084fc88;border-radius:10px;padding:7px 9px;color:var(--texto);font-size:10.5px;line-height:1.35;box-shadow:0 6px 18px #0008;animation:pop .25s ease both}
 .pet-companion-bee{animation:pet-bee-flight 1.15s ease-in-out 2}.pet-companion-butterfly{animation:pet-butterfly-flight 1.4s ease-in-out 2}.pet-companion-firefly{animation:pet-firefly-glow 1.3s ease-in-out 2}.pet-companion-mushroom{animation:pet-mushroom-bounce 1.25s ease-in-out 2}.pet-companion-generic{animation:pet-hop 1.4s ease-in-out 2}
@@ -110,7 +112,7 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 .pet-companion-corner .pet-companion-button{transform-origin:50% 90%;will-change:transform,filter}
 .pet-action-idle .pet-companion-button{animation:pet3d-breathe 3.8s ease-in-out infinite}
 .pet-dragao.pet-action-idle .pet-companion-button,.pet-aguia.pet-action-idle .pet-companion-button,.pet-abelha.pet-action-idle .pet-companion-button,.pet-borboleta.pet-action-idle .pet-companion-button,.pet-vagalume.pet-action-idle .pet-companion-button{animation:pet3d-fly 4s ease-in-out infinite}
-.pet-unicornio.pet-action-idle .pet-companion-button,.pet-lobo.pet-action-idle .pet-companion-button,.pet-raposa.pet-action-idle .pet-companion-button,.pet-gato.pet-action-idle .pet-companion-button,.pet-cachorro.pet-action-idle .pet-companion-button,.pet-leao.pet-action-idle .pet-companion-button{animation:pet3d-walk 4.8s ease-in-out infinite}
+.pet-unicornio.pet-action-idle .pet-companion-button,.pet-lobo.pet-action-idle .pet-companion-button,.pet-raposa.pet-action-idle .pet-companion-button,.pet-leao.pet-action-idle .pet-companion-button{animation:pet3d-walk 4.8s ease-in-out infinite}
 .pet-trex.pet-action-idle .pet-companion-button,.pet-coelho.pet-action-idle .pet-companion-button,.pet-cogumelo.pet-action-idle .pet-companion-button{animation:pet3d-hop 3.4s ease-in-out infinite}.pet-tartaruga.pet-action-idle .pet-companion-button{animation:pet3d-slow 6.5s ease-in-out infinite}.pet-coruja.pet-action-idle .pet-companion-button{animation:pet3d-owl 5s ease-in-out infinite}
 @keyframes pet3d-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.025)}}
 @keyframes pet3d-fly{0%,100%{transform:translate(0,0) rotate(-2deg)}30%{transform:translate(-8px,-7px) rotate(4deg)}65%{transform:translate(5px,-10px) rotate(-4deg)}}
@@ -118,7 +120,7 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 @keyframes pet3d-hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-9px) scaleX(.96)}90%{transform:scaleX(1.05)}}
 @keyframes pet3d-slow{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
 @keyframes pet3d-owl{0%,75%,100%{transform:rotate(0) scaleY(1)}82%{transform:rotate(-10deg) scaleY(.9)}90%{transform:rotate(10deg)}}
-.pet-action-click .pet-companion-button{animation:pet3d-click .85s ease-in-out 2!important}.pet-trex.pet-action-click .pet-companion-button{animation-name:pet3d-reach!important}.pet-coruja.pet-action-click .pet-companion-button,.pet-cachorro.pet-action-click .pet-companion-button{animation-name:pet3d-tilt!important}.pet-raposa.pet-action-click .pet-companion-button,.pet-tartaruga.pet-action-click .pet-companion-button{animation-name:pet3d-spin!important}
+.pet-action-click .pet-companion-button{animation:pet3d-click .85s ease-in-out 2!important}.pet-trex.pet-action-click .pet-companion-button{animation-name:pet3d-reach!important}.pet-coruja.pet-action-click .pet-companion-button{animation-name:pet3d-tilt!important}.pet-raposa.pet-action-click .pet-companion-button,.pet-tartaruga.pet-action-click .pet-companion-button{animation-name:pet3d-spin!important}
 @keyframes pet3d-click{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-9px) scale(1.08);filter:brightness(1.25)}}
 @keyframes pet3d-reach{0%,100%{transform:rotate(0)}35%{transform:rotate(-10deg) translateY(-3px)}70%{transform:rotate(10deg) translateY(-3px)}}
 @keyframes pet3d-tilt{0%,100%{transform:rotate(0)}35%{transform:rotate(-14deg)}70%{transform:rotate(14deg)}}
@@ -288,49 +290,6 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 .pet-raposa.pet-action-special .raposa-hide-cloud{animation:raposa-cloud 2.4s ease-in-out 1 both}
 @keyframes raposa-cloud{0%,100%{opacity:0;transform:scale(.2)}22%,70%{opacity:.72;transform:scale(1.2)}}
 
-/* Gato controlado: caminha, recebe carinho, ronrona e descansa sem trocar a arte. */
-.pet-gato .pet-companion-button{animation:none!important;overflow:visible}
-.pet-controlled-gato{position:relative;display:block;width:58px;height:58px;flex:0 0 58px;transform-origin:50% 90%;will-change:transform,filter}
-.pet-controlled-gato img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 5px #0008)}
-.pet-gato.pet-action-idle .pet-controlled-gato{animation:gato-controlled-idle 4.4s ease-in-out infinite}
-.pet-gato.pet-action-click .pet-controlled-gato{animation:gato-controlled-nuzzle 1.45s ease-in-out 1 both}
-.pet-gato.pet-action-complete .pet-controlled-gato{animation:gato-controlled-purr 1.7s ease-in-out 1 both}
-.pet-gato.pet-action-special .pet-controlled-gato{animation:gato-controlled-rest 2.5s ease-in-out 1 both}
-@keyframes gato-controlled-idle{0%,100%{transform:translate(-4px,0) rotate(-1deg) scale(1)}18%{transform:translate(0,-2px) rotate(2deg)}40%{transform:translate(5px,0) rotate(1deg)}57%{transform:translate(4px,1px) rotate(-2deg) scale(1.08,.93)}72%{transform:translate(2px,0) rotate(0) scale(.98,1.03)}86%{transform:translate(-1px,1px) scale(1.03,.97)}}
-@keyframes gato-controlled-nuzzle{0%,100%{transform:translate(0,0) rotate(0)}28%,74%{transform:translate(-10px,-1px) rotate(-8deg) scale(1.05)}50%{transform:translate(-12px,1px) rotate(-11deg) scale(1.07)}}
-@keyframes gato-controlled-purr{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-9px) scale(.98,1.04)}38%{transform:translateY(1px) scale(1.05,.95)}58%{transform:translateY(-7px) scale(.99,1.03)}78%{transform:translateY(1px) scale(1.04,.96)}}
-@keyframes gato-controlled-rest{0%,100%{transform:translate(0,0) rotate(0) scale(1)}25%,75%{transform:translate(-43px,24px) rotate(-4deg) scale(1.02,.78);filter:brightness(.88)}45%,65%{transform:translate(-43px,26px) rotate(-2deg) scale(1.04,.75);filter:brightness(.8)}}
-.gato-affection{position:absolute;z-index:3;left:-5px;top:4px;color:#fb7185;font-size:15px;opacity:0;text-shadow:0 0 7px #fda4af;pointer-events:none}
-.pet-gato.pet-action-click .gato-affection{animation:gato-heart 1.45s ease-out 1 both}
-@keyframes gato-heart{0%,100%{opacity:0;transform:translateY(8px) scale(.3)}25%{opacity:1}75%{opacity:.65;transform:translate(-5px,-15px) scale(1.15)}}
-.gato-purr-ring{position:absolute;z-index:1;inset:6px;border:2px solid #c4b5fd;border-radius:50%;opacity:0;pointer-events:none}
-.pet-gato.pet-action-complete .gato-purr-ring{animation:gato-ring 1.55s ease-out 1 both}.pet-gato.pet-action-complete .gato-purr-ring-two{animation-delay:.18s}
-@keyframes gato-ring{0%{opacity:0;transform:scale(.35)}28%{opacity:.75}100%{opacity:0;transform:scale(1.45)}}
-.gato-sleep-mat{position:absolute;z-index:1;left:-9px;right:-9px;bottom:-5px;height:18px;border-radius:50%;background:radial-gradient(ellipse,#a78bfa66,#4c1d9544 55%,transparent 72%);opacity:0;filter:blur(1px);pointer-events:none}
-.pet-gato.pet-action-special .gato-sleep-mat{animation:gato-mat 2.5s ease-in-out 1 both}
-@keyframes gato-mat{0%,100%{opacity:0;transform:scale(.4)}25%,75%{opacity:.8;transform:scale(1.1)}}
-
-/* Cachorro controlado: corre, oferece a pata e busca a bola usando uma arte estável. */
-.pet-cachorro .pet-companion-button{animation:none!important;overflow:visible}
-.pet-controlled-cachorro{position:relative;display:block;width:58px;height:58px;flex:0 0 58px;transform-origin:50% 90%;will-change:transform,filter}
-.pet-controlled-cachorro img{position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 5px #0008)}
-.pet-cachorro.pet-action-idle .pet-controlled-cachorro{animation:cachorro-controlled-idle 3.6s ease-in-out infinite}
-.pet-cachorro.pet-action-click .pet-controlled-cachorro{animation:cachorro-controlled-paw 1.4s ease-in-out 1 both}
-.pet-cachorro.pet-action-complete .pet-controlled-cachorro{animation:cachorro-controlled-circle 1.65s cubic-bezier(.45,.05,.25,1) 1 both}
-.pet-cachorro.pet-action-special .pet-controlled-cachorro{animation:cachorro-controlled-fetch 2s ease-in-out 1 both}
-@keyframes cachorro-controlled-idle{0%,100%{transform:translate(-5px,0) rotate(-2deg)}18%{transform:translate(0,-4px) rotate(3deg)}40%{transform:translate(6px,0) rotate(2deg)}58%{transform:translate(3px,2px) scale(1.04,.96)}76%{transform:translate(0,1px) rotate(-3deg) scale(.98,1.02)}88%{transform:translate(-2px,-1px) rotate(2deg)}}
-@keyframes cachorro-controlled-paw{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translateY(3px) scale(1.03,.97)}45%,75%{transform:translate(-7px,-4px) rotate(-7deg) scale(1.08)}}
-@keyframes cachorro-controlled-circle{0%,100%{transform:translate(0,0) rotate(0) scale(1)}20%{transform:translate(-23px,-6px) rotate(-12deg) scale(.9)}45%{transform:translate(-8px,-22px) rotate(8deg) scale(.84)}70%{transform:translate(23px,-7px) rotate(14deg) scale(.9)}88%{transform:translate(8px,1px) rotate(-5deg) scale(.97)}}
-@keyframes cachorro-controlled-fetch{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-19px,-5px) rotate(-7deg) scale(.92)}48%{transform:translate(13px,-8px) rotate(8deg) scale(.96)}72%{transform:translate(3px,1px) rotate(-3deg) scale(1.05)}88%{transform:translate(0,0) scale(1.02)}}
-.cachorro-paw{position:absolute;z-index:3;left:4px;bottom:7px;width:10px;height:10px;border-radius:50%;color:#fbbf24;font-size:9px;line-height:10px;opacity:0;text-shadow:-4px -2px 0 #fbbf24,4px -2px 0 #fbbf24,0 -5px 0 #fbbf24,0 0 6px #fde68a;pointer-events:none}
-.pet-cachorro.pet-action-click .cachorro-paw{animation:cachorro-paw-show 1.4s ease-out 1 both}
-@keyframes cachorro-paw-show{0%,100%{opacity:0;transform:translateY(7px) scale(.3)}30%,75%{opacity:.9;transform:translate(-5px,-9px) scale(.8)}}
-.cachorro-run-ring{position:absolute;z-index:1;inset:1px;border:2px dashed #93c5fd;border-radius:50%;opacity:0;pointer-events:none}
-.pet-cachorro.pet-action-complete .cachorro-run-ring{animation:cachorro-ring-spin 1.65s linear 1 both}
-@keyframes cachorro-ring-spin{0%,100%{opacity:0;transform:rotate(0) scale(.4)}20%,78%{opacity:.72;transform:rotate(300deg) scale(1.1)}}
-.cachorro-light-ball{position:absolute;z-index:3;left:-5px;bottom:5px;width:12px;height:12px;border-radius:50%;background:#a5f3fc;box-shadow:0 0 6px #fff,0 0 13px #22d3ee;opacity:0;pointer-events:none}
-.pet-cachorro.pet-action-special .cachorro-light-ball{animation:cachorro-ball 2s ease-in-out 1 both}
-@keyframes cachorro-ball{0%,100%{opacity:0;transform:translate(-12px,-7px) scale(.3)}20%{opacity:1;transform:translate(-19px,-10px) scale(1)}48%{opacity:1;transform:translate(14px,-13px) scale(1.05)}72%,88%{opacity:1;transform:translate(5px,0) scale(.95)}}
 /* Os 16 pets usam animação quadro a quadro. O CSS somente avança a janela
    da sprite sheet; todo o movimento visual vive nos 12 quadros da imagem. */
 .pet-companion-button:has(.pet-sprite){animation:none!important;overflow:visible}
@@ -349,8 +308,6 @@ input:focus, textarea:focus { border-color: var(--roxo) !important; box-shadow: 
 @media (prefers-reduced-motion: reduce){.pet-controlled-coruja,.coruja-wing,.coruja-stars,.coruja-sleep{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.pet-controlled-lobo,.lobo-scent-trail,.lobo-call-wave,.lobo-guard-shield{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.pet-controlled-raposa,.raposa-tail-ring,.raposa-jump-sparkles,.raposa-hide-cloud{animation:none!important}}
-@media (prefers-reduced-motion: reduce){.pet-controlled-gato,.gato-affection,.gato-purr-ring,.gato-sleep-mat{animation:none!important}}
-@media (prefers-reduced-motion: reduce){.pet-controlled-cachorro,.cachorro-paw,.cachorro-run-ring,.cachorro-light-ball{animation:none!important}}
 
 /* Coelho: transformações rígidas preservam a anatomia da arte original.
    A curiosidade é uma inclinação do corpo, não articulação das orelhas. */

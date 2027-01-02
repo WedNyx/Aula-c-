@@ -11,13 +11,13 @@ const TABLE = 'kv_store'
 // si aceitava qualquer pedido. Agora, as ações que só o professor deveria poder fazer
 // (apagar tudo, mexer nas configurações da turma) exigem a senha de verdade aqui no
 // servidor, verificada no campo "auth" do pedido.
-const SET_PROTECTED_PREFIXES = ['teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
+const SET_PROTECTED_PREFIXES = ['versoes:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'codesend:', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'scorefix:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'resumotrigger:', 'teacherresumo:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // "errorlog:" e "kbdlock:" faltavam aqui: a leitura já exigia senha (GET_PROTECTED_PREFIXES /
 // SET_PROTECTED_PREFIXES respectivamente), mas sem entrar também em DELETE_PROTECTED_PREFIXES
 // qualquer sessão anônima podia apagar o log de erros inteiro ou destravar o teclado da turma
 // (kbdlock) sem senha nenhuma, chamando "delete" direto — mesmo com o "log_error"/"set" continuando
 // devidamente livres pra quem só está registrando um erro de verdade ou o professor travando
-const DELETE_PROTECTED_PREFIXES = ['student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
+const DELETE_PROTECTED_PREFIXES = ['versoes:', 'student:', 'teachercode:', 'teachernotes:', 'teacherreminders:', 'classreminders:', 'nyxlocks:', 'exam:config', 'accessmode:', 'support:', 'boss:', 'tourney:', 'inspection:', 'kick:', 'teachermeta:', 'classroom_reset_flag', 'nudge:', 'hall:', 'kblaunch:', 'kbdlock:', 'musiclock:', 'musiccache:', 'quiz:', 'backup:', 'backupinfo:', 'turmas:', 'errorlog:', 'adminlog:']
 // list_with_values (listagem em massa) é NEGADA por padrão — só esses prefixos continuam
 // listáveis sem senha, porque são dados que o próprio app precisa ler sem professor logado
 // (seletor de perfil na tela de login, /impacto, portfólio público, estado de duelo/parceiro
@@ -107,6 +107,90 @@ async function syncStudentSummary(key, student) {
   }
 }
 
+// ─── código do aluno: nunca perder ─────────────────────────────────────────────────────────────
+// "codeAt" é a hora (do servidor) da última mudança no código. O navegador manda junto com o código:
+//   codeBase: o codeAt que ele conhecia quando o aluno começou a mexer
+//   codeAge:  há quantos ms o aluno mexeu pela última vez (null = não mexeu). É uma idade, e não uma
+//             hora, porque o relógio dos computadores da sala nem sempre está certo.
+// Se outro computador salvou no meio tempo, vale a edição mais recente, e a outra vai para as versões.
+const VERSOES_PREFIX = 'versoes:'
+const versoesKey = key => `${VERSOES_PREFIX}${String(key).slice('student:'.length)}`
+const VERSOES_MAX = 15, VERSOES_BYTES = 200_000, VERSAO_A_CADA_MS = 10 * 60_000
+function arquivosDe(student) {
+  const lista = Array.isArray(student?.files) && student.files.length ? student.files : [{ name: 'Program.cs', code: student?.code || '' }]
+  return lista.map(f => ({ name: String(f?.name || 'Program.cs'), code: String(f?.code || '') }))
+}
+const assinatura = files => JSON.stringify(files.map(f => [f.name, f.code]))
+const linhasDe = files => files.flatMap(f => f.code.split('\n').map(l => l.trim()).filter(l => l.length > 1))
+function linhasPerdidas(antes, depois) {
+  const restam = new Map()
+  for (const l of linhasDe(depois)) restam.set(l, (restam.get(l) || 0) + 1)
+  let perdidas = 0
+  for (const l of linhasDe(antes)) { const n = restam.get(l) || 0; if (n) restam.set(l, n - 1); else perdidas++ }
+  return perdidas
+}
+// decide qual código fica no perfil; "guardar" é o que precisa ir para as versões anteriores
+function decideCodigo(current, incoming, agora = Date.now()) {
+  const novo = arquivosDe(incoming), atual = arquivosDe(current), atualAt = Number(current?.codeAt) || 0
+  const comIdade = Object.hasOwn(incoming, 'codeAge')
+  if (!current) return { files: novo, codeAt: agora, codeVersaoAt: 0, guardar: null }
+  const fica = (guardar = null) => ({ files: atual, codeAt: atualAt, codeVersaoAt: Number(current.codeVersaoAt) || 0, guardar })
+  if (assinatura(novo) === assinatura(atual)) return fica()
+  // troca inteira de código (professor corrigiu, voltou uma versão, veio de outro computador): sempre guarda o de antes
+  let codeAt = agora, troca = incoming.codeKeep === true
+  if (comIdade) {
+    const semConflito = (Number(incoming.codeBase) || 0) === atualAt
+    if (incoming.codeAge == null) { if (!semConflito) return fica() }
+    else {
+      codeAt = agora - Math.max(0, Number(incoming.codeAge) || 0)
+      if (!semConflito && codeAt < atualAt) return fica(novo)
+      troca ||= !semConflito
+    }
+  }
+  const ultima = Number(current.codeVersaoAt) || 0
+  const vale = linhasDe(atual).length > 0 && (troca || linhasPerdidas(atual, novo) >= 3 || agora - ultima >= VERSAO_A_CADA_MS)
+  return { files: novo, codeAt: Math.max(codeAt, atualAt + 1), codeVersaoAt: vale ? agora : ultima, guardar: vale ? atual : null }
+}
+function aplicaCodigo(next, d) {
+  next.files = d.files; next.code = d.files[0]?.code || ''; next.codeAt = d.codeAt; next.codeVersaoAt = d.codeVersaoAt
+  delete next.codeAge; delete next.codeBase; delete next.codeKeep
+}
+async function guardaVersao(key, files) {
+  if (!files || !linhasDe(files).length) return
+  try {
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      const raw = await store.get(versoesKey(key))
+      let lista = []
+      try { lista = JSON.parse(raw || '[]') } catch {}
+      if (!Array.isArray(lista)) lista = []
+      const sig = assinatura(files)
+      lista = [{ at: Date.now(), files }, ...lista.filter(v => assinatura(arquivosDe(v)) !== sig)].slice(0, VERSOES_MAX)
+      while (lista.length > 1 && JSON.stringify(lista).length > VERSOES_BYTES) lista.pop()
+      if (await store.compareAndSet(versoesKey(key), raw ?? null, JSON.stringify(lista))) return
+    }
+  } catch (error) { console.warn('code_version_failed', error?.message || error) }
+}
+// grava SÓ o código, sem mexer em pontos, presença ou notas
+async function salvaCodigo(key, pedido) {
+  const files = pedido?.files
+  if (!String(key).startsWith('student:') || String(key).length > 300 || !Array.isArray(files) || !files.length || files.length > 30
+    || files.some(f => typeof f?.code !== 'string') || JSON.stringify(files).length > 400_000) return null
+  const incoming = { files, codeAge: pedido.codeAge ?? 0, codeBase: pedido.codeBase, codeKeep: pedido.codeKeep }
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const raw = (attempt === 0 && USA_VERSAO && lembrado(key)?.value) || await store.get(key)
+    if (raw == null) return null // perfil apagado: não recria
+    const current = studentObject(raw), d = decideCodigo(current, incoming)
+    const next = { ...current }
+    aplicaCodigo(next, d)
+    const mudou = JSON.stringify(next) !== JSON.stringify(current)
+    if (!mudou || await store.compareAndSet(key, raw, JSON.stringify(next))) {
+      await guardaVersao(key, d.guardar)
+      return { at: d.codeAt, versaoAt: d.codeVersaoAt, ...(assinatura(d.files) !== assinatura(arquivosDe(incoming)) ? { files: d.files } : {}) }
+    }
+  }
+  return null
+}
+
 async function saveStudentPrivate(key, value, authorized) {
   const incoming = studentObject(value)
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -116,6 +200,8 @@ async function saveStudentPrivate(key, value, authorized) {
     const current = raw == null ? null : studentObject(raw)
     const next = { ...incoming }
     delete next.cpf
+    const codigo = decideCodigo(current, authorized ? { ...incoming, codeKeep: true } : incoming)
+    aplicaCodigo(next, codigo)
     // Só a ação autenticada set_attendance pode criar ou remover decisões de chamada.
     next.attendanceOverrides = current?.attendanceOverrides || {}
     next.attendanceFirst = { ...incoming.attendanceFirst, ...current?.attendanceFirst }
@@ -146,6 +232,7 @@ async function saveStudentPrivate(key, value, authorized) {
     }
     if (await store.compareAndSet(key, raw, JSON.stringify(next))) {
       await syncStudentSummary(key, next)
+      await guardaVersao(key, codigo.guardar)
       return next
     }
   }
@@ -1671,7 +1758,7 @@ export async function clearLoginFailures(bucketKey) {
 const BACKUP_PREFIX = 'backup:'
 // ficha com o tamanho de cada backup, para o painel mostrar a lista sem reler os backups inteiros
 const BACKUP_INFO_KEY = 'backupinfo:recent'
-const BACKUP_SKIP = ['ratelimit:', 'musiccache:', 'ai:health', 'loginfail:', 'backup:', 'backupinfo:', 'errorlog:', 'adminlog:', 'student-summary:', 'lobby:']
+const BACKUP_SKIP = ['versoes:', 'ratelimit:', 'musiccache:', 'ai:health', 'loginfail:', 'backup:', 'backupinfo:', 'errorlog:', 'adminlog:', 'student-summary:', 'lobby:']
 
 // ─── log de erros de JS não tratados, mandado sozinho por qualquer sessão (aluno ou professor) —
 // ver reportClientError em storage.js / o listener global em App.jsx. Uma lista só, capada nas
@@ -2128,8 +2215,10 @@ export default async function handler(req, res) {
           const authorized = await checkTeacherAuth(ip, auth)
           const next = await saveStudentPrivate(key, value, authorized)
           if (!next) return res.status(409).json({ error: 'student_write_conflict' })
-          if (!USA_VERSAO || authorized) return res.json({ ok: true })
-          return res.json({ ok: true, rev: lembrado(key)?.rev, ...diferencas(key, value, next) })
+          const enviado = studentObject(value)
+          const codigo = { at: next.codeAt, ...(assinatura(next.files) !== assinatura(arquivosDe(enviado)) ? { files: next.files } : {}) }
+          if (!USA_VERSAO || authorized) return res.json({ ok: true, codigo })
+          return res.json({ ok: true, codigo, rev: lembrado(key)?.rev, ...diferencas(key, value, next) })
         }
         await store.set(key, value)
         mudouLista(key)
@@ -2139,6 +2228,11 @@ export default async function handler(req, res) {
         if (!(await checkKvRateLimit(res, 'kvget', ip))) return
         const authorized = await checkTeacherAuth(ip, auth)
         return res.json({ value: await readForClient(key, authorized) })
+      }
+      case 'save_code': {
+        if (!(await checkKvRateLimit(res, 'kvset', ip))) return
+        const codigo = await salvaCodigo(key, req.body?.codigo)
+        return codigo ? res.json({ ok: true, codigo }) : res.status(409).json({ error: 'code_not_saved' })
       }
       case 'mget': {
         // Leitura em lote: a batida do aluno lia ~17 chaves, cada uma numa requisição (= uma
@@ -2160,8 +2254,20 @@ export default async function handler(req, res) {
         // aluno parado: só o sinal de presença (ver marcaPresenca)
         const aluno = typeof req.body?.presence === 'string' && req.body.presence.startsWith('student:') && req.body.presence.length <= 300 ? req.body.presence : null
         const extras = {}
+        // o código que o aluno acabou de escrever pega carona na batida: salva a cada 20 s sem um
+        // pedido a mais. Vem antes da leitura, para a resposta já sair com a versão nova
+        const conhecidas = req.body?.revs && typeof req.body.revs === 'object' ? { ...req.body.revs } : {}
+        if (req.body?.codigo && typeof req.body.codigo.key === 'string') {
+          const dono = req.body.codigo.key
+          if (USA_VERSAO && !lembrado(dono)) await leVarias([dono])
+          const revAntes = lembrado(dono)?.rev
+          const codigo = await salvaCodigo(dono, req.body.codigo).catch(() => null)
+          const revDepois = lembrado(dono)?.rev
+          extras.codigo = codigo
+          // o navegador só não tinha o próprio código novo: não precisa baixar o perfil de volta
+          if (codigo && revDepois && conhecidas[dono] && conhecidas[dono] === revAntes) { conhecidas[dono] = revDepois; extras.codigo = { ...codigo, encaixa: true } }
+        }
         if (USA_VERSAO) {
-          const conhecidas = req.body?.revs && typeof req.body.revs === 'object' ? req.body.revs : {}
           const ficha = aluno && studentSummaryKey(aluno)
           const lidas = await leVarias([...new Set([...liberadas, ...(ficha ? [ficha] : [])])], conhecidas)
           const revs = {}, same = []
@@ -2387,7 +2493,7 @@ export default async function handler(req, res) {
       case 'delete': {
         if (!(await checkKvRateLimit(res, 'kvdelete', ip))) return
         await store.delete(key)
-        if (String(key).startsWith('student:')) await store.delete(studentSummaryKey(key))
+        if (String(key).startsWith('student:')) { await store.delete(studentSummaryKey(key)); await store.delete(versoesKey(key)) }
         mudouLista(key)
         return res.json({ ok: true })
       }
@@ -2397,6 +2503,7 @@ export default async function handler(req, res) {
         listasCurtas.clear()
         if (String(prefix).startsWith('student:')) {
           await store.deleteByPrefix(`${STUDENT_SUMMARY_PREFIX}${String(prefix).slice('student:'.length)}`)
+          await store.deleteByPrefix(versoesKey(prefix))
         }
         return res.json({ ok: true })
       }
