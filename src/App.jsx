@@ -3792,16 +3792,24 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // um único botão — o Nyx tenta o primeiro modelo e, se falhar por qualquer motivo, tenta o
   // outro sozinho por trás dos panos, sem o aluno precisar escolher nem clicar de novo
   const analyzeButtons = (
-    <button title={activeCode.trim().length<12 ? "Escreva um pouco mais de código neste arquivo antes de pedir a análise" : ""} style={{ ...styles.btn("#c084fc"), opacity:(analyzing||activeCode.trim().length<12)?0.55:1 }} onClick={()=>analyzeCode()} disabled={analyzing||activeCode.trim().length<12}>
+    <button data-tour="analisar" title={activeCode.trim().length<12 ? "Escreva um pouco mais de código neste arquivo antes de pedir a análise" : ""} style={{ ...styles.btn("#c084fc"), opacity:(analyzing||activeCode.trim().length<12)?0.55:1 }} onClick={()=>analyzeCode()} disabled={analyzing||activeCode.trim().length<12}>
       {analyzing ? "🔍 Analisando..." : "✨ Analisar código"}
     </button>
   );
+  // com o aviso de erro aberto, quem conta a resposta é ele, e só quando o aluno pede a dica
+  const avisoDeErroAberto = showErrorWalkthrough && codeErrors.length > 0;
+  const pediuDica = (errorHelpLevel[Math.min(errorWalkStep, codeErrors.length-1)] || 0) > 0;
+  const falaDoNyx = avisoDeErroAberto && robotMsg && robotMsg === feedback?.message
+    ? "🔎 Achei algo na linha marcada. Tente descobrir sozinho; se travar, peça uma dica no aviso." : robotMsg;
+  const teclasVisiveis = avisoDeErroAberto && !pediuDica ? [] : keysToShow;
   const editorStatusText = keyboardLocked
     ? "🔒 O professor travou o teclado — espere ele liberar de novo."
     : saveWarn
     ? saveWarn
     : analyzing
     ? "🔍 Verificando..."
+    : instantDiagnostic && avisoDeErroAberto
+    ? "🔎 Tem algo para corrigir na linha marcada. O aviso ao lado ajuda se você travar."
     : instantDiagnostic
     ? `⚡ Verificação sem IA: ${instantDiagnostic.message}`
     : activeCode.trim().length < 12
@@ -3838,7 +3846,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       { id:"tour", label:"Repetir tour", icon:<ItemIcon id="tour" />, onClick:()=>setTourStep(0), tour:"repetir-tour" },
     ]},
   ].map(group => ({ ...group, active:studentView==="inicio" && homeGroup===group.id, onOpen:()=>openHome(group.id) }));
-  const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : studyMode ? TOUR_STEPS.filter(step=>!["games","santuario","conquistas","ranking","loja","hall"].some(target=>step.sel.includes(`\"${target}\"`))) : TOUR_STEPS;
+  // o tour só passa pelo que esta pessoa tem na tela
+  const foraDoTour = [...(classMusic?.enabled ? [] : ["musica-turma"]), ...(studyMode ? ["games","santuario","conquistas","ranking","loja","hall"] : [])];
+  const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : TOUR_STEPS.filter(step=>!foraDoTour.some(target=>step.sel.includes(`"${target}"`)));
 
   // ── CODING ──
   return (
@@ -4350,7 +4360,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 <div className="editor-status-app">
                   <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
                   <span className={`codigo-salvo${codigoNoServidor ? "" : " pendente"}`}>{codigoNoServidor ? <><CloudCheck size={14} aria-hidden="true" /> Código salvo</> : <><HardDriveDownload size={14} aria-hidden="true" /> {connected === false ? "Guardado neste computador" : "Salvando…"}</>}</span>
-                  <button type="button" className="botao pequeno fantasma" onClick={()=>setVerVersoes(true)}><History size={15} aria-hidden="true" /> Versões anteriores</button>
+                  <button type="button" data-tour="versoes" className="botao pequeno fantasma" onClick={()=>setVerVersoes(true)}><History size={15} aria-hidden="true" /> Versões anteriores</button>
                   <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:0, lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
                 </div>
 
@@ -4417,11 +4427,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             )}
             {showNyxInteractHint && <button onClick={()=>{ setShowNyxInteractHint(false); try{localStorage.setItem("nyx_interaction_hint_seen","1");}catch{} }} style={{ width:"100%", marginTop:8, background:"#82eeff12", border:"1px solid #82eeff55", borderRadius:9, color:"#b9f6ff", padding:"7px 8px", fontSize:11.5, cursor:"pointer" }}>💡 Clique, clique duas vezes ou segure o Nyx. Clique aqui para fechar.</button>}
             {hasNyxNews && !nyxUnavailable && <button onClick={()=>setShowNyxNews(true)} style={{ ...styles.btn("#82eeff"), width:"100%", marginTop:10, padding:"8px 0", fontSize:12.5 }}>🌙 Ver o que tem de novo</button>}
-            {robotMsg&&(<div style={{ background:robotState==="error"?"#f8717111":"#34d39911", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, borderRadius:8, padding:12, marginTop:10, fontSize:13, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
-              {robotMsg}
-              {ttsAllowed && <div style={{ marginTop:8 }}><button onClick={()=>speak(robotMsg)} style={{ background:"transparent", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, color:robotState==="error"?"#f87171":"#34d399", borderRadius:8, padding:"3px 10px", fontSize:11, fontWeight:700, cursor:"pointer" }}>🔊 Ouvir</button></div>}
+            {falaDoNyx&&(<div style={{ background:robotState==="error"?"#f8717111":"#34d39911", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, borderRadius:8, padding:12, marginTop:10, fontSize:13, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
+              {falaDoNyx}
+              {ttsAllowed && <div style={{ marginTop:8 }}><button onClick={()=>speak(falaDoNyx)} style={{ background:"transparent", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, color:robotState==="error"?"#f87171":"#34d399", borderRadius:8, padding:"3px 10px", fontSize:11, fontWeight:700, cursor:"pointer" }}>🔊 Ouvir</button></div>}
             </div>)}
-            {keysToShow.length>0&&(<div style={{ marginTop:10 }}><p style={{ color:"#fbbf24", fontSize:12, fontWeight:600, marginBottom:4 }}>Teclas para usar:</p>{keysToShow.map((k,i)=><KeyVisual key={i} char={k}/>)}</div>)}
+            {teclasVisiveis.length>0&&(<div style={{ marginTop:10 }}><p style={{ color:"#fbbf24", fontSize:12, fontWeight:600, marginBottom:4 }}>Teclas para usar:</p>{teclasVisiveis.map((k,i)=><KeyVisual key={i} char={k}/>)}</div>)}
             {helpAt
               ? <button data-tour="ajuda" onClick={cancelHelp} style={{ ...styles.btn("#34d399"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="O professor já foi avisado — clique pra cancelar o pedido">✋ Professor avisado! (cancelar)</button>
               : <button data-tour="ajuda" onClick={askHelp} style={{ ...styles.btn("#fbbf24"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Acende seu nome no painel do professor pra ele vir te ajudar">✋ Pedir ajuda do professor</button>}

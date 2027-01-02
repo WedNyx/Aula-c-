@@ -32,6 +32,8 @@
   --superficie: oklch(.17 calc(.045 * var(--sat)) calc(290 + var(--giro)) / .94);
   --superficie-2: oklch(.195 calc(.05 * var(--cartao-sat)) calc(292 + var(--cartao-giro)) / var(--cartao-alfa));
   --superficie-3: oklch(.235 calc(.06 * var(--cartao-sat)) calc(295 + var(--cartao-giro)) / var(--cartao-alfa));
+  /* sem transparência: para o que flutua por cima de outros textos */
+  --superficie-cheia: oklch(.22 calc(.055 * var(--cartao-sat)) calc(294 + var(--cartao-giro)));
   --texto-4: oklch(.6 calc(.06 * var(--sat)) calc(297 + var(--giro)));
   --roxo: oklch(.74 calc(.14 * var(--sat)) calc(302 + var(--giro)));
   color-scheme: dark;

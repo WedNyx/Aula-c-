@@ -54,7 +54,7 @@ const csharpCodeCorrigido = 'using System;\nclass Program { static void Main() {
   await page.click('button:has-text("✨ Analisar código")');
   await page.waitForSelector('button:has-text("✨ Analisar código"):not(:has-text("Analisando"))', { timeout: 10000 });
   check('O clique manual disparou exatamente 1 análise', analyzeCalls === 1, `chamadas: ${analyzeCalls}`);
-  check('O erro apontado apareceu (walkthrough do Nyx)', (await page.locator('text=/Falta um ;/').count()) > 0);
+  check('O erro apontado apareceu (walkthrough do Nyx)', (await page.locator('text=/Erro 1 de 1/').count()) > 0);
 
   // corrige a linha marcada (edita o código pra remover o erro) — antes, isso disparava uma
   // reverificação automática (debounced) sozinha; agora não deve disparar mais nada sozinho
