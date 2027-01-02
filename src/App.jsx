@@ -3796,12 +3796,20 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {analyzing ? "🔍 Analisando..." : "✨ Analisar código"}
     </button>
   );
+  // com o aviso de erro aberto, quem conta a resposta é ele, e só quando o aluno pede a dica
+  const avisoDeErroAberto = showErrorWalkthrough && codeErrors.length > 0;
+  const pediuDica = (errorHelpLevel[Math.min(errorWalkStep, codeErrors.length-1)] || 0) > 0;
+  const falaDoNyx = avisoDeErroAberto && robotMsg && robotMsg === feedback?.message
+    ? "🔎 Achei algo na linha marcada. Tente descobrir sozinho; se travar, peça uma dica no aviso." : robotMsg;
+  const teclasVisiveis = avisoDeErroAberto && !pediuDica ? [] : keysToShow;
   const editorStatusText = keyboardLocked
     ? "🔒 O professor travou o teclado — espere ele liberar de novo."
     : saveWarn
     ? saveWarn
     : analyzing
     ? "🔍 Verificando..."
+    : instantDiagnostic && avisoDeErroAberto
+    ? "🔎 Tem algo para corrigir na linha marcada. O aviso ao lado ajuda se você travar."
     : instantDiagnostic
     ? `⚡ Verificação sem IA: ${instantDiagnostic.message}`
     : activeCode.trim().length < 12
@@ -4419,11 +4427,11 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             )}
             {showNyxInteractHint && <button onClick={()=>{ setShowNyxInteractHint(false); try{localStorage.setItem("nyx_interaction_hint_seen","1");}catch{} }} style={{ width:"100%", marginTop:8, background:"#82eeff12", border:"1px solid #82eeff55", borderRadius:9, color:"#b9f6ff", padding:"7px 8px", fontSize:11.5, cursor:"pointer" }}>💡 Clique, clique duas vezes ou segure o Nyx. Clique aqui para fechar.</button>}
             {hasNyxNews && !nyxUnavailable && <button onClick={()=>setShowNyxNews(true)} style={{ ...styles.btn("#82eeff"), width:"100%", marginTop:10, padding:"8px 0", fontSize:12.5 }}>🌙 Ver o que tem de novo</button>}
-            {robotMsg&&(<div style={{ background:robotState==="error"?"#f8717111":"#34d39911", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, borderRadius:8, padding:12, marginTop:10, fontSize:13, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
-              {robotMsg}
-              {ttsAllowed && <div style={{ marginTop:8 }}><button onClick={()=>speak(robotMsg)} style={{ background:"transparent", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, color:robotState==="error"?"#f87171":"#34d399", borderRadius:8, padding:"3px 10px", fontSize:11, fontWeight:700, cursor:"pointer" }}>🔊 Ouvir</button></div>}
+            {falaDoNyx&&(<div style={{ background:robotState==="error"?"#f8717111":"#34d39911", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, borderRadius:8, padding:12, marginTop:10, fontSize:13, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
+              {falaDoNyx}
+              {ttsAllowed && <div style={{ marginTop:8 }}><button onClick={()=>speak(falaDoNyx)} style={{ background:"transparent", border:`1px solid ${robotState==="error"?"#f87171":"#34d399"}`, color:robotState==="error"?"#f87171":"#34d399", borderRadius:8, padding:"3px 10px", fontSize:11, fontWeight:700, cursor:"pointer" }}>🔊 Ouvir</button></div>}
             </div>)}
-            {keysToShow.length>0&&(<div style={{ marginTop:10 }}><p style={{ color:"#fbbf24", fontSize:12, fontWeight:600, marginBottom:4 }}>Teclas para usar:</p>{keysToShow.map((k,i)=><KeyVisual key={i} char={k}/>)}</div>)}
+            {teclasVisiveis.length>0&&(<div style={{ marginTop:10 }}><p style={{ color:"#fbbf24", fontSize:12, fontWeight:600, marginBottom:4 }}>Teclas para usar:</p>{teclasVisiveis.map((k,i)=><KeyVisual key={i} char={k}/>)}</div>)}
             {helpAt
               ? <button data-tour="ajuda" onClick={cancelHelp} style={{ ...styles.btn("#34d399"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="O professor já foi avisado — clique pra cancelar o pedido">✋ Professor avisado! (cancelar)</button>
               : <button data-tour="ajuda" onClick={askHelp} style={{ ...styles.btn("#fbbf24"), width:"100%", marginTop:10, padding:"7px 0", fontSize:12.5 }} title="Acende seu nome no painel do professor pra ele vir te ajudar">✋ Pedir ajuda do professor</button>}

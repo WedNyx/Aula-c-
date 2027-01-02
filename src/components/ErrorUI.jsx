@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { shade } from "../lib/colors.ts";
 import { gradeInfo } from "../lib/utils.js";
 import { findLineIndex } from "../lib/languages.ts";
@@ -115,10 +116,11 @@ export function FloatingErrorBubble({ errors, step, activeCode, helpLevel = 0, o
   }, [e, step, activeCode]);
   if (!e || !pos) return null;
   const clampedTop = Math.min(Math.max(pos.top, pos.wrapTop), Math.max(pos.wrapTop, pos.wrapBottom - 60));
-  return (
-    <div className="pop" key={step} style={{ position:"fixed", top:clampedTop, left:pos.left, width:pos.width, maxWidth:"calc(100vw - 24px)", zIndex:995, background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))", border:"1px solid #f8717166", borderRadius:14, padding:"12px 14px", boxShadow:"0 10px 28px rgba(0,0,0,.45)" }}>
+  // direto no body: dentro da coluna lateral, a borda vermelha do editor passava por cima do aviso
+  return createPortal(
+    <div className="pop balao-erro" key={step} style={{ position:"fixed", top:clampedTop, left:pos.left, width:pos.width, maxWidth:"calc(100vw - 24px)", zIndex:995, background:"var(--superficie-cheia)", border:"1px solid #f8717166", borderRadius:14, padding:"12px 14px", boxShadow:"0 10px 28px rgba(0,0,0,.45)" }}>
       {/* setinha apontando pra linha do editor */}
-      <div style={{ position:"absolute", left:-7, top:16, width:12, height:12, background:"var(--superficie-3)", borderLeft:"1px solid #f8717166", borderBottom:"1px solid #f8717166", transform:"rotate(45deg)" }} />
+      <div style={{ position:"absolute", left:-7, top:16, width:12, height:12, background:"var(--superficie-cheia)", borderLeft:"1px solid #f8717166", borderBottom:"1px solid #f8717166", transform:"rotate(45deg)" }} />
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
         <span style={{ color:"#f87171", fontSize:11.5, fontWeight:800, letterSpacing:0.5 }}>⚠ Erro {step+1} de {errors.length}</span>
         <button onClick={onClose} style={{ background:"transparent", border:"none", color:"var(--texto-3)", fontSize:17, cursor:"pointer", lineHeight:1 }}>✕</button>
@@ -144,7 +146,8 @@ export function FloatingErrorBubble({ errors, step, activeCode, helpLevel = 0, o
           {verifying ? "🔍 Verificando..." : "✅ Corrigi, verificar!"}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
