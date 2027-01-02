@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, laz
 import gsap from "gsap";
 import { Toaster, toast } from "sonner";
 import { listStudentSummaries, prefetchKeys, studentFastKeys, studentTickKeys, studentSaveKeys, studentKey, partnerListPrefix, teacherPanelKeys, CLASS_POINTS_PREFIX } from "./storage.js";
-import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
+import { saveStudent, getStudent, setNudge, getNudge, listStudents, checkReset, resetAll, getTeacherMeta, saveTeacherMeta, lerMetaDoPainel, adotarMetaDoPainel, getTeacherNotes, saveTeacherNotes, saveTeacherCode, getTeacherCode, setCodeSend, getCodeSend, clearCodeSend, reportAiHealth, getAiHealth, getAiHealthByProvider, diagnose, getExamState, setExamState, getExamStateForStudent, gradeExam, gradeTourneyRound, setDuel, getDuel, clearDuel, listDuels, getNyxLocks, setNyxLocks, patchStudent, deleteStudentProfile, setKick, checkKick, setScoreFix, getScoreFix, clearScoreFix, getAccessMode, setAccessMode, getSupport, setSupport, listAllSupport, exportAllData, triggerBackupNow, getBackupList, getTeacherLessons, saveTeacherLessons, getBoss, setBoss, clearBoss, getKeyboardLock, getMusicLock, setMusicLock, setKeyboardLock, getResumoTrigger, setResumoTrigger, getTeacherResumoHistory, saveTeacherResumoHistory, getTeacherResumoSnapshot, saveTeacherResumoSnapshot, getTourney, setTourney, clearTourney, getInspection, setInspection, getHallOfFame, getOwnHallOfFame, saveHallOfFame, setKeyboardLaunch, getKeyboardLaunch, setPartner, clearPartner, listPartners, getQuizThemes, saveQuizThemes, getQuizRoom, setQuizRoom, clearQuizRoom, setCheckin, getCheckin, listCheckinsForDate, setTeamDuel, getTeamDuel, clearTeamDuel, listTeamDuels, reportClientError, getRecentErrors, getAdminLog, getTurmas, saveTurmas, getTeacherScheduledReminders, saveTeacherScheduledReminders, getClassScheduledReminders, saveClassScheduledReminders, addClassMusicTrack, submitMusicSuggestion, purgeStudentCpfs, migrateToFirebase } from "./storage.js";
 import { xlsxBlob, colLetter } from "./xlsx.js";
 import { hexToRgb, shade, isLight, shadeHex } from "./lib/colors.ts";
 import { FONT, PAGE_BG, LIGHT_BG, SPARTAN_BG, customBg, pageBgFor } from "./lib/theme.ts";
@@ -30,7 +30,7 @@ import { ReleaseBadge } from "./components/ReleaseBadge.jsx";
 import { PLATFORM_VERSION, CURRENT_RELEASE, RELEASES } from "./releases.js";
 import { StudentHome, ItemIcon } from "./components/StudentHome.jsx";
 import { ClassTopBar } from "./components/MesaAula.jsx";
-import { FileCode2, Plus } from "lucide-react";
+import { FileCode2, Plus, Ban, Music } from "lucide-react";
 // tela do aluno guardada na aba (página inicial ou aula)
 const STUDENT_VIEW_KEY = "aula-csharp:tela-aluno";
 import { setAttendance } from "./storage.js";
@@ -80,10 +80,13 @@ import { BatteryStatus } from "./components/BatteryStatus.jsx";
 import { LanguageRunPanel } from "./components/LanguageRunPanel.jsx";
 import { ClassMusicSettings } from "./components/ClassMusicSettings.jsx";
 import { StudentMusicHub } from "./components/StudentMusicHub.jsx";
+import { BotaoTocarMusica } from "./components/Musicas.jsx";
+import { PlayerMusica } from "./components/PlayerMusica.jsx";
 import { ClassroomLobby } from "./components/ClassroomLobby.jsx";
 import { TeacherClassroomLobby } from "./components/TeacherClassroomLobby.jsx";
 import { classLinksFor } from "./lib/classLinks.js";
 import { musicForTurma } from "./lib/classMusic.js";
+import { publicarPlaylists, parar as pararMusica, suspender as suspenderMusica, tocandoAgora } from "./lib/playerMusica.js";
 import { GIFT_TIERS, rollGift } from "./lib/gifts.js";
 import { QUIZ_COLORS, QUIZ_QUESTION_SECONDS, QUIZ_TIMER_OPTIONS, quizSecsOf, quizPoints, makeQuizCode, quizLeaderboard, quizPrimeiros, QUIZ_SEED_THEMES } from "./lib/quiz.js";
 import { LESSON_LIBRARY } from "./lib/lessonLibrary.js";
@@ -233,6 +236,22 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     const iv = setInterval(olha, 4000);
     window.addEventListener("nyx:batida", olha); // a batida acabou de trazer a resposta
     return () => { active = false; clearInterval(iv); window.removeEventListener("nyx:batida", olha); };
+  }, [loaded, shift]);
+  // 🎵 música bloqueada pelo professor: a batida traz o aviso; com música tocando, pergunta também
+  // entre uma batida e outra, para o som parar em poucos segundos sem gastar requisição à toa
+  const [musicLocked, setMusicLocked] = useState(false);
+  useEffect(() => {
+    if (!loaded) return;
+    let active = true, ultima = 0;
+    const olha = async (fresh) => {
+      ultima = Date.now();
+      const v = await getMusicLock(shift, { fresh });
+      if (active && v !== null) setMusicLocked(v);
+    };
+    const batida = () => olha(false);
+    const iv = setInterval(() => { if (tocandoAgora() && Date.now() - ultima > 7000) olha(true); }, 2000);
+    window.addEventListener("nyx:batida", batida);
+    return () => { active = false; clearInterval(iv); window.removeEventListener("nyx:batida", batida); };
   }, [loaded, shift]);
   const [connected, setConnected] = useState(null);
   const [justReconnected, setJustReconnected] = useState(false);
@@ -2186,7 +2205,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         lastErr = null;
         break; // deu certo — não precisa tentar o próximo modelo
       } catch (e) {
-        lastErr = e; // guarda e tenta o próximo modelo da lista, sem avisar o aluno ainda
+        // guarda e tenta o próximo modelo, sem avisar o aluno ainda. Uma reserva sem chave não pode
+        // esconder a falha de verdade do modelo principal (era o "ANTHROPIC_API_KEY" na tela do aluno)
+        if (!lastErr || e.message !== "ROBOTKEY_MISSING") lastErr = e;
       }
     }
     // agora sim: UM report geral só, refletindo o resultado FINAL da sequência inteira (não cada
@@ -3098,6 +3119,16 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
     </div>
   ) : null;
 
+  // música: o player fica fora desta tela (ver App); aqui só dizemos o que pode tocar e quando parar
+  const musicaLigada = classMusic?.enabled === true;
+  const emProva = examInfo.status === "active" && examEntered && !examDone && !(accessMode && examOptIn === false);
+  useEffect(() => {
+    publicarPlaylists(musicaLigada ? { turma:classMusic.tracks, minha:personalMusicTracks, abrir:()=>setShowClassMusic(true) } : null);
+  }, [musicaLigada, classMusic, personalMusicTracks]);
+  useEffect(() => { suspenderMusica(emProva ? "prova" : musicLocked && musicaLigada ? "bloqueada" : ""); }, [emProva, musicLocked, musicaLigada]);
+  useEffect(() => { if (classMusic && !musicaLigada) pararMusica(); }, [classMusic, musicaLigada]);
+  useEffect(() => () => { suspenderMusica(""); publicarPlaylists(null); }, []);
+
   if (!loaded) return (<div style={{ ...styles.container, display:"flex", alignItems:"center", justifyContent:"center" }}><p role="status" style={{ color:"var(--texto-3)", textAlign:"center", maxWidth:360, lineHeight:1.6 }}>{semConexao ? "Sem conexão agora. Seu perfil está guardado; vou tentando de novo até conseguir." : "Carregando seu perfil..."}</p></div>);
 
   // ── ZEK: o professor pediu atenção — o Nyx toma a tela inteira e bloqueia tudo até o /hiberne ──
@@ -3164,6 +3195,16 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       </div>
     );
   })() : null;
+
+  const centralDeMusicas = showClassMusic && classMusic?.enabled && <div className="mus-janela" style={{ position:"fixed", inset:0, zIndex:1600 }} onClick={()=>setShowClassMusic(false)}>
+    <div role="dialog" aria-modal="true" aria-labelledby="class-music-title" onClick={event=>event.stopPropagation()}>
+      <div className="mus-janela-topo"><TituloJanela icone="music" id="class-music-title">Central de músicas</TituloJanela><button type="button" aria-label="Fechar central de músicas" onClick={()=>setShowClassMusic(false)} className="fechar-janela">✕</button></div>
+      <StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift}
+        onSavePersonal={async tracks=>{ setPersonalMusicTracks(tracks); stateRef.current = { ...stateRef.current, personalMusicTracks:tracks }; return persist({ personalMusicTracks:tracks }); }}
+        onAddClass={async track=>{ const r = await addClassMusicTrack(shift, studentName, track); if (r.ok) { const fresh = await getTeacherMeta(); setClassMusic(musicForTurma(fresh.musicSettings, shift)); } return r; }}
+        onSuggest={track=>submitMusicSuggestion(shift, studentName, track)} />
+    </div>
+  </div>;
 
   // ── PROVA: telas de exame têm prioridade ──
   if (examDone && !examScoreSeen && examGuidedMode) return (
@@ -3257,6 +3298,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   if (examInfo.status === 'review' && !(accessMode && examOptIn === false) && examEntered) return (
     <div className={supportClass} style={styles.container}>
       <div className="barra-topo" style={styles.header}><span>📝 Revisão — {studentName}</span></div>
+      {centralDeMusicas}
       <div style={{ maxWidth:700, margin:"0 auto", padding:"22px 16px 36px" }}>
         <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:"24px 22px", textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
           <div style={{ fontSize:44 }}>📝</div>
@@ -3281,6 +3323,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
         )}
         <div className="cardfx" style={{ ...styles.card, marginTop:14 }}>
           <h3 style={{ color:"var(--roxo)", marginBottom:10 }}>📚 Resumo de Revisão</h3>
+          <BotaoTocarMusica />
           <div style={{ color:"var(--texto-2)", fontSize:14, lineHeight:1.9, whiteSpace:"pre-wrap" }}>{examInfo.summary || "Preparando o resumo..."}</div>
         </div>
         {examReady ? (
@@ -3375,7 +3418,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // prova, já tratada acima) — quando o tempo acaba, a tela normal volta sozinha e o banner de
   // batalha (mais abaixo) aparece
   if (bossInfo && bossInfo.studyUntil && clockNow < bossInfo.studyUntil) return (
-    <Suspense fallback={<ModalLoading/>}><BossStudyModal studyUntil={bossInfo.studyUntil} clockNow={clockNow} files={files} summaryHistory={summaryHistory} detailedSummaryHistory={detailedSummaryHistory} /></Suspense>
+    <Suspense fallback={<ModalLoading/>}><BossStudyModal studyUntil={bossInfo.studyUntil} clockNow={clockNow} files={files} summaryHistory={summaryHistory} detailedSummaryHistory={detailedSummaryHistory} />{centralDeMusicas}</Suspense>
   );
 
   if (phase==="generating") return (
@@ -3406,6 +3449,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {routineBar}
       {renderHiddenEggs()}
         <div className="barra-topo" style={styles.header}><span>📚 Resumo da Aula — {studentName}</span></div>
+        {centralDeMusicas}
         <div style={{ maxWidth:740, margin:"0 auto", padding:`${scalePx(22)}px ${scalePx(16)}px ${scalePx(36)}px` }}>
           {/* topo em destaque */}
           <div style={{ background:"linear-gradient(135deg,var(--roxo),#8b5cf6)", borderRadius:18, padding:`${scalePx(24)}px ${scalePx(22)}px`, textAlign:"center", boxShadow:"0 12px 30px #c084fc55" }}>
@@ -3422,6 +3466,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
             {detailFailMsg && <p style={{ color:"#ffd7d7", fontSize:12.5, marginTop:8 }}>{detailFailMsg}</p>}
           </div>
 
+          <BotaoTocarMusica />
           {structured ? (
             <div style={{ marginTop:18 }}>
               {sum.secoes.map((s,i)=>{
@@ -3719,7 +3764,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       {renderHiddenEggs()}
       {classFeedbackModal}
       {showClassLinks && <ClassLinksModal links={classLinks} onClose={()=>setShowClassLinks(false)} styles={styles} />}
-      {showClassMusic&&classMusic?.enabled&&<div style={{position:"fixed",inset:0,background:"rgba(11,6,20,.82)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:16}} onClick={()=>setShowClassMusic(false)}><div role="dialog" aria-modal="true" aria-labelledby="class-music-title" style={{background:"linear-gradient(180deg,var(--superficie-3),var(--superficie-2))",border:"1px solid #c084fc66",borderRadius:20,padding:20,maxWidth:720,width:"100%",maxHeight:"90vh",overflowY:"auto",boxShadow:"0 24px 70px rgba(0,0,0,.6)"}} onClick={event=>event.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}><h3 id="class-music-title" style={{color:"var(--roxo)",margin:0}}>🎵 Central de músicas</h3><button type="button" aria-label="Fechar player de música" onClick={()=>setShowClassMusic(false)} className="fechar-janela">✕</button></div><StudentMusicHub classSettings={classMusic} personalTracks={personalMusicTracks} studentName={studentName} turmaId={shift} onSavePersonal={async tracks=>{setPersonalMusicTracks(tracks);stateRef.current={...stateRef.current,personalMusicTracks:tracks};return persist({personalMusicTracks:tracks})}} onAddClass={async track=>{const ok=await addClassMusicTrack(shift,studentName,track);if(ok){const fresh=await getTeacherMeta();setClassMusic(musicForTurma(fresh.musicSettings,shift))}return ok}} onSuggest={track=>submitMusicSuggestion(shift,studentName,track)}/></div></div>}
+      {centralDeMusicas}
       {/* pergunta de preferência de interação do Nyx — perfil novo, antes até da apresentação e do tour */}
       {showNyxPrefs && (
         <div style={{ position:"fixed", inset:0, background:"rgba(11,6,20,.82)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1001, padding:16 }}>
@@ -5103,6 +5148,22 @@ function TeacherView({ onLogout, teacherAuth }) {
     window.addEventListener("nyx:painel", load);
     return () => { active = false; window.removeEventListener("nyx:painel", load); };
   }, [activeTurmas]);
+  // 🎵 bloqueio de música: lido ao abrir o painel (só o professor muda) e trocado na hora pelo botão
+  const [musicLocks, setMusicLocks] = useState({});
+  const musicTurmas = activeTurmas.filter(t => meta.musicSettings?.[t.id]?.enabled).map(t => t.id).join("|");
+  useEffect(() => {
+    let active = true;
+    Promise.all(musicTurmas.split("|").filter(Boolean).map(async id => [id, await getMusicLock(id)])).then(lidos => {
+      if (active) setMusicLocks(prev => ({ ...prev, ...Object.fromEntries(lidos.filter(([, v]) => v !== null)) }));
+    });
+    return () => { active = false; };
+  }, [musicTurmas]);
+  const mudarBloqueioMusica = async (turmaId, valor) => {
+    setMusicLocks(prev => ({ ...prev, [turmaId]: valor }));
+    const ok = await setMusicLock(turmaId, valor, teacherAuth);
+    if (!ok) setMusicLocks(prev => ({ ...prev, [turmaId]: !valor }));
+    return ok;
+  };
   const toggleKeyboardLock = async (turmaId) => {
     const next = !keyboardLocks[turmaId];
     setKeyboardLocks(prev => ({ ...prev, [turmaId]: next }));
@@ -7945,6 +8006,7 @@ function TeacherView({ onLogout, teacherAuth }) {
                       <b style={{ color:"#fbbf24" }}>⚠ Nyx (IA) sem chave de API</b><br/>
                       <span style={{ color:"var(--texto-3)" }}>
                         Escolha UMA opção e adicione no Vercel → Settings → Environment Variables:<br/>
+                        &nbsp;• <b style={{color:"var(--texto)"}}>Gemini (recomendado, grátis)</b>: aistudio.google.com → adicione <code style={{color:"#60a5fa"}}>GEMINI_API_KEY</code><br/>
                         &nbsp;• <b style={{color:"var(--texto)"}}>NVIDIA</b>: build.nvidia.com → adicione <code style={{color:"#60a5fa"}}>NVIDIA_API_KEY</code> + <code style={{color:"#60a5fa"}}>NVIDIA_MODEL</code><br/>
                         &nbsp;• <b style={{color:"var(--texto)"}}>Claude</b>: console.anthropic.com → adicione <code style={{color:"#60a5fa"}}>ANTHROPIC_API_KEY</code><br/>
                         Depois é só dar <b style={{color:"var(--texto)"}}>Redeploy</b>.
@@ -8166,6 +8228,11 @@ function TeacherView({ onLogout, teacherAuth }) {
             <div data-tour-prof="monitor-grid" className="cardfx" style={styles.card}>
               <div className="monitor-topo" style={{ color:"var(--ouro-claro)", marginBottom:12, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
                 <TituloJanela icone="monitor" nivel={3}>Monitoramento ({shown.length})</TituloJanela>
+                {activeTurmas.filter(t => meta.musicSettings?.[t.id]?.enabled && (shiftFilter === "all" || shiftFilter === t.id)).map(t => <button key={t.id} type="button" onClick={()=>mudarBloqueioMusica(t.id, !musicLocks[t.id])}
+                  title={musicLocks[t.id] ? "Libera a música desta turma de novo" : "Para o som de todos os alunos desta turma em poucos segundos"}
+                  style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:11.5, display:"inline-flex", alignItems:"center", gap:6, ...(musicLocks[t.id] ? { background:"#b3263f", color:"#fff", borderColor:"#b3263f" } : {}) }}>
+                  {musicLocks[t.id] ? <Ban size={14} aria-hidden="true"/> : <Music size={14} aria-hidden="true"/>}{musicLocks[t.id] ? "Liberar música" : "Bloquear música"}: {t.label}
+                </button>)}
                 <button onClick={analyzeClassCode} disabled={batchAnalyzing} title="Analisa o código de todo mundo mostrado aqui de uma vez, em vez de cada aluno precisar clicar Analisar código" style={{ ...styles.btn("#c084fc"), padding:"4px 10px", fontSize:11.5, opacity:batchAnalyzing?0.6:1 }}>{batchAnalyzing?"🧠 Analisando...":"🔍 Analisar turma"}</button>
                 {shown.length > 0 && <button type="button" aria-expanded={!monitorCollapsed} aria-controls="teacher-student-grid" onClick={()=>setMonitorCollapsed(value=>!value)} style={{ ...styles.btnGhost, padding:"4px 10px", fontSize:11.5 }}>{monitorCollapsed ? "👥 Mostrar alunos" : "▴ Recolher alunos"}</button>}
                 {duplicateGroups.length > 0 && (
@@ -8692,7 +8759,7 @@ function TeacherView({ onLogout, teacherAuth }) {
       )}
 
       {tab==="sites" && <TeacherClassLinksPanel resourceLinks={meta.resourceLinks||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} onSave={valor=>salvarParteDaMeta("resourceLinks",valor)} />}
-      {tab==="music" && <ClassMusicSettings allSettings={meta.musicSettings||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} teacherAuth={teacherAuth} onSave={valor=>salvarParteDaMeta("musicSettings",valor)} />}
+      {tab==="music" && <ClassMusicSettings allSettings={meta.musicSettings||{}} turmaId={codeShift} turmas={activeTurmas} styles={styles} onTurmaChange={setCodeShift} teacherAuth={teacherAuth} onSave={valor=>salvarParteDaMeta("musicSettings",valor)} bloqueada={!!musicLocks[codeShift]} onBloquear={mudarBloqueioMusica} />}
 
       {/* ─────────── CALENDÁRIO ─────────── */}
       {tab==="calendar" && (
@@ -9363,7 +9430,7 @@ export default function App() {
     return <Suspense fallback={<PublicPageLoading/>}><PortfolioPage shift={decodeURIComponent(parts[1] || "")} name={decodeURIComponent(parts[2] || "")} /></Suspense>;
   }
   if (!session) return <><AdaptiveMotionLayer/><ReleaseBadge/><Login turmas={loginTurmas} onJoin={(role,name,avatar,shift,isNew,teacherAuth,regData)=>{setLobbyGranted(role==="teacher");setSession({role,name,avatar,shift,isNew,teacherAuth,regData});}} /></>;
-  if (session.role==="teacher") return <><AdaptiveMotionLayer/><ReleaseBadge/><TeacherView onLogout={logout} teacherAuth={session.teacherAuth} /></>;
+  if (session.role==="teacher") return <><AdaptiveMotionLayer/><ReleaseBadge/><TeacherView onLogout={logout} teacherAuth={session.teacherAuth} /><PlayerMusica/></>;
   if (!lobbyGranted) return <><AdaptiveMotionLayer/><ReleaseBadge/><ClassroomLobby session={session} turmas={loginTurmas} onGranted={enterStudentPanel} onLogout={logout}/></>;
-  return <><AdaptiveMotionLayer/><ReleaseBadge/><StudentView studentName={session.name} initialAvatar={session.avatar} shift={session.shift||"matutino"} isNew={session.isNew} initialBirthDate={session.regData?.birthDate||""} onLogout={logout} /></>;
+  return <><AdaptiveMotionLayer/><ReleaseBadge/><StudentView studentName={session.name} initialAvatar={session.avatar} shift={session.shift||"matutino"} isNew={session.isNew} initialBirthDate={session.regData?.birthDate||""} onLogout={logout} /><PlayerMusica/></>;
 }

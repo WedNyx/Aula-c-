@@ -9,6 +9,7 @@ import { PlatformStatusBar } from './components/PlatformStatusBar.jsx'
 import './sentry.js'
 import { AppErrorBoundary } from './components/AppErrorBoundary.jsx'
 // por último: ajusta para o celular o que os outros estilos definem
+import './musica.css'
 import './celular.css'
 import './movimento.css'
 
