@@ -1,5 +1,14 @@
 // Uma versão por atualização publicada, não por salvamento nem por build.
 export const RELEASES = [
+  { version: '1.24.1', title: 'Tour atualizado', date: '2027-01-02', changes: [
+    'O tour do aluno foi refeito e agora mostra tudo na ordem da tela, do topo ao fim do menu.',
+    'Novos passos: Analisar código, Versões anteriores, Central de músicas e a barra com hora, clima e lua.',
+    'O passo do personagem e do companheiro agora aponta para o lugar certo; antes não apontava para nada.',
+    'O tour do professor segue a ordem do menu e cada passo aponta para o lugar certo.',
+    'O tour só mostra o que você tem: sem música liberada ou no modo estudo, esses passos não aparecem.',
+  ], highlights: [
+    'Toque em Repetir tour, no fim do menu, para rever o site inteiro.',
+  ] },
   { version: '1.24.0', title: 'Seu código não some mais, e personagens que se mexem', date: '2027-01-02', changes: [
     'O código é salvo a cada 20 segundos. Se a internet cair ou a bateria acabar, ele volta sozinho quando você entrar de novo.',
     'Trocou de computador? Vale sempre o código mais novo, e o outro fica guardado.',

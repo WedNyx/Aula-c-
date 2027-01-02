@@ -40,14 +40,14 @@ const aluno = async browser => {
   // o tour diz em que menu está o que não aparece na tela
   await page.click('.nav-aluno-celular button:has-text("Perfil")');
   await page.click('button:has-text("Repetir tour")');
-  await page.waitForSelector('text=1/30');
-  for (let i = 0; i < 3; i++) await page.click('button:has-text("Próximo →")');
-  await page.waitForSelector('text=4/30');
+  await page.waitForSelector('text=1/32');
+  for (let i = 0; i < 13; i++) await page.click('button:has-text("Próximo →")');
+  await page.waitForSelector('text=14/32');
   await page.waitForTimeout(700);
   const dica = await page.locator('.pop').last().innerText();
   check('O passo do Caderno manda tocar em Aprender', /toque em Aprender/.test(dica), dica);
-  check('A caixa do tour não cobre o botão destacado', !cruza(await caixa(page, '.pop:has-text("4/30")'), await caixa(page, '.nav-aluno-celular button:has-text("Aprender")')));
-  for (let i = 0; i < 27; i++) await page.click('.pop button:has-text("Próximo →"), .pop button:has-text("Entendi! 🚀")');
+  check('A caixa do tour não cobre o botão destacado', !cruza(await caixa(page, '.pop:has-text("14/32")'), await caixa(page, '.nav-aluno-celular button:has-text("Aprender")')));
+  for (let i = 0; i < 19; i++) await page.click('.pop button:has-text("Próximo →"), .pop button:has-text("Entendi! 🚀")');
 
   await page.click('.nav-aluno-celular button:has-text("Explorar")');
   await page.click('button:has-text("Santuário Lunar")');

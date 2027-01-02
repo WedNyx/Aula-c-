@@ -3792,7 +3792,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
   // um único botão — o Nyx tenta o primeiro modelo e, se falhar por qualquer motivo, tenta o
   // outro sozinho por trás dos panos, sem o aluno precisar escolher nem clicar de novo
   const analyzeButtons = (
-    <button title={activeCode.trim().length<12 ? "Escreva um pouco mais de código neste arquivo antes de pedir a análise" : ""} style={{ ...styles.btn("#c084fc"), opacity:(analyzing||activeCode.trim().length<12)?0.55:1 }} onClick={()=>analyzeCode()} disabled={analyzing||activeCode.trim().length<12}>
+    <button data-tour="analisar" title={activeCode.trim().length<12 ? "Escreva um pouco mais de código neste arquivo antes de pedir a análise" : ""} style={{ ...styles.btn("#c084fc"), opacity:(analyzing||activeCode.trim().length<12)?0.55:1 }} onClick={()=>analyzeCode()} disabled={analyzing||activeCode.trim().length<12}>
       {analyzing ? "🔍 Analisando..." : "✨ Analisar código"}
     </button>
   );
@@ -3838,7 +3838,9 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
       { id:"tour", label:"Repetir tour", icon:<ItemIcon id="tour" />, onClick:()=>setTourStep(0), tour:"repetir-tour" },
     ]},
   ].map(group => ({ ...group, active:studentView==="inicio" && homeGroup===group.id, onOpen:()=>openHome(group.id) }));
-  const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : studyMode ? TOUR_STEPS.filter(step=>!["games","santuario","conquistas","ranking","loja","hall"].some(target=>step.sel.includes(`\"${target}\"`))) : TOUR_STEPS;
+  // o tour só passa pelo que esta pessoa tem na tela
+  const foraDoTour = [...(classMusic?.enabled ? [] : ["musica-turma"]), ...(studyMode ? ["games","santuario","conquistas","ranking","loja","hall"] : [])];
+  const studentTourSteps = accessMode ? GUIDED_TOUR_STEPS : TOUR_STEPS.filter(step=>!foraDoTour.some(target=>step.sel.includes(`"${target}"`)));
 
   // ── CODING ──
   return (
@@ -4350,7 +4352,7 @@ function StudentView({ studentName, initialAvatar, shift, onLogout, isNew, initi
                 <div className="editor-status-app">
                   <span role="status" style={{ color: keyboardLocked || instantDiagnostic ? "#f87171" : saveWarn ? "#fbbf24" : "var(--texto-4)", fontSize:12 }}>{editorStatusText}</span>
                   <span className={`codigo-salvo${codigoNoServidor ? "" : " pendente"}`}>{codigoNoServidor ? <><CloudCheck size={14} aria-hidden="true" /> Código salvo</> : <><HardDriveDownload size={14} aria-hidden="true" /> {connected === false ? "Guardado neste computador" : "Salvando…"}</>}</span>
-                  <button type="button" className="botao pequeno fantasma" onClick={()=>setVerVersoes(true)}><History size={15} aria-hidden="true" /> Versões anteriores</button>
+                  <button type="button" data-tour="versoes" className="botao pequeno fantasma" onClick={()=>setVerVersoes(true)}><History size={15} aria-hidden="true" /> Versões anteriores</button>
                   <p data-tour="salvar" style={{ color:"var(--texto-3)", fontSize:12, margin:0, lineHeight:1.5 }}>📚 Continue praticando — seu professor libera o resumo da aula pra turma quando chegar a hora.</p>
                 </div>
 
