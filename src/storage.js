@@ -202,7 +202,14 @@ async function kvCall(body) {
     try { const corpo = await resp.json(); detail = corpo?.error || ''; serverMessage = corpo?.message || '' } catch {}
     throw Object.assign(new Error(`KV error ${resp.status}${detail ? `: ${detail}` : ''}`), { serverMessage })
   }
-  return resp.json()
+  const r = await resp.json()
+  // leitura direta: a cópia do lote passa a valer isto, senão a próxima leitura traria o valor velho de volta
+  // (o teclado liberado travava de novo até a batida seguinte)
+  if (body.action === 'get' && body.fresh && !body.auth) {
+    const copia = batchCache.get(body.key)
+    if (copia) { keyWriteGen.set(body.key, ++writeGen); copia.value = r?.value ?? null }
+  }
+  return r
 }
 
 // tenta de novo (com uma pequena espera crescente) antes de desistir de verdade — uma falha
