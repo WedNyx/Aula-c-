@@ -43,8 +43,7 @@ export const AVATAR_OPTS = {
   ],
 };
 export const DEFAULT_AVATAR = { bg:"#c084fc", skin:"#ffd6c0", hair:"#2b2b2b", hairV:"shortHair", eyesV:"cheery", mouthV:"openedSmile", glassesV:"", pet:"", roupa:"", render3d:null };
-export const isAvatar25D = id => /^(masculino|feminino)-0[1-8]$/.test(id || "");
-export const avatarPresetSrc = id => personagemPorId(id) ? arquivoDoPersonagem(id, "retrato") : `/${isAvatar25D(id) ? "avatar25d" : "avatar3d"}/presets/${id}.webp`;
+export const avatarPresetSrc = id => arquivoDoPersonagem(id, "retrato");
 
 
 // ── roupas e acessórios do avatar (escolhidos na criação do perfil) ──
@@ -256,7 +255,7 @@ export function Avatar({ cfg, size=72, animated=false }) {
           </svg>
         )}
         <img
-          src={personagem ? arquivoDoPersonagem(personagem.id, "busto") : uses3d ? avatarPresetSrc(c.render3d) : uri}
+          src={personagem ? arquivoDoPersonagem(personagem.id, "busto") : uri}
           width={size}
           height={size}
           alt=""

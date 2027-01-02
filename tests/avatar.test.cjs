@@ -35,12 +35,12 @@ const animados = grupo => require('fs').readFileSync(require('path').resolve(__d
   check('Avatar 2.5D (preset) renderizado na tela', (await avatarImg.count()) > 0);
 
   const masculinoThumbs = page1.locator('.avatar-preset-grid button');
-  check('8 presets masculinos e os personagens animados aparecem por padrão', await masculinoThumbs.count() === 8 + animados('masculino'), `count=${await masculinoThumbs.count()}`);
+  check('só os personagens animados aparecem por padrão', await masculinoThumbs.count() === animados('masculino'), `count=${await masculinoThumbs.count()}`);
 
   await page1.click('button[role="tab"]:has-text("Femininos")');
   await page1.waitForTimeout(200);
   const femininoThumbs = page1.locator('.avatar-preset-grid button');
-  check('8 presets femininos e as personagens animadas aparecem na aba Femininos', await femininoThumbs.count() === 8 + animados('feminino'), `count=${await femininoThumbs.count()}`);
+  check('só as personagens animadas aparecem na aba Femininos', await femininoThumbs.count() === animados('feminino'), `count=${await femininoThumbs.count()}`);
 
   for (let i = 0; i < await femininoThumbs.count(); i++) { await femininoThumbs.nth(i).click(); await page1.waitForTimeout(50); }
   check('Sem erro de JS depois de clicar em todos os presets femininos', jsErrors1.length === 0, jsErrors1.slice(0, 3).join(' | '));

@@ -1,0 +1,27 @@
+/* janela "Versões anteriores" do código (aluno e professor) */
+.versoes-fundo { position:fixed; inset:0; z-index:1200; display:flex; align-items:center; justify-content:center; padding:16px; background:#05030cb8; }
+.versoes-janela { width:min(880px, 100%); min-width:0; box-sizing:border-box; max-height:min(680px, calc(100dvh - 32px)); display:flex; flex-direction:column; gap:14px; padding:20px; border-radius:16px; border:1px solid var(--borda); background:linear-gradient(var(--cartao), var(--cartao)), var(--cartao-forte, #140d24); color:var(--texto); }
+.versoes-janela header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.versoes-janela header p { margin:4px 0 0; color:var(--texto-3); font-size:13px; line-height:1.5; }
+.versoes-aviso { margin:0; padding:28px 12px; text-align:center; color:var(--texto-3); font-size:14px; }
+.versoes-corpo { display:grid; grid-template-columns:190px minmax(0, 1fr); gap:14px; min-height:0; flex:1; }
+.versoes-corpo ul { list-style:none; margin:0; padding:0 4px 0 0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+.versoes-corpo li button { width:100%; min-height:44px; text-align:left; display:grid; gap:2px; padding:9px 11px; border-radius:10px; border:1px solid var(--borda); background:transparent; color:var(--texto); cursor:pointer; }
+.versoes-corpo li button[aria-pressed="true"] { border-color:var(--roxo); background:color-mix(in srgb, var(--roxo) 16%, transparent); }
+.versoes-corpo li b { font-size:13px; }
+.versoes-corpo li small { font-size:12px; color:var(--texto-3); }
+.versoes-previa { min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.versoes-codigo { overflow:auto; flex:1; min-height:120px; }
+.versoes-codigo h5 { margin:8px 0 6px; color:var(--roxo); }
+.versoes-previa footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.versoes-previa footer small { flex:1 1 220px; color:var(--texto-3); font-size:12px; line-height:1.5; }
+@media (max-width:640px) {
+  .versoes-corpo { display:flex; flex-direction:column; }
+  .versoes-corpo ul { flex-direction:row; overflow:auto hidden; padding:0 0 4px; flex-shrink:0; }
+  .versoes-corpo li { flex:0 0 138px; }
+}
+.codigo-salvo { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#34d399; white-space:nowrap; }
+.codigo-salvo.pendente { color:#fbbf24; }
+[data-tema="claro"] .codigo-salvo { color:#047857; }
+[data-tema="claro"] .codigo-salvo.pendente { color:#92400e; }
+.editor-status-app > .botao { align-self:flex-start; }

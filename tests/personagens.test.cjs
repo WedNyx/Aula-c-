@@ -22,7 +22,7 @@ async function abreEscolha(browser, opcoes = {}) {
   // o projeto é CommonJS e o Node não lê estes arquivos direto: importa uma cópia .mjs
   const pasta = fs.mkdtempSync(path.join(require('os').tmpdir(), 'personagens-'));
   for (const nome of ['lista', 'movimento']) fs.copyFileSync(path.join(RAIZ, `src/personagens/${nome}.js`), path.join(pasta, `${nome}.mjs`));
-  const { PERSONAGENS, REACOES, arquivoDoPersonagem } = await import(pathToFileURL(path.join(pasta, 'lista.mjs')));
+  const { PERSONAGENS, REACOES, arquivoDoPersonagem, idDoPersonagem } = await import(pathToFileURL(path.join(pasta, 'lista.mjs')));
   const { posicao, DURACAO } = await import(pathToFileURL(path.join(pasta, 'movimento.mjs')));
   fs.rmSync(pasta, { recursive: true });
 
@@ -33,6 +33,10 @@ async function abreEscolha(browser, opcoes = {}) {
     check(`${p.id}: todas as imagens existem`, faltam.length === 0, faltam.join(', '));
     check(`${p.id}: tem uma pose para cada reação`, REACOES.every(r => p.poses[r.pose]) && !!p.poses.parada);
   }
+  const antigos = ['cosmic', 'future', 'orange', 'overalls', 'street', 'teal', 'varsity', 'violet-cargo', ...['masculino', 'feminino'].flatMap(g => Array.from({ length: 8 }, (_, i) => `${g}-0${i + 1}`))];
+  const grupoDe = id => PERSONAGENS.find(p => p.id === idDoPersonagem(id))?.group;
+  check('todo boneco antigo tem um personagem no lugar, do mesmo grupo', antigos.every(id => grupoDe(id) === (/^feminino|overalls|violet/.test(id) ? 'feminino' : 'masculino')));
+  check('quem nunca escolheu continua com o desenho antigo', idDoPersonagem(null) === null);
   let ruim = '';
   for (const r of REACOES) for (const perto of [false, true]) {
     const poses = new Set();
@@ -58,8 +62,12 @@ async function abreEscolha(browser, opcoes = {}) {
     check(`${id}: tocar no personagem passa por todas as reações`, REACOES.filter(r => r.id !== 'acenar').every(r => pedidas.has(r.pose) && (!PERSONAGENS.find(p => p.id === id).poses[r.pose].cabelo || pedidas.has(`${r.pose}-cabelo`))), [...pedidas].join(', '));
     check(`${id}: um desenho por vez na tela`, await page.locator('.avatar-studio-stage canvas').count() === 1);
   }
-  await page.locator('.avatar-preset-grid button:not(:has(img[src*="/personagens/"]))').first().click(); await page.waitForTimeout(300);
-  check('trocar para um avatar de imagem remove a animação', await page.locator('.avatar-studio-stage canvas').count() === 0 && await page.locator('.avatar-studio-stage img.avatar-3d-render').count() === 1);
+  check('só há personagens animados para escolher', await page.locator('.avatar-preset-grid button:not(:has(img[src*="/personagens/"]))').count() === 0);
+  for (const width of [1366, 1024, 360]) {
+    await page.setViewportSize({ width, height: 768 });
+    const sobra = await page.evaluate(() => { const g = document.querySelector('.avatar-preset-grid'), p = g.closest('.avatar-preset-panel') || g.parentElement; return Math.max(g.scrollWidth - g.clientWidth, g.getBoundingClientRect().right - p.getBoundingClientRect().right); });
+    check(`os cartões cabem em ${width}px`, sobra <= 1, `sobram ${sobra}px`);
+  }
   check('nenhum erro de JS na escolha', erros.length === 0, erros.slice(0, 3).join(' | '));
   await ctx.close();
 

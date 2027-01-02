@@ -1,31 +1,25 @@
 import { useState } from "react";
-import { PERSONAGENS, personagemPorId } from "../personagens/lista.js";
+import { PERSONAGENS, idDoPersonagem } from "../personagens/lista.js";
 import { PersonagemAnimado } from "./PersonagemAnimado.jsx";
 import { AVATAR_OPTS, PET_FILES, avatarPresetSrc } from "./Avatar.jsx";
 import { PetAnimado } from "./PetAnimado.jsx";
 import { PETS_ANIMADOS } from "../pets/lista.js";
 import { normalizePetName, petNameFor, PET_NAME_LIMIT } from "../lib/classroomUpdates.js";
 
-export const AVATAR_3D_PRESETS = [
-  ...PERSONAGENS.map(({ id, label, group })=>({ id, label, group })),
-  ...Array.from({ length:8 }, (_,i)=>({ id:`masculino-${String(i+1).padStart(2,"0")}`, label:`Masculino ${i+1}`, group:"masculino" })),
-  ...Array.from({ length:8 }, (_,i)=>({ id:`feminino-${String(i+1).padStart(2,"0")}`, label:`Feminino ${i+1}`, group:"feminino" })),
-];
+export const AVATAR_3D_PRESETS = PERSONAGENS.map(({ id, label, group })=>({ id, label, group }));
 
-export function Avatar3DRender({ preset="violet-cargo", className="", title="Avatar 3D" }) {
-  const p = AVATAR_3D_PRESETS.find(item=>item.id===preset);
-  const id = p?.id || preset || AVATAR_3D_PRESETS[0].id;
-  const label = p?.label || "Avatar anterior";
+export function Avatar3DRender({ preset=PERSONAGENS[0].id, className="", title="Avatar 3D" }) {
+  const { id, label } = AVATAR_3D_PRESETS.find(item=>item.id===idDoPersonagem(preset)) || AVATAR_3D_PRESETS[0];
   return <img className={`avatar-3d-render ${className}`} src={avatarPresetSrc(id)} alt={`${title}: ${label}`} draggable={false} />;
 }
 
 export function AvatarStudio3D({ value, onChange, onDone, title="Personalizar avatar", saving=false, saveError="" }) {
   const [step, setStep] = useState("avatar");
-  const selected = value.render3d || PERSONAGENS[0].id;
+  const selected = idDoPersonagem(value.render3d) || PERSONAGENS[0].id;
   const pet = value.pet || "";
   const setPreset = id => onChange({ ...value, render3d:id });
   // quem segue sem clicar em nenhum cartão leva o que a tela mostra como selecionado
-  const confirmaAvatar = () => { if (!value.render3d) setPreset(selected); setStep("pet"); };
+  const confirmaAvatar = () => { if (value.render3d !== selected) setPreset(selected); setStep("pet"); };
   const setPet = id => onChange({ ...value, pet:id });
   const selectedPet = AVATAR_OPTS.pet.find(p=>p.e===pet);
   return (
@@ -34,9 +28,9 @@ export function AvatarStudio3D({ value, onChange, onDone, title="Personalizar av
       <div className="avatar-studio-steps"><button className={step==="avatar"?"active":"done"} onClick={()=>setStep("avatar")}>1 · Avatar</button><span/><button className={step==="pet"?"active":""} onClick={confirmaAvatar}>2 · Companheiro</button></div>
       <div className="avatar-studio-layout">
         <section className="avatar-studio-preview">
-          <div className="avatar-studio-stage">{personagemPorId(selected) ? <PersonagemAnimado id={selected} reacao="acenar" interativo /> : <Avatar3DRender preset={selected} />}{pet && <StudioPet pet={pet}/>}</div>
-          <strong>{AVATAR_3D_PRESETS.find(p=>p.id===selected)?.label || "Avatar anterior"}</strong>
-          {step==="avatar" && personagemPorId(selected) && <small className="avatar-studio-dica">Toque no personagem para ver as reações.</small>}
+          <div className="avatar-studio-stage"><PersonagemAnimado id={selected} reacao="acenar" interativo />{pet && <StudioPet pet={pet}/>}</div>
+          <strong>{AVATAR_3D_PRESETS.find(p=>p.id===selected)?.label}</strong>
+          {step==="avatar" && <small className="avatar-studio-dica">Toque no personagem para ver as reações.</small>}
           {step==="pet" && <small>{petNameFor(value) || selectedPet?.label || "Sem companheiro"}</small>}
         </section>
         {step==="avatar" ? <AvatarPresetPanel selected={selected} onSelect={setPreset}/> : <PetPanel selected={pet} onSelect={setPet}/>} 
@@ -64,7 +58,7 @@ function AvatarPresetPanel({ selected, onSelect }) {
   const [group, setGroup] = useState(selectedPreset?.group || "masculino");
   const visible = AVATAR_3D_PRESETS.filter(p=>p.group===group);
   return <section className="avatar-preset-panel">
-    <div className="avatar-preset-heading"><span>✨</span><div><b>Avatares 2.5D</b><small>Escolha uma aparência completa para seu perfil.</small></div></div>
+    <div className="avatar-preset-heading"><span>✨</span><div><b>Personagens animados</b><small>Escolha quem vai representar você. Mais personagens chegam em breve.</small></div></div>
     <div className="avatar-group-tabs" role="tablist" aria-label="Categorias de avatar">
       <button type="button" role="tab" aria-selected={group==="masculino"} className={group==="masculino"?"active":""} onClick={()=>setGroup("masculino")}>Masculinos</button>
       <button type="button" role="tab" aria-selected={group==="feminino"} className={group==="feminino"?"active":""} onClick={()=>setGroup("feminino")}>Femininos</button>

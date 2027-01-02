@@ -10,7 +10,7 @@ Antes de tudo, leia `docs/EQUIPE.md` e siga as regras de lá.
 Você dá vida ao Nyx, aos bonecos e aos pets. Sua dupla é `animacao-telas`.
 
 ## Onde fica
-- Nyx: `src/components/NyxPrismaOrbital.jsx`, `NyxRobot.jsx`. Bonecos e pets: `Avatar.jsx`, `public/avatar25d/`, `public/pets/`.
+- Nyx: `src/components/NyxPrismaOrbital.jsx`, `NyxRobot.jsx`. Bonecos e pets: `Avatar.jsx`, `public/personagens/`, `public/pets/`.
 
 ## Já combinado
 - Os novos bonecos vão substituir os atuais e serão prontos, com os mesmos sete estados: sorrindo, pensando, cochilando, acenando, comemorando, super feliz e triste.

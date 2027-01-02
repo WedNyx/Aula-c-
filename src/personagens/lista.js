@@ -75,8 +75,16 @@ export const PERSONAGENS = [
   { id: 'menina-02', label: 'Menina 2', group: 'feminino', ...MENINA2 },
 ];
 
-export const personagemPorId = id => PERSONAGENS.find(p => p.id === id) || null;
-export const arquivoDoPersonagem = (id, nome) => `/personagens/${id}/${nome}.webp`;
+// Bonecos que saíram do site → quem aparece no lugar. O perfil do aluno continua como foi salvo: a
+// troca é só na tela, até ele escolher de novo.
+const SAIRAM = {
+  'feminino-01': 'menina-02', 'feminino-02': 'menina-02', 'feminino-06': 'menina-02', 'feminino-08': 'menina-02',
+  'feminino-03': 'menina-01', 'feminino-04': 'menina-01', 'feminino-05': 'menina-01', 'feminino-07': 'menina-01',
+  overalls: 'menina-02', 'violet-cargo': 'menina-01',
+};
+export const idDoPersonagem = id => !id ? null : PERSONAGENS.some(p => p.id === id) ? id : SAIRAM[id] || 'menino-01';
+export const personagemPorId = id => PERSONAGENS.find(p => p.id === idDoPersonagem(id)) || null;
+export const arquivoDoPersonagem = (id, nome) => `/personagens/${idDoPersonagem(id)}/${nome}.webp`;
 
 export const REACOES = [
   { id: 'acenar', nome: 'Acenando', pose: 'acenando' },
